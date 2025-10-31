@@ -226,6 +226,7 @@ import '../../../features/workout_management/presentation/bloc/workout_managemen
 import '../../../features/workout_management/presentation/getexercises/getexercises_cubit.dart'
     as _i29;
 import '../../db/fit_flex_local_db.dart' as _i987;
+import '../../util/api/api_service.dart' as _i546;
 import '../../util/module/register_module.dart' as _i19;
 import '../../util/network/network_info.dart' as _i228;
 import '../../util/sharedpref/shared_prefs_util.dart' as _i878;
@@ -250,7 +251,6 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i59.FirebaseAuth>(() => registerModule.auth);
     gh.factory<_i974.FirebaseFirestore>(() => registerModule.db);
-    gh.factory<_i449.GetgifurlCubit>(() => _i449.GetgifurlCubit());
     gh.singleton<_i987.AppDatabase>(() => registerModule.localDb);
     gh.singleton<_i769.PlatformButton>(() => _i769.PlatformButton());
     gh.singleton<_i826.WorkoutPlanManagementRemotedatasource>(
@@ -281,6 +281,10 @@ extension GetItInjectableX on _i174.GetIt {
         ));
     gh.singleton<_i392.ChatLocalDatasource>(
         () => _i392.ChatLocalDatasourceImpl(chatDao: gh<_i729.ChatDao>()));
+    gh.singleton<_i546.ApiService>(() => _i546.ApiService(
+          firestore: gh<_i974.FirebaseFirestore>(),
+          sharedPrefs: gh<_i878.SharedPrefsUtil>(),
+        ));
     gh.singleton<_i899.ClientsDao>(
         () => _i899.ClientsDao(gh<_i987.AppDatabase>()));
     gh.singleton<_i939.WorkoutPlanDao>(
@@ -297,6 +301,8 @@ extension GetItInjectableX on _i174.GetIt {
               auth: gh<_i59.FirebaseAuth>(),
               remoteDb: gh<_i974.FirebaseFirestore>(),
             ));
+    gh.factory<_i449.GetgifurlCubit>(
+        () => _i449.GetgifurlCubit(apiService: gh<_i546.ApiService>()));
     gh.singleton<_i352.WorkoutHistoryRemoteDataSource>(() =>
         _i352.WorkoutHistoryRemoteDataSourceImpl(
             db: gh<_i974.FirebaseFirestore>()));

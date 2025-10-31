@@ -346,7 +346,10 @@ class BroadcastRemoteDatasourceImpl extends BroadcastRemoteDatasource {
       return combinedStream.asyncMap((docRefs) async {
         final enrichedList = await Future.wait(docRefs.map(
           (docRef) async {
-            final ApiService apiService = ApiService();
+            final ApiService apiService = ApiService(
+              firestore: remoteDb,
+              sharedPrefs: getIt<SharedPrefsUtil>(),
+            );
             final docSnap = await docRef.get();
             final data = docSnap.data() as Map<String, dynamic>;
             final mediaUrl = data['mediaUrl'];

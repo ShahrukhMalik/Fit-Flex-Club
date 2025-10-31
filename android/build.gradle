@@ -5,7 +5,7 @@ buildscript {
     }
     dependencies {
         // Add the Google services classpath here
-        classpath 'com.google.gms:google-services:4.3.10' // Ensure this line is present
+        classpath 'com.google.gms:google-services:4.4.0' // Ensure this line is present
         // Other classpaths, if any
     }
 }

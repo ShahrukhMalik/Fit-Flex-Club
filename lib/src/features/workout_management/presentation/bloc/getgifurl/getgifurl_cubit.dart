@@ -10,13 +10,17 @@ part 'getgifurl_state.dart';
 
 @injectable
 class GetgifurlCubit extends Cubit<GetgifurlState> {
-  GetgifurlCubit() : super(GetgifurlInitial());
+  final ApiService _apiService;
+  
+  GetgifurlCubit({required ApiService apiService}) 
+      : _apiService = apiService,
+        super(GetgifurlInitial());
 
   Future<void> getExerciseGif(String exerciseCode) async {
     emit(GetgifurlLoading());
     try {
       final ExerciseGifModel exerciseGifModel =
-          await ApiService.fetchGifUrl(exerciseCode);
+          await _apiService.fetchGifUrl(exerciseCode);
       emit(
         GetgifurlComplete(
           exerciseGifModel: exerciseGifModel,

@@ -164,4 +164,17 @@ class SharedPrefsUtil {
 
     return difference.inMinutes / 60;
   }
+
+  // Generic string methods for API service and other use cases
+  Future<bool> setString(String key, String value) async {
+    return await _prefs.setString(key, value);
+  }
+
+  String? getString(String key) {
+    return _prefs.getString(key);
+  }
+
+  Future<bool> removeString(String key) async {
+    return await _prefs.remove(key);
+  }
 }
