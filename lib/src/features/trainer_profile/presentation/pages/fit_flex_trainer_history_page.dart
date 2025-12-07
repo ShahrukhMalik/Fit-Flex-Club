@@ -369,8 +369,8 @@ class _FitFlexClientWorkoutHistoryPageState
                                 defaultVerticalAlignment:
                                     TableCellVerticalAlignment.middle,
                                 // border: TableBorder.all(color: Colors.grey),
-                                columnWidths: exercise.parameters?['weight'] ||
-                                        exercise.parameters?['duration']
+                                columnWidths: (exercise.parameters?['weight'] ?? false) ||
+                                        (exercise.parameters?['duration'] ?? false)
                                     ? {
                                         0: FlexColumnWidth(2), // Set #
                                         1: FlexColumnWidth(1), // Reps
@@ -503,14 +503,16 @@ class _FitFlexClientWorkoutHistoryPageState
                                         ),
                                         Center(
                                           child: Text(
-                                            set.targetTime.toString(),
+                                            (set.targetTime ?? Duration())
+                                                .inMinutes
+                                                .toString(),
                                           ),
                                         ),
                                         Center(
                                           child: Text(
-                                            set.actualTime != null
-                                                ? set.actualTime.toString()
-                                                : "0",
+                                            (set.actualTime ?? Duration())
+                                                .inMinutes
+                                                .toString(),
                                             style: TextStyle(
                                               fontWeight: FontWeight.bold,
                                               color: globalColorScheme

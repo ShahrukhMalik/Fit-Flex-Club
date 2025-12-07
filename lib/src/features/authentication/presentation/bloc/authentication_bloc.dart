@@ -119,8 +119,9 @@ class AuthenticationBloc
       result.fold(
         (l) => emit(AuthenticationError(false, l)),
         (r) async {
-          final token = await FCMService.getToken();
-          await FCMService.updateToken(token);
+          FCMService.getToken().then((token) {
+            FCMService.updateToken(token);
+          });
           emit(AuthenticationComplete(true, r));
         },
       );
@@ -227,8 +228,9 @@ class AuthenticationBloc
       result.fold(
         (l) => emit(AuthenticationError(false, l)),
         (r) async {
-          final token = await FCMService.getToken();
-          await FCMService.updateToken(token);
+          FCMService.getToken().then((token) {
+            FCMService.updateToken(token);
+          });
           emit(
             AuthenticationComplete(
               false,

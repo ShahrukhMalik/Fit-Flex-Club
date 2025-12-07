@@ -153,54 +153,64 @@ class _FitFlexWorkoutTrackerPageState extends State<FitFlexWorkoutTrackerPage>
                           ],
                         );
                       }
-                      
+
                       // Handle instructions loaded (show immediately, image loading/placeholder)
-                      if (state is GetgifurlInstructionsLoaded || state is GetgifurlComplete) {
-                        final ExerciseGifModel exerciseGifModel = state is GetgifurlInstructionsLoaded
-                            ? state.exerciseGifModel
-                            : (state as GetgifurlComplete).exerciseGifModel;
-                        
+                      if (state is GetgifurlInstructionsLoaded ||
+                          state is GetgifurlComplete) {
+                        final ExerciseGifModel exerciseGifModel =
+                            state is GetgifurlInstructionsLoaded
+                                ? state.exerciseGifModel
+                                : (state as GetgifurlComplete).exerciseGifModel;
+
                         // Check if we have valid image bytes
-                        final hasValidBytes = exerciseGifModel.imageBytes != null && 
-                                              exerciseGifModel.imageBytes!.isNotEmpty;
-                        
+                        final hasValidBytes =
+                            exerciseGifModel.imageBytes != null &&
+                                exerciseGifModel.imageBytes!.isNotEmpty;
+
                         // Check if we have valid URL
-                        final hasValidUrl = exerciseGifModel.gifUrl != null && 
-                                           exerciseGifModel.gifUrl!.isNotEmpty &&
-                                           Uri.tryParse(exerciseGifModel.gifUrl!)?.hasAbsolutePath == true;
-                        
+                        final hasValidUrl = exerciseGifModel.gifUrl != null &&
+                            exerciseGifModel.gifUrl!.isNotEmpty &&
+                            Uri.tryParse(exerciseGifModel.gifUrl!)
+                                    ?.hasAbsolutePath ==
+                                true;
+
                         // Show loading indicator if image is still loading
-                        if (state is GetgifurlInstructionsLoaded && state.imageLoading) {
+                        if (state is GetgifurlInstructionsLoaded &&
+                            state.imageLoading) {
                           return Center(
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 CupertinoActivityIndicator(),
                                 SizedBox(height: 16),
-                                Text('Loading exercise image...', style: TextStyle(color: Colors.grey)),
+                                Text('Loading exercise image...',
+                                    style: TextStyle(color: Colors.grey)),
                               ],
                             ),
                           );
                         }
-                        
+
                         // Show placeholder if neither bytes nor URL are available
                         if (!hasValidBytes && !hasValidUrl) {
                           return Center(
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(Icons.image_not_supported, size: 64, color: Colors.grey),
+                                Icon(Icons.image_not_supported,
+                                    size: 64, color: Colors.grey),
                                 SizedBox(height: 8),
-                                Text('Exercise image not available', style: TextStyle(color: Colors.grey)),
+                                Text('Exercise image not available',
+                                    style: TextStyle(color: Colors.grey)),
                               ],
                             ),
                           );
                         }
-                        
+
                         final imageProvider = hasValidBytes
                             ? MemoryImage(exerciseGifModel.imageBytes!)
-                            : NetworkImage(exerciseGifModel.gifUrl!) as ImageProvider;
-                        
+                            : NetworkImage(exerciseGifModel.gifUrl!)
+                                as ImageProvider;
+
                         return Gif(
                           useCache: true,
                           placeholder: (context) =>
@@ -237,28 +247,25 @@ class _FitFlexWorkoutTrackerPageState extends State<FitFlexWorkoutTrackerPage>
                       children: [
                         if (widget.exercise.instructions != null)
                           PlatformButton().buildButton(
+                            context: context,
                             type: ButtonType.text,
                             // backgroundColor: globalColorScheme.secondary.withOpacity(0.1),
                             foregroundColor:
                                 globalColorScheme.onPrimaryContainer,
-                            context: context,
-                            textStyle: TextStyle(
-                                color: globalColorScheme.onPrimaryContainer,
-                                fontWeight: FontWeight.bold),
+                            text: 'View Instructions',
                             onPressed: () {
-                              if (index == 0) {
-                                currentIndex.value = 1;
-                              } else {
-                                currentIndex.value = 0;
-                              }
+                              PlatformDialog.showAlertDialog(
+                                context: context,
+                                title: 'Instructions',
+                                message:
+                                    widget.exercise.instructions!.join('\n'),
+                                confirmText: 'Close',
+                                onConfirm: () {
+                                  context.pop();
+                                },
+                              );
                             },
-                            text: switch (index) {
-                              0 => "View Instructions",
-                              1 => "Back to tracker",
-                              _ =>
-                                "Unknown", // Default case to handle unexpected values
-                            },
-                          )!,
+                          )! as Widget,
                         Expanded(
                           child: IndexedStack(
                             index: index,
@@ -306,7 +313,7 @@ class _FitFlexWorkoutTrackerPageState extends State<FitFlexWorkoutTrackerPage>
                                         //   context.pop(
                                         //     widget.exercise.copyWith(
                                         //       completed: true,
-                                        //     ),
+                                        //     // ),
                                         //   );
                                         // }
                                       },
@@ -355,12 +362,15 @@ class _FitFlexWorkoutTrackerPageState extends State<FitFlexWorkoutTrackerPage>
                                                 );
                                           },
                                           sets: widget.exercise.sets,
-                                          showReps: widget
-                                              .exercise.parameters?['reps'],
-                                          showTime: widget
-                                              .exercise.parameters?['duration'],
-                                          showWeight: widget
-                                              .exercise.parameters?['weight'],
+                                          showReps: widget.exercise
+                                                  .parameters?['reps'] ??
+                                              false,
+                                          showTime: widget.exercise
+                                                  .parameters?['duration'] ??
+                                              false,
+                                          showWeight: widget.exercise
+                                                  .parameters?['weight'] ??
+                                              false,
                                         ),
                                       ),
                                     ),
@@ -465,23 +475,11 @@ class _SetTrakerWidgetState extends State<SetTrakerWidget> {
   }
 
   String formatDuration(Duration duration) {
-    if (duration.inSeconds < 60) {
-      return '${duration.inSeconds} sec';
-    } else if (duration.inMinutes < 60) {
-      return '${duration.inMinutes} min';
-    } else {
-      return '${duration.inHours} hr';
-    }
+    return '${duration.inMinutes} min';
   }
 
   String getDurationUnit(Duration duration) {
-    if (duration.inSeconds < 60) {
-      return 'sec';
-    } else if (duration.inMinutes < 60) {
-      return 'min';
-    } else {
-      return 'hr';
-    }
+    return 'min';
   }
 
   @override
@@ -616,7 +614,7 @@ class _SetTrakerWidgetState extends State<SetTrakerWidget> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      'Duration (in ${getDurationUnit(widget.sets[index].targetTime ?? Duration())})',
+                                      'Duration (in Mins)',
                                       style: TextStyle(fontSize: 16),
                                     ),
                                     Padding(
@@ -630,22 +628,8 @@ class _SetTrakerWidgetState extends State<SetTrakerWidget> {
                                           ),
                                           onChanged: (p0) {
                                             final input = int.tryParse(p0) ?? 0;
-                                            final targetDuration =
-                                                widget.sets[index].targetTime!;
-                                            Duration newDuration;
-
-                                            if (targetDuration.inSeconds < 60) {
-                                              newDuration =
-                                                  Duration(seconds: input);
-                                            } else if (targetDuration
-                                                    .inMinutes <
-                                                60) {
-                                              newDuration =
-                                                  Duration(minutes: input);
-                                            } else {
-                                              newDuration =
-                                                  Duration(hours: input);
-                                            }
+                                            Duration newDuration =
+                                                Duration(minutes: input);
 
                                             _updateSets(
                                               sets![index].copyWith(

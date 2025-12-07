@@ -50,7 +50,9 @@ class FCMService {
       }
 
       if (apnsToken == null) {
-        throw Exception('❌ APNs token is still null after retries.');
+        print(
+            '❌ APNs token is still null after retries. Push notifications may not work.');
+        return;
       }
     }
 

@@ -29,23 +29,11 @@ class _FitFlexClientWorkoutHistoryPageState
       ValueNotifier(null);
 
   String formatDuration(Duration duration) {
-    if (duration.inSeconds < 60) {
-      return '${duration.inSeconds} sec';
-    } else if (duration.inMinutes < 60) {
-      return '${duration.inMinutes} min';
-    } else {
-      return '${duration.inHours} hr';
-    }
+    return '${duration.inMinutes} min';
   }
 
   String getDurationUnit(Duration duration) {
-    if (duration.inSeconds < 60) {
-      return 'sec';
-    } else if (duration.inMinutes < 60) {
-      return 'min';
-    } else {
-      return 'hr';
-    }
+    return 'min';
   }
 
   final List<DateTime> _dates = List.generate(
@@ -300,9 +288,12 @@ class _FitFlexClientWorkoutHistoryPageState
                                         defaultVerticalAlignment:
                                             TableCellVerticalAlignment.middle,
                                         // border: TableBorder.all(color: Colors.grey),
-                                        columnWidths: exercise
-                                                    .parameters?['weight'] ||
-                                                exercise.parameters?['duration']
+                                        columnWidths: (exercise.parameters?[
+                                                        'weight'] ??
+                                                    false) ||
+                                                (exercise.parameters?[
+                                                        'duration'] ??
+                                                    false)
                                             ? {
                                                 0: FlexColumnWidth(2), // Set #
                                                 1: FlexColumnWidth(1), // Reps
