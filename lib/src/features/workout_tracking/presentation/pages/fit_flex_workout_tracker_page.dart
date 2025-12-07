@@ -153,18 +153,61 @@ class _FitFlexWorkoutTrackerPageState extends State<FitFlexWorkoutTrackerPage>
                           ],
                         );
                       }
-                      if (state is GetgifurlComplete) {
-                        final ExerciseGifModel exerciseGifModel =
-                            state.exerciseGifModel;
+                      
+                      // Handle instructions loaded (show immediately, image loading/placeholder)
+                      if (state is GetgifurlInstructionsLoaded || state is GetgifurlComplete) {
+                        final ExerciseGifModel exerciseGifModel = state is GetgifurlInstructionsLoaded
+                            ? state.exerciseGifModel
+                            : (state as GetgifurlComplete).exerciseGifModel;
+                        
+                        // Check if we have valid image bytes
+                        final hasValidBytes = exerciseGifModel.imageBytes != null && 
+                                              exerciseGifModel.imageBytes!.isNotEmpty;
+                        
+                        // Check if we have valid URL
+                        final hasValidUrl = exerciseGifModel.gifUrl != null && 
+                                           exerciseGifModel.gifUrl!.isNotEmpty &&
+                                           Uri.tryParse(exerciseGifModel.gifUrl!)?.hasAbsolutePath == true;
+                        
+                        // Show loading indicator if image is still loading
+                        if (state is GetgifurlInstructionsLoaded && state.imageLoading) {
+                          return Center(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                CupertinoActivityIndicator(),
+                                SizedBox(height: 16),
+                                Text('Loading exercise image...', style: TextStyle(color: Colors.grey)),
+                              ],
+                            ),
+                          );
+                        }
+                        
+                        // Show placeholder if neither bytes nor URL are available
+                        if (!hasValidBytes && !hasValidUrl) {
+                          return Center(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.image_not_supported, size: 64, color: Colors.grey),
+                                SizedBox(height: 8),
+                                Text('Exercise image not available', style: TextStyle(color: Colors.grey)),
+                              ],
+                            ),
+                          );
+                        }
+                        
+                        final imageProvider = hasValidBytes
+                            ? MemoryImage(exerciseGifModel.imageBytes!)
+                            : NetworkImage(exerciseGifModel.gifUrl!) as ImageProvider;
+                        
                         return Gif(
                           useCache: true,
                           placeholder: (context) =>
                               CupertinoActivityIndicator(),
                           alignment: Alignment.center,
                           autostart: Autostart.loop,
-                          image: NetworkImage(
-                            exerciseGifModel.gifUrl ?? '',
-                          ),
+                          image: imageProvider,
                         );
                       }
                       return Center(

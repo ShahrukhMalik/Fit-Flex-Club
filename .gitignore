@@ -51,7 +51,12 @@ local.properties
 *.dex
 *.jar
 *.keystore
+*.jks
 *.so
+
+# Android signing files
+android/key.properties
+android/*.jks
 
 # Compiled object files and binaries
 *.o

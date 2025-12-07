@@ -11,19 +11,25 @@ import 'package:injectable/injectable.dart';
 
 @singleton
 class ApiService {
-  static const String _apiUrl = "https://exercisedb.p.rapidapi.com/exercises/exercise/";
+  static const String _apiUrl =
+      "https://exercisedb.p.rapidapi.com/exercises/exercise/";
+  static const String _imageApiUrl = "https://exercisedb.p.rapidapi.com/image";
   static const String _apiHost = "exercisedb.p.rapidapi.com";
   static const String _rapidApiKeyPref = "rapid_api_key";
   static const Duration _keyValidityDuration = Duration(days: 30);
-  
+
   final FirebaseFirestore _firestore;
   final SharedPrefsUtil _sharedPrefs;
+  
+  // In-memory cache for exercise images (LRU with max 50 items)
+  final Map<String, Uint8List> _imageCache = {};
+  static const int _maxCacheSize = 50;
 
   ApiService({
     required FirebaseFirestore firestore,
     required SharedPrefsUtil sharedPrefs,
-  }) : _firestore = firestore,
-       _sharedPrefs = sharedPrefs;
+  })  : _firestore = firestore,
+        _sharedPrefs = sharedPrefs;
 
   /// Fetches API key from Firestore and manages caching
   Future<String> _getApiKey() async {
@@ -35,10 +41,7 @@ class ApiService {
       }
 
       // Fetch from Firestore: masters -> apis -> rapidApi
-      final doc = await _firestore
-          .collection('masters')
-          .doc('apis')
-          .get();
+      final doc = await _firestore.collection('masters').doc('apis').get();
 
       if (!doc.exists) {
         throw ServerException(
@@ -67,10 +70,7 @@ class ApiService {
       if (apiConfig.invalidateKey) {
         await _clearCachedApiKey();
         // Update Firestore to set invalidateKey back to false
-        await _firestore
-            .collection('masters')
-            .doc('apis')
-            .update({
+        await _firestore.collection('masters').doc('apis').update({
           'rapidApi.invalidateKey': false,
         });
       }
@@ -78,7 +78,6 @@ class ApiService {
       // Cache the new API key
       await _cacheApiKey(apiConfig.apiKey);
       return apiConfig.apiKey;
-
     } catch (e) {
       if (e is ServerException) {
         rethrow;
@@ -127,21 +126,115 @@ class ApiService {
     await _sharedPrefs.removeString(_rapidApiKeyPref);
   }
 
-  /// Fetches exercise GIF URL using managed API key
-  Future<ExerciseGifModel> fetchGifUrl(String exerciseCode) async {
+  /// Fetches exercise image bytes from the image API endpoint (OPTIMIZED with caching)
+  /// This is now PUBLIC so it can be called separately after fetchGifUrl()
+  Future<Uint8List?> fetchExerciseImage(String exerciseId, {String resolution = '360'}) async {
+    final apiKey = await _getApiKey();
+    final paddedCode = exerciseId.padLeft(4, '0');
+    return _fetchExerciseImage(paddedCode, apiKey, resolution: resolution);
+  }
+
+  /// Internal method to fetch exercise image bytes
+  Future<Uint8List?> _fetchExerciseImage(String exerciseId, String apiKey, {String resolution = '360'}) async {
+    // Check in-memory cache first
+    final cacheKey = '${exerciseId}_$resolution';
+    if (_imageCache.containsKey(cacheKey)) {
+      print('✅ Image loaded from cache: $exerciseId (instant)');
+      return _imageCache[cacheKey];
+    }
+
     try {
-      final apiKey = await _getApiKey();
-      
+      final imageStartTime = DateTime.now();
+      final uri = Uri.parse(_imageApiUrl).replace(queryParameters: {
+        'resolution': resolution,
+        'exerciseId': exerciseId,
+      });
+
+      print('🌐 Fetching image from API: resolution=$resolution, exerciseId=$exerciseId');
       final response = await http.get(
-        Uri.parse(_apiUrl + exerciseCode.padLeft(4, '0')),
+        uri,
         headers: {
           'x-rapidapi-host': _apiHost,
           'x-rapidapi-key': apiKey,
         },
-      );
+      ).timeout(const Duration(seconds: 30)); // Increased timeout for slower connections
+      
+      final imageDuration = DateTime.now().difference(imageStartTime);
+      print('⏱️ Image HTTP request: ${imageDuration.inMilliseconds}ms');
+
+      if (response.statusCode == 200 && response.bodyBytes.isNotEmpty) {
+        final imageBytes = response.bodyBytes;
+        print('✅ Image downloaded: ${imageBytes.length} bytes in ${imageDuration.inMilliseconds}ms');
+        
+        // Store in cache with LRU eviction
+        _addToCache(cacheKey, imageBytes);
+        
+        return imageBytes;
+      } else {
+        print('❌ Image fetch failed: ${response.statusCode}, body size: ${response.bodyBytes.length} bytes');
+        return null;
+      }
+    } catch (e) {
+      print('❌ Error fetching exercise image: $e');
+      return null;
+    }
+  }
+
+  /// Adds image to cache with LRU eviction policy
+  void _addToCache(String key, Uint8List imageBytes) {
+    // If cache is full, remove oldest entry
+    if (_imageCache.length >= _maxCacheSize) {
+      final oldestKey = _imageCache.keys.first;
+      _imageCache.remove(oldestKey);
+    }
+    _imageCache[key] = imageBytes;
+  }
+
+  /// Clears the image cache
+  void clearImageCache() {
+    _imageCache.clear();
+  }
+
+  /// Fetches exercise data (JSON) ONLY - returns immediately with instructions
+  /// Call fetchExerciseImage() separately to get image in background
+  Future<ExerciseGifModel> fetchGifUrl(String exerciseCode) async {
+    try {
+      final totalStartTime = DateTime.now();
+      
+      // Measure API key fetch time
+      final keyStartTime = DateTime.now();
+      final apiKey = await _getApiKey();
+      final keyDuration = DateTime.now().difference(keyStartTime);
+      print('⏱️ API Key fetch: ${keyDuration.inMilliseconds}ms');
+      
+      final paddedCode = exerciseCode.padLeft(4, '0');
+
+      // Fetch ONLY exercise data (JSON) - fast response
+      final jsonStartTime = DateTime.now();
+      final response = await http.get(
+        Uri.parse(_apiUrl + paddedCode),
+        headers: {
+          'x-rapidapi-host': _apiHost,
+          'x-rapidapi-key': apiKey,
+        },
+      ).timeout(const Duration(seconds: 10));
+      final jsonDuration = DateTime.now().difference(jsonStartTime);
+      print('⏱️ JSON fetch: ${jsonDuration.inMilliseconds}ms');
+      print('⏱️ JSON size: ${response.bodyBytes.length} bytes');
 
       if (response.statusCode == 200) {
-        return ExerciseGifModel.fromJson(json.decode(response.body));
+        // Parse JSON response to get exercise data
+        final parseStartTime = DateTime.now();
+        final jsonData = json.decode(response.body) as Map<String, dynamic>;
+        final exerciseModel = ExerciseGifModel.fromJson(jsonData);
+        final parseDuration = DateTime.now().difference(parseStartTime);
+        print('⏱️ JSON parsing: ${parseDuration.inMilliseconds}ms');
+
+        final totalDuration = DateTime.now().difference(totalStartTime);
+        print('⏱️ TOTAL TIME (JSON only): ${totalDuration.inMilliseconds}ms');
+        print('💡 Call fetchExerciseImage() to get image in background');
+        
+        return exerciseModel;
       } else if (response.statusCode == 401 || response.statusCode == 403) {
         // API key might be invalid, clear cache and retry once
         await _clearCachedApiKey();
@@ -150,8 +243,8 @@ class ApiService {
         );
       } else {
         throw ServerException(
-          errorMessage: json.decode(response.body)['message'] ?? 
-                       'Request failed with status: ${response.statusCode}',
+          errorMessage: json.decode(response.body)['message'] ??
+              'Request failed with status: ${response.statusCode}',
         );
       }
     } catch (e) {
@@ -163,12 +256,15 @@ class ApiService {
     }
   }
 
-  /// Fetches binary data from network URL
+  /// Fetches binary data from network URL (OPTIMIZED)
   Future<Uint8List?> getUint8ListFromNetworkUrl(String? url) async {
     try {
-      if (url == null) return null;
-      final response = await http.get(Uri.parse(url));
-      if (response.statusCode == 200) {
+      if (url == null || url.isEmpty) return null;
+      
+      final response = await http.get(Uri.parse(url))
+          .timeout(const Duration(seconds: 5));
+          
+      if (response.statusCode == 200 && response.bodyBytes.isNotEmpty) {
         return response.bodyBytes;
       } else {
         throw ServerException(
