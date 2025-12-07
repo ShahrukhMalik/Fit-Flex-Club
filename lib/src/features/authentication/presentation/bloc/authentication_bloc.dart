@@ -1,6 +1,7 @@
 import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:fit_flex_club/src/core/common/services/fcm_service.dart';
 import 'package:fit_flex_club/src/core/common/services/service_locator.dart';
 import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
 import 'package:fit_flex_club/src/core/db/fit_flex_local_db.dart';
@@ -117,7 +118,11 @@ class AuthenticationBloc
     } else {
       result.fold(
         (l) => emit(AuthenticationError(false, l)),
-        (r) => emit(AuthenticationComplete(true, r)),
+        (r) async {
+          final token = await FCMService.getToken();
+          await FCMService.updateToken(token);
+          emit(AuthenticationComplete(true, r));
+        },
       );
     }
   }
@@ -221,7 +226,9 @@ class AuthenticationBloc
     } else {
       result.fold(
         (l) => emit(AuthenticationError(false, l)),
-        (r) {
+        (r) async {
+          final token = await FCMService.getToken();
+          await FCMService.updateToken(token);
           emit(
             AuthenticationComplete(
               false,

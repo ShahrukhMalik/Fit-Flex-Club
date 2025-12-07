@@ -11,7 +11,7 @@ class FCMService {
   static final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
   /// Update the token to Firestore under `users/{uid}/fcmToken`
-  static Future<void> _updateTokenToFirestore(String? token) async {
+  static Future<void> updateToken(String? token) async {
     final user = _auth.currentUser;
     if (user != null && token != null) {
       try {
@@ -60,14 +60,14 @@ class FCMService {
       print("FCM Token: $token");
     }
     // Update token to Firestore
-    await _updateTokenToFirestore(token);
+    await updateToken(token);
     // Optional: check APNs token (iOS only)
     // Listen for token refresh
     _messaging.onTokenRefresh.listen((newToken) async {
       if (kDebugMode) {
         print("Token Refreshed: $newToken");
       }
-      await _updateTokenToFirestore(newToken);
+      await updateToken(newToken);
       // Optionally: Send the new token to your server
     });
 
