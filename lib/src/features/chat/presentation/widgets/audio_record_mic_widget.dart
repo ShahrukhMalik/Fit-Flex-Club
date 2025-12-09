@@ -6,7 +6,6 @@ import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_dialog.dart';
 import 'package:fit_flex_club/src/features/chat/presentation/widgets/record_indicator_widget.dart';
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:record/record.dart';
@@ -170,9 +169,11 @@ class DragExpandMic extends StatefulWidget {
 }
 
 class _DragExpandMicState extends State<DragExpandMic>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
+    with TickerProviderStateMixin {
+  late AnimationController _scaleController;
+  late AnimationController _pulseController;
   late Animation<double> _scaleAnimation;
+  late Animation<double> _pulseAnimation;
   double _dragOffset = 0.0;
   final double _maxDrag = -150.0;
   bool _isPressed = false;
@@ -184,272 +185,295 @@ class _DragExpandMicState extends State<DragExpandMic>
 
   Future<String> _getFilePath() async {
     final dir = await getApplicationDocumentsDirectory();
-    if (Platform.isIOS) {
-      return "${dir.path}/recording_${DateTime.now().millisecondsSinceEpoch}.m4a";
-    } else {
-      return "${dir.path}/recording_${DateTime.now().millisecondsSinceEpoch}.mp3";
-    }
+    final extension = Platform.isIOS ? 'm4a' : 'mp3';
+    return "${dir.path}/recording_${DateTime.now().millisecondsSinceEpoch}.$extension";
   }
 
-  Future<void> _startRecording() async {
-    final permissionStatus = await Permission.microphone.status;
+  /// Returns true if recording started successfully
+  Future<bool> _startRecording() async {
+    // Skip permission check on iOS (simulator doesn't handle it well)
+    if (!Platform.isIOS) {
+      // Check permission first (Android only)
+      var permissionStatus = await Permission.microphone.status;
 
-    if (permissionStatus.isGranted) {
-      final path = await _getFilePath();
-      await _record.start(RecordConfig(), path: path);
-      _recordedFilePath = path;
-      setState(() {
-        _isRecording = true;
-      });
-    } else if (permissionStatus.isDenied) {
-      final newStatus = await Permission.microphone.request();
+      if (!permissionStatus.isGranted) {
+        // Request permission
+        permissionStatus = await Permission.microphone.request();
 
-      if (newStatus.isGranted) {
-        final path = await _getFilePath();
-        await _record.start(RecordConfig(), path: path);
-        _recordedFilePath = path;
-        setState(() {
-          _isRecording = true;
-        });
-      } else if (newStatus.isPermanentlyDenied) {
-        if (Platform.isAndroid) {
-          PlatformDialog.showAlertDialog(
-            context: context,
-            title: "Microphone Permission Needed",
-            message:
-                "Please enable microphone permission from settings to record audio.",
-            confirmText: "Open Settings",
-            cancelText: "Cancel",
-            onConfirm: openAppSettings,
-            onCancel: context.pop,
-          );
-        } else {
-          final path = await _getFilePath();
-          await _record.start(RecordConfig(), path: path);
-          _recordedFilePath = path;
-          setState(() {
-            _isRecording = true;
-          });
+        if (!permissionStatus.isGranted) {
+          // Permission denied or permanently denied
+          if (permissionStatus.isPermanentlyDenied && mounted) {
+            PlatformDialog.showAlertDialog(
+              context: context,
+              title: "Microphone Permission Needed",
+              message:
+                  "Please enable microphone permission from settings to record audio.",
+              confirmText: "Open Settings",
+              cancelText: "Cancel",
+              onConfirm: openAppSettings,
+              onCancel: () => Navigator.of(context).pop(),
+            );
+          }
+          return false;
         }
-      } else {
-        debugPrint("Microphone permission denied.");
-        setState(() {
-          _isRecording = false;
-          _dragOffset = 0.0;
-          _isPressed = false;
-          _isCancelled = false;
-        });
       }
-    } else if (permissionStatus.isPermanentlyDenied) {
-      if (Platform.isAndroid) {
-        PlatformDialog.showAlertDialog(
-          context: context,
-          title: "Microphone Permission Needed",
-          message:
-              "Please enable microphone permission from settings to record audio.",
-          confirmText: "Open Settings",
-          cancelText: "Cancel",
-          onConfirm: openAppSettings,
-          onCancel: context.pop,
+    }
+
+    // Permission granted - start recording
+    try {
+      final path = await _getFilePath();
+      await _record.start(const RecordConfig(), path: path);
+      _recordedFilePath = path;
+      if (mounted) {
+        setState(() => _isRecording = true);
+        _pulseController.repeat(reverse: true);
+      }
+      return true;
+    } catch (e) {
+      debugPrint("Error starting recording: $e");
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Failed to start recording: $e")),
         );
-        debugPrint("Microphone permission denied.");
-        setState(() {
-          _isRecording = false;
-          _dragOffset = 0.0;
-          _isPressed = false;
-          _isCancelled = false;
-        });
-      } else {
-        final path = await _getFilePath();
-        await _record.start(RecordConfig(), path: path);
-        _recordedFilePath = path;
-        setState(() {
-          _isRecording = true;
-        });
       }
+      return false;
     }
   }
 
   Future<void> _stopRecording() async {
-    await _record.stop();
-    setState(() => _isRecording = false);
-    _sendAudio(_recordedFilePath);
+    if (!_isRecording) return;
+
+    _pulseController.stop();
+    _pulseController.reset();
+
+    try {
+      await _record.stop();
+      if (mounted) {
+        setState(() => _isRecording = false);
+      }
+      await _sendAudio(_recordedFilePath);
+    } catch (e) {
+      debugPrint("Error stopping recording: $e");
+    }
   }
 
   Future<void> _cancelRecording() async {
-    await _record.cancel();
-    _recordedFilePath = null;
-    setState(() => _isRecording = false);
+    if (!_isRecording) return;
+
+    _pulseController.stop();
+    _pulseController.reset();
+
+    try {
+      await _record.cancel();
+      _recordedFilePath = null;
+      if (mounted) {
+        setState(() => _isRecording = false);
+      }
+    } catch (e) {
+      debugPrint("Error canceling recording: $e");
+    }
   }
 
   Future<void> _sendAudio(String? path) async {
-    if (path != null && File(path).existsSync()) {
-      print("Audio sent: $path"); // Replace this with actual upload/send logic
+    if (path == null || !File(path).existsSync()) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Audio recording failed")),
+        );
+      }
+      return;
+    }
+
+    try {
+      debugPrint("Audio sent: $path");
       final bytes = await File(path).readAsBytes();
-      widget.onAudioRecorded!(bytes);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Audio sent")),
-      );
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Audio not found")),
-      );
+      widget.onAudioRecorded?.call(bytes);
+    } catch (e) {
+      debugPrint("Error sending audio: $e");
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Failed to send audio: $e")),
+        );
+      }
     }
   }
 
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
+
+    // Scale animation for button press
+    _scaleController = AnimationController(
       vsync: this,
-      duration: Duration(milliseconds: 200),
+      duration: const Duration(milliseconds: 150),
     );
-    _scaleAnimation = Tween<double>(begin: 1.0, end: 1.9).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeOut),
+    _scaleAnimation = Tween<double>(begin: 1.0, end: 1.3).animate(
+      CurvedAnimation(parent: _scaleController, curve: Curves.easeOut),
+    );
+
+    // Pulse animation for recording glow
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 600),
+    );
+    _pulseAnimation = Tween<double>(begin: 1.0, end: 1.5).animate(
+      CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
     );
   }
 
   Future<void> _onLongPressStart(_) async {
-    _controller.forward();
-    await _startRecording();
-    setState(() => _isPressed = true);
+    // Try to start recording first
+    final started = await _startRecording();
+
+    if (started && mounted) {
+      // Only animate if recording actually started
+      _scaleController.forward();
+      setState(() => _isPressed = true);
+    }
   }
 
   Future<void> _onLongPressMoveUpdate(
       LongPressMoveUpdateDetails details) async {
-    if (_isPressed) {
-      setState(() {
-        _dragOffset = details.offsetFromOrigin.dx.clamp(_maxDrag, 0.0);
-      });
-      if (_dragOffset == _maxDrag) {
-        if (!_isCancelled) {
-          await _cancelRecording();
-          print("Cancelled Recording");
-          setState(() => _isCancelled = true);
-        }
-      }
+    if (!_isPressed || !_isRecording) return;
+
+    setState(() {
+      _dragOffset = details.offsetFromOrigin.dx.clamp(_maxDrag, 0.0);
+    });
+
+    if (_dragOffset == _maxDrag && !_isCancelled) {
+      await _cancelRecording();
+      debugPrint("Cancelled Recording");
+      setState(() => _isCancelled = true);
     }
   }
 
   Future<void> _onLongPressEnd(_) async {
-    if (!_isCancelled) {
-      _controller.reverse();
+    if (!_isPressed) return;
+
+    _scaleController.reverse();
+
+    if (!_isCancelled && _isRecording) {
       await _stopRecording();
-      setState(() {
-        _dragOffset = 0.0;
-        _isPressed = false;
-      });
-    } else {
-      _controller.reverse();
-      setState(() {
-        _isRecording = false;
-        _dragOffset = 0.0;
-        _isPressed = false;
-        _isCancelled = false;
-      });
     }
+
+    setState(() {
+      _isRecording = false;
+      _dragOffset = 0.0;
+      _isPressed = false;
+      _isCancelled = false;
+    });
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _scaleController.dispose();
+    _pulseController.dispose();
+    _record.dispose();
     super.dispose();
   }
 
-  double get _cancelTextOpacity => _isPressed ? 1.0 : 0.0;
-
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: GestureDetector(
-        onLongPressStart: _onLongPressStart,
-        onLongPressMoveUpdate: _onLongPressMoveUpdate,
-        onLongPressEnd: _onLongPressEnd,
-        child: AnimatedBuilder(
-          animation: _controller,
-          builder: (context, child) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                if (_isPressed) RecordingIndicator(),
-                SizedBox(
-                  height: 50,
-                ),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // Slide to cancel text
-                    AnimatedOpacity(
-                      opacity: _cancelTextOpacity,
-                      duration: Duration(milliseconds: 150),
-                      child: Transform.translate(
-                        offset: Offset(_dragOffset / 2, 0),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(20),
-                          child: BackdropFilter(
-                            filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
-                            child: Container(
-                              padding: EdgeInsets.symmetric(
-                                  horizontal: 14, vertical: 8),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.1),
-                                borderRadius: BorderRadius.circular(20),
-                                border: Border.all(
-                                    color: Colors.white.withOpacity(0.2)),
+    return GestureDetector(
+      onLongPressStart: _onLongPressStart,
+      onLongPressMoveUpdate: _onLongPressMoveUpdate,
+      onLongPressEnd: _onLongPressEnd,
+      child: AnimatedBuilder(
+        animation: Listenable.merge([_scaleController, _pulseController]),
+        builder: (context, child) {
+          return Stack(
+            clipBehavior: Clip.none,
+            children: [
+              // Recording bar that slides in from right
+              if (_isPressed)
+                Positioned(
+                  right: 60,
+                  bottom: 0,
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    curve: Curves.easeOut,
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 12),
+                    decoration: BoxDecoration(
+                      color: globalColorScheme.surface,
+                      borderRadius: BorderRadius.circular(30),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.1),
+                          blurRadius: 8,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // Recording indicator with timer and wave
+                        const SizedBox(width: 4),
+                        RecordingIndicator(),
+                        const SizedBox(width: 16),
+                        // Slide to cancel
+                        Transform.translate(
+                          offset: Offset(_dragOffset / 3, 0),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.chevron_left,
+                                color: globalColorScheme.onSurface
+                                    .withOpacity(0.5),
+                                size: 20,
                               ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.arrow_back_ios,
-                                    color: Colors.white,
-                                    size: 16,
-                                  ),
-                                  SizedBox(width: 8),
-                                  Text(
-                                    "Slide to cancel",
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ],
+                              Text(
+                                'Slide to cancel',
+                                style: TextStyle(
+                                  color: globalColorScheme.onSurface
+                                      .withOpacity(0.5),
+                                  fontSize: 13,
+                                ),
                               ),
-                            ),
+                            ],
                           ),
                         ),
-                      ),
+                      ],
                     ),
+                  ),
+                ),
 
-                    SizedBox(width: 50),
-                    // Mic button
-                    Transform.translate(
-                      offset: Offset(_dragOffset, 0),
-                      child: Transform.scale(
-                        scale: _scaleAnimation.value,
-                        alignment: Alignment.bottomRight, // Expands top-left
-                        child: Container(
-                          padding: EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            color: _isPressed
-                                ? Colors.green
-                                : globalColorScheme.onPrimaryContainer,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            Icons.mic,
-                            size: 30,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
+              // Mic button
+              Transform.translate(
+                offset: Offset(_dragOffset, 0),
+                child: Transform.scale(
+                  scale: _scaleAnimation.value,
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: _isRecording
+                          ? Colors.red
+                          : globalColorScheme.onPrimaryContainer,
+                      shape: BoxShape.circle,
+                      boxShadow: _isRecording
+                          ? [
+                              BoxShadow(
+                                color: Colors.red.withOpacity(
+                                    0.3 + 0.2 * _pulseAnimation.value),
+                                blurRadius: 8 + 4 * _pulseAnimation.value,
+                                spreadRadius: 1 + 2 * _pulseAnimation.value,
+                              ),
+                            ]
+                          : null,
                     ),
-                  ],
+                    child: Icon(
+                      _isRecording ? Icons.mic : Icons.mic_none,
+                      size: 26,
+                      color: Colors.white,
+                    ),
+                  ),
                 ),
-              ],
-            );
-          },
-        ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

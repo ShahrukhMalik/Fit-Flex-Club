@@ -10,7 +10,7 @@ import 'package:fit_flex_club/src/features/chat/presentation/cubit/updatemessage
 import 'package:fit_flex_club/src/features/chat/presentation/cubit/watchmessagesbychatid/watchmessagesbychatid_cubit.dart';
 import 'package:fit_flex_club/src/features/chat/presentation/widgets/audio_message_player_widget.dart'
     show AudioMessagePlayerWidget;
-import 'package:fit_flex_club/src/features/chat/presentation/widgets/audio_record_mic_widget.dart';
+import 'package:fit_flex_club/src/features/chat/presentation/widgets/audio_recording_overlay.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
@@ -36,6 +36,7 @@ class FitFlexChatWindowPage extends StatefulWidget {
 class _FitFlexChatWindowPageState extends State<FitFlexChatWindowPage> {
   final ValueNotifier<bool> showMessageSendIcon = ValueNotifier(false);
   final _messageController = TextEditingController();
+  bool _isRecording = false;
   @override
   void initState() {
     currentUserId = getIt<FirebaseAuth>().currentUser!.uid;
@@ -61,6 +62,7 @@ class _FitFlexChatWindowPageState extends State<FitFlexChatWindowPage> {
     bool isCurrentUser,
     String formattedTime,
   ) {
+    print(formattedTime);
     switch (message.type) {
       case MessageType.text:
         return Container(
@@ -112,6 +114,8 @@ class _FitFlexChatWindowPageState extends State<FitFlexChatWindowPage> {
         return AudioMessagePlayerWidget(
           mediaBytes: message.mediaBytes,
           mediaUrl: message.mediaUrl,
+          timestamp: formattedTime,
+          isCurrentUser: isCurrentUser,
         );
     }
   }
@@ -410,29 +414,49 @@ class _FitFlexChatWindowPageState extends State<FitFlexChatWindowPage> {
                     ),
                   );
                 } else {
-                  return DragExpandMic(
-                    onAudioRecorded: (audioBytes) {
-                      context.read<SendMessageCubit>().sendMessage(
-                            message: MessageEntity(
-                              id: '',
-                              chatId: widget.chat.id,
-                              senderId: '',
-                              messageText: '',
-                              timestamp: DateTime.now(),
-                              type: MessageType.audio,
-                              mediaBytes: audioBytes,
-                              sentTo: [],
-                              deliveredTo: [],
-                              readBy: [],
-                            ),
-                            chat: widget.chat,
-                          );
-                    },
+                  return GestureDetector(
+                    onTap: () => setState(() => _isRecording = true),
+                    child: Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: globalColorScheme.onPrimaryContainer,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.mic,
+                        size: 28,
+                        color: Colors.white,
+                      ),
+                    ),
                   );
                 }
               },
             ),
-          )
+          ),
+          // Recording overlay
+          if (_isRecording)
+            Positioned.fill(
+              child: AudioRecordingOverlay(
+                onClose: () => setState(() => _isRecording = false),
+                onSend: (audioBytes) {
+                  context.read<SendMessageCubit>().sendMessage(
+                        message: MessageEntity(
+                          id: '',
+                          chatId: widget.chat.id,
+                          senderId: '',
+                          messageText: '',
+                          timestamp: DateTime.now(),
+                          type: MessageType.audio,
+                          mediaBytes: audioBytes,
+                          sentTo: [],
+                          deliveredTo: [],
+                          readBy: [],
+                        ),
+                        chat: widget.chat,
+                      );
+                },
+              ),
+            ),
         ],
       ),
     );

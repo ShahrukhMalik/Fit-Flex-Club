@@ -5,7 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:fit_flex_club/src/features/broadcast/presentation/widgets/announcement_image_widget.dart';
 import 'package:fit_flex_club/src/features/chat/presentation/cubit/updatemessage/updatemessage_cubit.dart';
 import 'package:fit_flex_club/src/features/chat/presentation/widgets/audio_message_player_widget.dart';
-import 'package:fit_flex_club/src/features/chat/presentation/widgets/audio_record_mic_widget.dart';
+import 'package:fit_flex_club/src/features/chat/presentation/widgets/audio_recording_overlay.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -39,6 +39,7 @@ class _FitFlexClientChatWindowPageState
   final ValueNotifier<bool> showMessageSendIcon = ValueNotifier(false);
   late String? currentUserId;
   ChatEntity? chat;
+  bool _isRecording = false;
   @override
   void initState() {
     super.initState();
@@ -115,6 +116,8 @@ class _FitFlexClientChatWindowPageState
         return AudioMessagePlayerWidget(
           mediaBytes: message.mediaBytes,
           mediaUrl: message.mediaUrl,
+          timestamp: formattedTime,
+          isCurrentUser: isCurrentUser,
         );
     }
   }
@@ -511,29 +514,49 @@ class _FitFlexClientChatWindowPageState
                           ),
                         );
                       } else {
-                        return DragExpandMic(
-                          onAudioRecorded: (audioBytes) {
-                            context.read<SendMessageCubit>().sendMessage(
-                                  message: MessageEntity(
-                                    id: '',
-                                    chatId: chat!.id,
-                                    senderId: '',
-                                    messageText: '',
-                                    timestamp: DateTime.now(),
-                                    type: MessageType.audio,
-                                    mediaBytes: audioBytes,
-                                    sentTo: [],
-                                    deliveredTo: [],
-                                    readBy: [],
-                                  ),
-                                  chat: chat!,
-                                );
-                          },
+                        return GestureDetector(
+                          onTap: () => setState(() => _isRecording = true),
+                          child: Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: globalColorScheme.onPrimaryContainer,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.mic,
+                              size: 28,
+                              color: Colors.white,
+                            ),
+                          ),
                         );
                       }
                     },
                   ),
-                )
+                ),
+                // Recording overlay
+                if (_isRecording)
+                  Positioned.fill(
+                    child: AudioRecordingOverlay(
+                      onClose: () => setState(() => _isRecording = false),
+                      onSend: (audioBytes) {
+                        context.read<SendMessageCubit>().sendMessage(
+                              message: MessageEntity(
+                                id: '',
+                                chatId: chat!.id,
+                                senderId: '',
+                                messageText: '',
+                                timestamp: DateTime.now(),
+                                type: MessageType.audio,
+                                mediaBytes: audioBytes,
+                                sentTo: [],
+                                deliveredTo: [],
+                                readBy: [],
+                              ),
+                              chat: chat!,
+                            );
+                      },
+                    ),
+                  ),
               ] else
                 Positioned.fill(
                   child: BackdropFilter(
