@@ -1,8 +1,10 @@
 // ignore_for_file: public_member_api_docs, sort_constructors_first
+import 'dart:async';
 import 'package:dartz/dartz.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import 'package:fit_flex_club/src/core/common/services/service_locator.dart';
+import 'package:fit_flex_club/src/core/util/api/api_service.dart';
 import 'package:fit_flex_club/src/core/util/error/exceptions.dart';
 import 'package:fit_flex_club/src/core/util/error/failures.dart';
 import 'package:fit_flex_club/src/core/util/network/network_info.dart';
@@ -23,6 +25,9 @@ class ChatRepositoryImpl extends ChatRepository {
   final ChatLocalDatasource localDb;
   final ChatRemoteDatasource remoteDb;
   final SyncQueueDao syncQueue;
+  
+  // Track active stream subscriptions for proper cleanup
+  final List<StreamSubscription> _activeSubscriptions = [];
 
   ChatRepositoryImpl({
     required this.networkInfo,
@@ -30,6 +35,18 @@ class ChatRepositoryImpl extends ChatRepository {
     required this.remoteDb,
     required this.syncQueue,
   });
+  
+  /// Cancel all active stream subscriptions
+  Future<void> cancelAllSubscriptions() async {
+    for (var subscription in _activeSubscriptions) {
+      try {
+        await subscription.cancel();
+      } catch (e) {
+        // Ignore errors during cancellation
+      }
+    }
+    _activeSubscriptions.clear();
+  }
   @override
   Future<Either<Failures, Stream<ChatEntity?>>> getChat() async {
     try {
@@ -247,16 +264,21 @@ class ChatRepositoryImpl extends ChatRepository {
       if (isConnected) {
         final remoteChatStream = await remoteDb.watchChats();
 
-        // Listen without awaiting the full stream
-        remoteChatStream.listen(
+        // Listen without awaiting the full stream, but track subscription
+        final subscription = remoteChatStream.listen(
           (remoteChats) async {
-            await localDb.insertChats(chats: remoteChats); // ✅ update local
+            try {
+              await localDb.insertChats(chats: remoteChats); // ✅ update local
+            } catch (e) {
+              // Handle errors gracefully
+            }
           },
           onError: (e) {
             // optional: handle remote stream errors
           },
           cancelOnError: false, // keep syncing even after recoverable errors
         );
+        _activeSubscriptions.add(subscription);
       }
 
       // ✅ Always return the local stream
@@ -289,24 +311,80 @@ class ChatRepositoryImpl extends ChatRepository {
         final remoteMessagesByChatIdStream =
             await remoteDb.watchMessagesByChatId(chatId: chatId);
 
-        // Listen without awaiting the full stream
-        remoteMessagesByChatIdStream.listen(
+        // Listen without awaiting the full stream, but track subscription
+        final subscription = remoteMessagesByChatIdStream.listen(
           (remoteMessages) async {
-            await localDb.insertMessages(
-              messages: remoteMessages,
-            ); // ✅ update local
+            try {
+              // Convert mediaUrl to mediaBytes for audio messages before storing locally
+              final messagesWithBytes = await Future.wait(
+                remoteMessages.map((message) async {
+                  if (message.type == MessageType.audio && 
+                      message.mediaUrl != null && 
+                      message.mediaBytes == null) {
+                    try {
+                      final apiService = getIt<ApiService>();
+                      final bytes = await apiService.getUint8ListFromNetworkUrl(
+                        message.mediaUrl!,
+                      );
+                      return message.copyWith(mediaBytes: bytes);
+                    } catch (e) {
+                      // If download fails, keep original message without bytes
+                      return message;
+                    }
+                  }
+                  return message;
+                }),
+              );
+              
+              await localDb.insertMessages(
+                messages: messagesWithBytes,
+              ); // ✅ update local
+            } catch (e) {
+              // Handle errors gracefully
+            }
           },
           onError: (e) {
             // optional: handle remote stream errors
           },
           cancelOnError: false, // keep syncing even after recoverable errors
         );
+        _activeSubscriptions.add(subscription);
       }
       final localMessagesByChatIdStream =
           await localDb.getMessagesByChatStream(chatId);
 
-      // ✅ Always return the local stream
-      return Right(localMessagesByChatIdStream);
+      // ✅ Always return the local stream, but enrich with bytes if missing
+      return Right(localMessagesByChatIdStream.asyncMap((messages) async {
+        // For messages that have URL but no bytes, fetch bytes in background
+        final enrichedMessages = await Future.wait(
+          messages.map((message) async {
+            // If audio message has URL but no bytes, fetch bytes
+            if (message.type == MessageType.audio &&
+                message.mediaUrl != null &&
+                message.mediaUrl!.isNotEmpty &&
+                (message.mediaBytes == null || message.mediaBytes!.isEmpty)) {
+              try {
+                final apiService = getIt<ApiService>();
+                final bytes = await apiService.getUint8ListFromNetworkUrl(
+                  message.mediaUrl!,
+                );
+                // Update local DB with bytes for future use
+                final updatedMessage = message.copyWith(mediaBytes: bytes);
+                // Store updated message back to DB (fire and forget)
+                localDb.insertMessages(messages: [updatedMessage]).catchError((e) {
+                  // Ignore errors - this is just a background update
+                });
+                return updatedMessage;
+              } catch (e) {
+                // If fetch fails, return original message
+                return message;
+              }
+            }
+            return message;
+          }),
+        );
+        return enrichedMessages;
+      }));
     } on ServerException catch (error) {
       return Left(
         ServerFailure(

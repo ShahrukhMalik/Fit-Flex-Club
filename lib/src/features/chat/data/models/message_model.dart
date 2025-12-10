@@ -43,8 +43,29 @@ class MessageModel extends MessageEntity {
     );
   }
   factory MessageModel.fromLocal(Map<String, dynamic> data) {
+    // Handle mediaBytes conversion - Drift serializes Uint8List as List<int> in JSON
+    Uint8List? mediaBytesValue;
+    final mediaBytesData = data['mediaBytes'];
+    if (mediaBytesData != null) {
+      if (mediaBytesData is Uint8List) {
+        // Already Uint8List (direct from database)
+        mediaBytesValue = mediaBytesData;
+      } else if (mediaBytesData is List) {
+        // Drift serializes Uint8List as List<int> in JSON
+        try {
+          mediaBytesValue = Uint8List.fromList(
+            mediaBytesData.map((e) => e as int).toList(),
+          );
+        } catch (e) {
+          // Conversion failed
+          mediaBytesValue = null;
+        }
+      }
+      // If it's null or other types, mediaBytesValue stays null
+    }
+    
     return MessageModel(
-      mediaBytes: data['mediaBytes'],
+      mediaBytes: mediaBytesValue,
       mediaUrl: data['mediaUrl'],
       chatId: data['chatId'],
       id: data['id'],
