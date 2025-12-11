@@ -37,7 +37,13 @@ void main() async {
     options: DefaultFirebaseOptions.currentPlatform,
   );
   await LocalNotificationService.initialize();
-  await FCMService.initializeFCM();
+  
+  // Initialize FCM in background - don't block app startup
+  // Fire and forget - don't await to prevent blocking
+  FCMService.initializeFCM().catchError((e) {
+    debugPrint("⚠️ FCM initialization failed: $e");
+    debugPrint("⚠️ App will continue without push notifications");
+  });
 
   SystemChrome.setSystemUIOverlayStyle(
     SystemUiOverlayStyle(
@@ -59,13 +65,29 @@ void main() async {
   // SettingsController for changes, then passes it further down to the
   // SettingsView
 
-  await getIt.allReady().whenComplete(
-    () {
+  // Wait for dependencies with timeout to prevent infinite hanging
+  try {
+    await getIt.allReady().timeout(
+      const Duration(seconds: 30),
+      onTimeout: () {
+        debugPrint("⚠️ Dependency initialization timed out, proceeding anyway");
+        // Remove splash screen even if dependencies aren't ready
+        FlutterNativeSplash.remove();
+      },
+    ).whenComplete(() {
       if (getIt.isRegistered<AuthenticationBloc>()) {
         FlutterNativeSplash.remove();
+      } else {
+        // Remove splash screen even if AuthenticationBloc isn't registered yet
+        debugPrint("⚠️ AuthenticationBloc not registered, removing splash anyway");
+        FlutterNativeSplash.remove();
       }
-    },
-  );
+    });
+  } catch (e) {
+    debugPrint("❌ Error waiting for dependencies: $e");
+    // Remove splash screen on error to prevent app from being stuck
+    FlutterNativeSplash.remove();
+  }
 
   runApp(
     MyApp(

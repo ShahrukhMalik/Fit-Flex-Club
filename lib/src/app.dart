@@ -22,6 +22,8 @@ import 'package:fit_flex_club/src/features/chat/presentation/cubit/startchat/sta
 import 'package:fit_flex_club/src/features/chat/presentation/cubit/updatemessage/updatemessage_cubit.dart';
 import 'package:fit_flex_club/src/features/chat/presentation/cubit/watchchatstream/watchchatstream_cubit.dart';
 import 'package:fit_flex_club/src/features/chat/presentation/cubit/watchmessagesbychatid/watchmessagesbychatid_cubit.dart';
+import 'package:fit_flex_club/src/features/chat/domain/repositories/chat_repository.dart';
+import 'package:fit_flex_club/src/features/chat/data/repositories/chat_repository_impl.dart';
 import 'package:fit_flex_club/src/features/client_profile/presentation/bloc/client_profile_bloc.dart';
 import 'package:fit_flex_club/src/features/client_profile/presentation/clientweights/clientweights_cubit.dart';
 import 'package:fit_flex_club/src/features/client_profile/presentation/getclientweights/getclientweights_cubit.dart';
@@ -72,7 +74,21 @@ class _MyAppState extends State<MyApp> {
   @override
   void dispose() {
     _connectivitySubscription.cancel();
+    // Cancel all Firestore stream subscriptions to prevent thread pool errors
+    _cancelAllFirestoreStreams();
     super.dispose();
+  }
+  
+  void _cancelAllFirestoreStreams() {
+    try {
+      // Get chat repository and cancel subscriptions
+      final chatRepo = getIt<ChatRepository>();
+      if (chatRepo is ChatRepositoryImpl) {
+        chatRepo.cancelAllSubscriptions();
+      }
+    } catch (e) {
+      // Ignore errors during cleanup
+    }
   }
 
   _isLoggedIn() {

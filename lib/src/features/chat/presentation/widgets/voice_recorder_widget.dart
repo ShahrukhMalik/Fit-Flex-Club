@@ -76,7 +76,8 @@ class _VoiceRecorderWidgetState extends State<VoiceRecorderWidget>
 
   Future<String> _getFilePath() async {
     final dir = await getApplicationDocumentsDirectory();
-    final ext = Platform.isIOS ? 'm4a' : 'mp3';
+    // Use AAC format for both platforms (consistent)
+    const ext = 'aac';
     return "${dir.path}/voice_${DateTime.now().millisecondsSinceEpoch}.$ext";
   }
 
@@ -105,7 +106,15 @@ class _VoiceRecorderWidgetState extends State<VoiceRecorderWidget>
 
     try {
       final path = await _getFilePath();
-      await _recorder.start(const RecordConfig(), path: path);
+      // Configure RecordConfig for Android MediaPlayer compatibility
+      // Use AAC-LC encoder with consistent settings for both platforms
+      final config = RecordConfig(
+        encoder: AudioEncoder.aacLc, // AAC-LC encoder
+        bitRate: 96000, // 96 kbps - good quality and compatibility
+        sampleRate: 44100, // 44.1 kHz - standard sample rate
+        numChannels: 1, // Mono for voice
+      );
+      await _recorder.start(config, path: path);
       _recordedFilePath = path;
 
       _timer = Timer.periodic(const Duration(seconds: 1), (_) {

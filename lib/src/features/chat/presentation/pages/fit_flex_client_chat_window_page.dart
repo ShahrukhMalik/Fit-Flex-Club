@@ -114,6 +114,7 @@ class _FitFlexClientChatWindowPageState
 
       case MessageType.audio:
         return AudioMessagePlayerWidget(
+          key: ValueKey(message.id),
           mediaBytes: message.mediaBytes,
           mediaUrl: message.mediaUrl,
           timestamp: formattedTime,

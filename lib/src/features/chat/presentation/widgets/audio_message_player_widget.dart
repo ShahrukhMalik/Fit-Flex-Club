@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:audioplayers/audioplayers.dart';
+import 'package:fit_flex_club/src/core/common/services/service_locator.dart';
 import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
+import 'package:fit_flex_club/src/core/util/api/api_service.dart';
 import 'package:fit_flex_club/src/features/chat/presentation/widgets/audio_manager.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:just_audio/just_audio.dart';
 import 'dart:typed_data';
 import 'package:path_provider/path_provider.dart';
 
@@ -30,6 +32,7 @@ class AudioMessagePlayerWidget extends StatefulWidget {
 
 class _AudioMessagePlayerWidgetState extends State<AudioMessagePlayerWidget> {
   ManagedAudioPlayer? _managedPlayer;
+  Source? _currentSource; // Store the source so we can replay it
   final ValueNotifier<Duration> _duration = ValueNotifier(Duration.zero);
   final ValueNotifier<Duration> _position = ValueNotifier(Duration.zero);
   final ValueNotifier<bool> _isPlaying = ValueNotifier(false);
@@ -74,31 +77,93 @@ class _AudioMessagePlayerWidgetState extends State<AudioMessagePlayerWidget> {
     super.dispose();
   }
 
+  void _showErrorSnackbar(String message) {
+    // Use debugPrint which can work in release mode if configured
+    debugPrint('🔴 Audio Error: $message');
+
+    if (mounted) {
+      try {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(message),
+            duration: Duration(seconds: 4),
+            backgroundColor: Colors.red.shade700,
+            behavior: SnackBarBehavior.floating,
+            action: SnackBarAction(
+              label: 'OK',
+              textColor: Colors.white,
+              onPressed: () {},
+            ),
+          ),
+        );
+      } catch (e) {
+        // Fallback if ScaffoldMessenger fails
+        debugPrint('Failed to show snackbar: $e');
+      }
+    }
+  }
+
   Future<File> writeBytesToTempFile(Uint8List bytes, String filename) async {
     final tempDir = await getTemporaryDirectory();
     final file = File('${tempDir.path}/$filename');
-    await file.writeAsBytes(bytes, flush: true);
-    
+
+    debugPrint('📝 Writing audio file: ${file.path}, ${bytes.length} bytes');
+
+    // Write bytes with proper error handling
+    try {
+      await file.writeAsBytes(bytes, flush: true);
+    } catch (e) {
+      debugPrint('❌ Error writing bytes to file: $e');
+      throw Exception('Failed to write audio file: $e');
+    }
+
     // Verify file was written and is readable
     if (!await file.exists()) {
-      throw Exception('Failed to create audio file');
+      throw Exception('Failed to create audio file - file does not exist');
     }
-    
+
     final fileSize = await file.length();
     if (fileSize == 0) {
-      throw Exception('Audio file is empty');
+      throw Exception('Audio file is empty after writing');
     }
-    
-    if (kDebugMode) {
-      print('✅ Audio file created: ${file.path}, size: $fileSize bytes');
+
+    if (fileSize != bytes.length) {
+      debugPrint(
+          '⚠️ File size mismatch: expected ${bytes.length}, got $fileSize');
     }
-    
+
+    debugPrint('✅ Audio file created: ${file.path}, size: $fileSize bytes');
+
+    // Verify file is readable and has valid audio header
+    try {
+      final testBytes = await file.readAsBytes();
+      if (testBytes.isEmpty) {
+        throw Exception('File is not readable');
+      }
+
+      // Check for valid m4a/M4A file header (ftyp box)
+      // M4A files start with ftyp box: bytes 4-8 should be "ftyp"
+      if (testBytes.length >= 12) {
+        final header = String.fromCharCodes(testBytes.sublist(4, 8));
+        debugPrint(
+            '📋 File header: $header (first 12 bytes: ${testBytes.sublist(0, 12).map((b) => b.toRadixString(16).padLeft(2, '0')).join(' ')})');
+
+        // M4A files should have "ftyp" at offset 4
+        if (header != 'ftyp' && header != 'mdat') {
+          debugPrint('⚠️ File might not be a valid m4a file - header: $header');
+        }
+      }
+    } catch (e) {
+      debugPrint('❌ File is not readable: $e');
+      throw Exception('Audio file is not readable: $e');
+    }
+
     return file;
   }
 
   Future<void> _createAndInitializePlayer() async {
     if (_isLoading.value || _isInitialized.value) return;
-    
+
     _isLoading.value = true;
     _loadError.value = false;
 
@@ -118,11 +183,15 @@ class _AudioMessagePlayerWidgetState extends State<AudioMessagePlayerWidget> {
             _isPlaying.value = isPlaying;
             // Clear preparing state when playback actually starts
             if (isPlaying) {
+              // Clear any error state since playback is working
+              _loadError.value = false;
               // Wait a moment to ensure playback has actually started
               // This prevents the loader from disappearing before audio plays
               Future.delayed(Duration(milliseconds: 200), () {
                 if (mounted && _isPlaying.value) {
                   _isPreparingToPlay.value = false;
+                  // Ensure error is cleared
+                  _loadError.value = false;
                   if (kDebugMode) {
                     print('✅ Playback started, clearing loading indicator');
                   }
@@ -134,183 +203,238 @@ class _AudioMessagePlayerWidgetState extends State<AudioMessagePlayerWidget> {
       );
 
       final player = _managedPlayer!.player;
-      String? path;
+      String? audioPath;
+      bool loadedFromBytes = false;
 
-      // Check if we have mediaBytes first (preferred - from local DB)
+      // Prefer mediaBytes from local DB (faster, works offline, already cached)
+      debugPrint(
+          '🔍 Audio source check: mediaBytes=${widget.mediaBytes?.length ?? 0} bytes, mediaUrl=${widget.mediaUrl != null ? "available" : "null"}');
+
+      // Check if mediaBytes are actually valid before using them
       if (widget.mediaBytes != null && widget.mediaBytes!.isNotEmpty) {
-        try {
-          if (kDebugMode) {
-            print('📦 Loading audio from bytes (local DB), size: ${widget.mediaBytes!.length} bytes');
+        // Validate mediaBytes header
+        if (widget.mediaBytes!.length >= 12) {
+          final header = String.fromCharCodes(widget.mediaBytes!.sublist(4, 8));
+          debugPrint('📋 mediaBytes header: $header');
+          if (header != 'ftyp' && header != 'mdat') {
+            debugPrint(
+                '⚠️ Warning: mediaBytes might not be valid m4a - header: $header');
+            // Still try to use it, but log the warning
           }
-          
+        }
+        try {
+          loadedFromBytes = true;
+          debugPrint(
+              '📦 Loading audio from bytes (local DB - preferred), size: ${widget.mediaBytes!.length} bytes');
+
           // Validate bytes are not empty
           if (widget.mediaBytes!.isEmpty) {
             throw Exception('Audio bytes are empty');
           }
-          
+
+          // Use .aac extension for consistency (content is AAC)
           final audioFile = await writeBytesToTempFile(
             widget.mediaBytes!,
-            'chat_audio_${DateTime.now().millisecondsSinceEpoch}.m4a',
+            'chat_audio_${DateTime.now().millisecondsSinceEpoch}.aac',
           );
-          path = audioFile.path;
-          
-          if (kDebugMode) {
-            print('📁 Setting audio file path: $path');
+          audioPath = audioFile.path;
+
+          debugPrint('📁 Setting audio file path: $audioPath');
+          if (!await File(audioPath).exists()) {
+            throw Exception('Audio file does not exist at path: $audioPath');
           }
-          
-          // Verify file exists and is readable before setting
-          if (!await File(path).exists()) {
-            throw Exception('Audio file does not exist at path: $path');
-          }
-          
-          final fileSize = await File(path).length();
+
+          final fileSize = await File(audioPath).length();
           if (fileSize == 0) {
             throw Exception('Audio file is empty');
           }
-          
-          if (kDebugMode) {
-            print('✅ File verified: exists=true, size=$fileSize bytes');
-          }
-          
-          // Set the file path and wait for it to be set
-          await player.setFilePath(path);
-          
-          if (kDebugMode) {
-            print('✅ File path set successfully, processing state: ${player.processingState}');
+
+          debugPrint('✅ File verified: exists=true, size=$fileSize bytes');
+
+          // Set the file source using audioplayers (uses ExoPlayer on Android - better codec support)
+          // Add delay to ensure file system is ready
+          await Future.delayed(Duration(milliseconds: 100));
+
+          try {
+            // Use UrlSource with file:// URI for local files
+            _currentSource = UrlSource(Uri.file(audioPath).toString());
+            await player.setSource(_currentSource!);
+            debugPrint('✅ File path set successfully: $audioPath');
+          } catch (error) {
+            debugPrint('❌ Error setting file source: $error');
+            throw Exception('Failed to set audio file path: $error');
           }
         } catch (e) {
-          if (kDebugMode) {
-            print('❌ Error writing/loading audio file: $e');
-            print('🔄 Attempting fallback to URL if available...');
-          }
-          
-          // Fallback: try loading from URL if bytes failed
-          if (widget.mediaUrl != null && widget.mediaUrl!.isNotEmpty) {
-            try {
-              path = widget.mediaUrl!;
-              if (kDebugMode) {
-                print('🌐 Fallback: Loading audio from URL: $path');
-              }
-              await player.setUrl(path);
-            } catch (urlError) {
-              if (kDebugMode) {
-                print('❌ Fallback URL also failed: $urlError');
-              }
-              if (mounted) {
-                _loadError.value = true;
-                _isLoading.value = false;
-              }
-              return;
-            }
-          } else {
-            if (mounted) {
-              _loadError.value = true;
-              _isLoading.value = false;
-            }
-            return;
-          }
+          debugPrint('❌ Error writing/loading audio file from bytes: $e');
+          debugPrint('🔄 Falling back to URL if available...');
+          loadedFromBytes = false;
+          // Continue to URL loading below
         }
-      } else if (widget.mediaUrl != null && widget.mediaUrl!.isNotEmpty) {
-        // Fallback: Load from URL if mediaBytes not available
-        path = widget.mediaUrl!;
-        if (kDebugMode) {
-          print('🌐 Loading audio from URL (mediaBytes not in DB): $path');
-          print('⚠️ Note: This should only happen if mediaBytes were not stored in local DB');
-        }
+      }
+
+      // Fallback to URL if mediaBytes not available or failed
+      if (!loadedFromBytes &&
+          widget.mediaUrl != null &&
+          widget.mediaUrl!.isNotEmpty) {
         try {
-          await player.setUrl(path);
-        } catch (e) {
-          if (kDebugMode) {
-            print('❌ Error loading audio from URL: $e');
+          audioPath = widget.mediaUrl!;
+          debugPrint('🌐 Loading audio from URL (fallback): $audioPath');
+
+          // Download URL to temp file first (more reliable than streaming on Android)
+          try {
+            debugPrint('📥 Downloading audio from URL to temp file...');
+            final apiService = getIt<ApiService>();
+            final bytes =
+                await apiService.getUint8ListFromNetworkUrl(audioPath);
+
+            if (bytes == null || bytes.isEmpty) {
+              throw Exception('Downloaded audio bytes are empty');
+            }
+
+            debugPrint(
+                '✅ Downloaded ${bytes.length} bytes, writing to temp file...');
+
+            // Validate downloaded bytes before writing
+            if (bytes.length < 12) {
+              throw Exception(
+                  'Downloaded audio file is too small (${bytes.length} bytes)');
+            }
+
+            // Check file header to verify it's a valid audio file
+            final header = String.fromCharCodes(bytes.sublist(4, 8));
+            final firstBytes = bytes
+                .sublist(0, 12)
+                .map((b) => b.toRadixString(16).padLeft(2, '0'))
+                .join(' ');
+            debugPrint('📋 Downloaded file header: $header, hex: $firstBytes');
+
+            if (header != 'ftyp' && header != 'mdat') {
+              debugPrint(
+                  '⚠️ Warning: Downloaded file might not be a valid m4a file - header: $header');
+              // Continue anyway - might still work
+            }
+
+            // Use .aac extension for consistency (content is AAC)
+            final audioFile = await writeBytesToTempFile(
+              bytes,
+              'chat_audio_url_${DateTime.now().millisecondsSinceEpoch}.aac',
+            );
+            audioPath = audioFile.path;
+
+            debugPrint('📁 Setting downloaded audio file path: $audioPath');
+
+            // Verify file exists and is readable
+            if (!await File(audioPath).exists()) {
+              throw Exception(
+                  'Downloaded audio file does not exist at path: $audioPath');
+            }
+
+            final fileSize = await File(audioPath).length();
+            if (fileSize == 0) {
+              throw Exception('Downloaded audio file is empty');
+            }
+
+            if (fileSize != bytes.length) {
+              debugPrint(
+                  '⚠️ File size mismatch: expected ${bytes.length}, got $fileSize');
+            }
+
+            debugPrint(
+                '✅ Downloaded file verified: exists=true, size=$fileSize bytes');
+
+            // Verify file is actually readable and has valid content
+            final verifyBytes = await File(audioPath).readAsBytes();
+            if (verifyBytes.isEmpty || verifyBytes.length != bytes.length) {
+              throw Exception(
+                  'Downloaded file verification failed - file corrupted');
+            }
+
+            // Add delay to ensure file system is ready
+            await Future.delayed(Duration(milliseconds: 200));
+
+            // Set source using audioplayers (uses ExoPlayer on Android - better codec support)
+            try {
+              // Use UrlSource with file:// URI for local files
+              _currentSource = UrlSource(Uri.file(audioPath).toString());
+              await player.setSource(_currentSource!);
+              debugPrint('✅ Downloaded file path set successfully: $audioPath');
+            } catch (error) {
+              debugPrint('❌ Error setting downloaded file source: $error');
+
+              // Fallback: try direct URL streaming
+              debugPrint('🔄 Trying direct URL streaming as fallback...');
+              try {
+                _currentSource = UrlSource(widget.mediaUrl!);
+                await player.setSource(_currentSource!);
+                debugPrint('✅ URL streaming set successfully');
+              } catch (urlError) {
+                debugPrint(
+                    '❌ All methods failed. File: $error, URL: $urlError');
+                throw Exception(
+                    'Failed to load audio from URL. All methods failed.');
+              }
+            }
+          } catch (downloadError) {
+            debugPrint(
+                '❌ Error downloading/setting audio from URL: $downloadError');
+            throw downloadError;
           }
+        } catch (urlError) {
+          debugPrint('❌ Error loading from URL: $urlError');
           if (mounted) {
-            _loadError.value = true;
             _isLoading.value = false;
+            _showErrorSnackbar('Failed to load audio: ${urlError.toString()}');
           }
           return;
         }
-      } else {
-        if (kDebugMode) {
-          print('❌ No audio source available (mediaBytes and mediaUrl are both null)');
-        }
+      } else if (!loadedFromBytes) {
+        // No mediaBytes and no URL available
+        debugPrint('❌ No audio source available (no mediaBytes or mediaUrl)');
         if (mounted) {
-          _loadError.value = true;
           _isLoading.value = false;
+          _showErrorSnackbar('No audio source available');
         }
         return;
       }
 
-      // Wait for the player to be ready before proceeding
+      // Wait for duration to be available (audioplayers loads async)
+      Duration duration = Duration.zero;
       try {
-        if (kDebugMode) {
-          print('⏳ Waiting for player to be ready...');
-          print('Current state: ${player.processingState}');
-        }
-        
-        await player.playerStateStream
-            .where((state) {
-              if (kDebugMode) {
-                print('Player state: ${state.processingState}, playing: ${state.playing}');
-              }
-              return state.processingState == ProcessingState.ready;
-            })
-            .timeout(Duration(seconds: 5))
-            .first;
-            
-        if (kDebugMode) {
-          print('✅ Player is ready');
+        final fetchedDuration = await player.getDuration();
+        if (fetchedDuration != null) {
+          duration = fetchedDuration;
+        } else {
+          // Wait a bit for duration to load
+          await Future.delayed(Duration(milliseconds: 500));
+          final retryDuration = await player.getDuration();
+          if (retryDuration != null) {
+            duration = retryDuration;
+          }
         }
       } catch (e) {
-        if (kDebugMode) {
-          print('⏱️ Timeout waiting for player to be ready: $e');
-          print('Current processing state: ${player.processingState}');
-        }
-        // Check if player is in an error state
-        if (player.processingState == ProcessingState.idle) {
-          if (kDebugMode) {
-            print('❌ Player is idle, likely failed to load audio');
-          }
-          if (mounted) {
-            _loadError.value = true;
-            _isLoading.value = false;
-            _isInitialized.value = false;
-          }
-          return;
-        }
-        // Continue anyway - player might still work
-      }
-
-      // Wait for duration to be available
-      Duration? duration = player.duration;
-      if (duration == null) {
-        try {
-          final d = await player.durationStream
-              .where((d) => d != null)
-              .timeout(Duration(seconds: 2))
-              .first;
-          duration = d;
-        } catch (e) {
-          duration = player.duration ?? Duration.zero;
-        }
+        debugPrint('⚠️ Could not get duration immediately: $e');
+        duration = Duration.zero;
       }
 
       if (mounted) {
-        _duration.value = duration ?? Duration.zero;
+        _duration.value = duration;
         _isInitialized.value = true;
         _isLoading.value = false;
+        // Clear any error state when successfully initialized
+        _loadError.value = false;
 
         // Cancel previous subscriptions if any
         await _positionSubscription?.cancel();
         await _durationSubscription?.cancel();
 
         // Listen to position updates
-        _positionSubscription = player.positionStream.listen((pos) {
+        _positionSubscription = player.onPositionChanged.listen((pos) {
           if (mounted) _position.value = pos;
         });
 
         // Listen to duration updates
-        _durationSubscription = player.durationStream.listen((d) {
-          if (d != null && mounted && d != _duration.value) {
+        _durationSubscription = player.onDurationChanged.listen((d) {
+          if (mounted && d != _duration.value) {
             _duration.value = d;
           }
         });
@@ -318,83 +442,22 @@ class _AudioMessagePlayerWidgetState extends State<AudioMessagePlayerWidget> {
         // Register player first (this will pause any currently playing audio)
         final manager = AudioPlayerManager();
         await manager.registerPlayer(_managedPlayer!);
-        
-        // Check if player is already ready
-        if (player.processingState == ProcessingState.ready) {
-          // Player is ready, play immediately
-          if (mounted) {
-            try {
-              await player.play();
-              // Wait a moment to ensure playback actually starts before clearing loading
-              await Future.delayed(Duration(milliseconds: 150));
-              // Check if playback actually started
-              if (mounted && !_isPlaying.value) {
-                // Playback didn't start, clear loading anyway
-                _isPreparingToPlay.value = false;
-              }
-            } catch (e) {
-              print('Error playing audio: $e');
-              if (mounted) {
-                _isPreparingToPlay.value = false;
-                _loadError.value = true;
-                _isInitialized.value = false;
-              }
-            }
-          }
-        } else {
-          // Wait for player to be ready
-          try {
-            await player.playerStateStream
-                .where((state) => 
-                    state.processingState == ProcessingState.ready ||
-                    state.processingState == ProcessingState.buffering)
-                .timeout(Duration(seconds: 3))
-                .first;
-            
-            // Double check it's ready before playing
-            if (mounted && player.processingState == ProcessingState.ready) {
-              try {
-                await player.play();
-              } catch (e) {
-                print('Error playing audio: $e');
-                if (mounted) {
-                  _loadError.value = true;
-                  _isInitialized.value = false;
-                }
-              }
-            }
-          } catch (e) {
-            // Timeout or error - try playing anyway if player seems usable
-            print('Timeout waiting for player ready, attempting to play anyway: $e');
-            if (mounted) {
-              try {
-                final state = player.processingState;
-                if (state == ProcessingState.ready || 
-                    state == ProcessingState.buffering ||
-                    state == ProcessingState.idle) {
-                  await player.play();
-                } else {
-                  // Player not in a playable state
-                  _loadError.value = true;
-                  _isInitialized.value = false;
-                }
-              } catch (playError) {
-                print('Error playing after timeout: $playError');
-                if (mounted) {
-                  _loadError.value = true;
-                  _isInitialized.value = false;
-                }
-              }
-            }
-          }
-        }
+
+        // With audioplayers, source is already set, so we can play/resume
+        // Play will be triggered in _togglePlayback when user taps play button
+        // No need to auto-play here
       }
-    } catch (e) {
-      print('Error loading audio: $e');
+    } catch (e, stackTrace) {
+      debugPrint('🔴 Error loading audio: $e');
+      debugPrint('🔴 Stack trace: $stackTrace');
+      debugPrint('🔴 MediaBytes: ${widget.mediaBytes?.length ?? 0} bytes');
+      debugPrint('🔴 MediaUrl: ${widget.mediaUrl ?? "null"}');
+      debugPrint('🔴 Player state: ${_managedPlayer?.player.state ?? "null"}');
+
       if (mounted) {
-        _loadError.value = true;
         _isLoading.value = false;
         _isInitialized.value = false;
+        _showErrorSnackbar('Failed to load audio: ${e.toString()}');
         // Cleanup on error
         if (_managedPlayer != null) {
           try {
@@ -409,129 +472,74 @@ class _AudioMessagePlayerWidgetState extends State<AudioMessagePlayerWidget> {
 
   Future<void> _togglePlayback() async {
     // If not initialized, create and initialize the player (lazy loading)
+    // Then automatically play after initialization completes
     if (!_isInitialized.value) {
       if (!_isLoading.value) {
-        _createAndInitializePlayer();
+        // Show loading indicator immediately
+        if (mounted) {
+          _isPreparingToPlay.value = true;
+        }
+        // Wait for initialization to complete
+        await _createAndInitializePlayer();
+        // After initialization, proceed to play logic below
+        // Don't return here - let it fall through to play
+      } else {
+        // Already loading, just return
+        return;
       }
-      return;
     }
 
-    if (_managedPlayer == null) return;
+    if (_managedPlayer == null || _currentSource == null) {
+      _isPreparingToPlay.value = false;
+      return;
+    }
 
     final manager = AudioPlayerManager();
     final player = _managedPlayer!.player;
 
     if (_isPlaying.value) {
+      // Pause playback
       try {
         await player.pause();
       } catch (e) {
-        print('Error pausing audio: $e');
+        debugPrint('Error pausing audio: $e');
       }
       manager.unregisterPlayer(_managedPlayer!.id);
     } else {
-      // Show loading indicator when preparing to play
-      if (mounted) {
+      // Play playback
+      // Show loading indicator when preparing to play (if not already shown)
+      if (mounted && !_isPreparingToPlay.value) {
         _isPreparingToPlay.value = true;
       }
 
       try {
         // Register player first (pauses any currently playing audio)
         await manager.registerPlayer(_managedPlayer!);
-        
-        // Check if player is already ready
-        if (player.processingState == ProcessingState.ready) {
-          // Player is ready, play immediately
-          if (mounted) {
-            try {
-              await player.play();
-              // Wait briefly to ensure playback actually starts before clearing loader
-              await Future.delayed(Duration(milliseconds: 200));
-              // If playback didn't start, clear loading anyway
-              if (mounted && !_isPlaying.value) {
-                _isPreparingToPlay.value = false;
-              }
-            } catch (e) {
-              print('Error playing audio: $e');
-              if (mounted) {
-                _isPreparingToPlay.value = false;
-                _loadError.value = true;
-              }
+
+        // Play the audio - use play() with the stored source to ensure it starts
+        if (mounted) {
+          try {
+            await player.play(_currentSource!);
+            // Wait briefly to ensure playback actually starts before clearing loader
+            await Future.delayed(Duration(milliseconds: 200));
+            // If playback didn't start, clear loading anyway
+            if (mounted && !_isPlaying.value) {
+              _isPreparingToPlay.value = false;
             }
-          }
-        } else {
-          // Wait a brief moment and check again (player might become ready quickly)
-          await Future.delayed(Duration(milliseconds: 100));
-          
-          // Check if player became ready during the brief delay
-          if (player.processingState == ProcessingState.ready) {
+          } catch (e) {
+            debugPrint('Error playing audio: $e');
             if (mounted) {
-              try {
-                await player.play();
-                // Wait briefly to ensure playback actually starts
-                await Future.delayed(Duration(milliseconds: 200));
-                // If playback didn't start, clear loading anyway
+              _isPreparingToPlay.value = false;
+              // Check if playback actually failed and show snackbar
+              Future.delayed(Duration(milliseconds: 300), () {
                 if (mounted && !_isPlaying.value) {
-                  _isPreparingToPlay.value = false;
+                  _showErrorSnackbar('Failed to play audio: ${e.toString()}');
                 }
-              } catch (e) {
-                print('Error playing audio: $e');
-                if (mounted) {
-                  _isPreparingToPlay.value = false;
-                  _loadError.value = true;
-                }
-              }
-            }
-          } else {
-            // Wait for player to be ready via stream, but don't fail if timeout
-            try {
-              await player.playerStateStream
-                  .where((state) => 
-                      state.processingState == ProcessingState.ready ||
-                      state.processingState == ProcessingState.buffering)
-                  .timeout(Duration(seconds: 2))
-                  .first;
-              
-              // Double check it's ready before playing
-              if (mounted && player.processingState == ProcessingState.ready) {
-                await player.play();
-                // Wait a moment to ensure playback actually starts
-                await Future.delayed(Duration(milliseconds: 150));
-                // Check if playback actually started
-                if (mounted && !_isPlaying.value) {
-                  // Playback didn't start, clear loading anyway
-                  _isPreparingToPlay.value = false;
-                }
-              }
-            } catch (e) {
-              // Timeout or error - try playing anyway if player seems usable
-              if (mounted) {
-                try {
-                  // Check if player is in a playable state
-                  final state = player.processingState;
-                  if (state == ProcessingState.ready || 
-                      state == ProcessingState.buffering ||
-                      state == ProcessingState.idle) {
-                    await player.play();
-                    // Wait a moment to ensure playback actually starts
-                    await Future.delayed(Duration(milliseconds: 150));
-                    // Check if playback actually started
-                    if (mounted && !_isPlaying.value) {
-                      // Playback didn't start, clear loading anyway
-                      _isPreparingToPlay.value = false;
-                    }
-                  } else {
-                    // Player not ready, clear loading
-                    _isPreparingToPlay.value = false;
-                  }
-                } catch (playError) {
-                  print('Error playing after timeout: $playError');
-                  _isPreparingToPlay.value = false;
-                }
-              }
+              });
             }
           }
         }
-        
+
         // Set a timeout fallback to clear loading if playback doesn't start
         Future.delayed(Duration(seconds: 3), () {
           if (mounted && _isPreparingToPlay.value && !_isPlaying.value) {
@@ -540,14 +548,22 @@ class _AudioMessagePlayerWidgetState extends State<AudioMessagePlayerWidget> {
           }
         });
       } catch (e) {
+        // Outer catch - show error snackbar for critical failures
+        debugPrint('Error in _togglePlayback: $e');
         if (mounted) {
           _isPreparingToPlay.value = false;
-          _loadError.value = true;
+          // Check if playback is actually working
+          // The onStateChanged callback will handle clearing the loader if playback succeeds
+          Future.delayed(Duration(milliseconds: 500), () {
+            if (mounted && !_isPlaying.value && !_isPreparingToPlay.value) {
+              // Show error snackbar if playback definitely didn't start
+              _showErrorSnackbar('Failed to start playback: ${e.toString()}');
+            }
+          });
         }
       }
     }
   }
-
 
   String _formatDuration(Duration d) {
     final totalSeconds = d.inSeconds;
@@ -575,305 +591,311 @@ class _AudioMessagePlayerWidgetState extends State<AudioMessagePlayerWidget> {
         ? globalColorScheme.onPrimaryContainer.withOpacity(0.8)
         : globalColorScheme.surface.withOpacity(0.7);
 
+    // Don't show error widget - always show the player UI
+    // Errors will be shown via snackbars instead
+
+    // Show play button when not initialized (lazy loading)
+    // Show loading indicator only when actively loading
     return ValueListenableBuilder<bool>(
-      valueListenable: _loadError,
-      builder: (context, loadError, _) {
-        if (loadError) {
-          return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          color: bubbleColor,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.error_outline, color: Colors.grey.shade600, size: 20),
-            const SizedBox(width: 8),
-            Text(
-              'Audio unavailable',
-              style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
-            ),
-          ],
-        ),
-      );
-        }
-
-        // Show play button when not initialized (lazy loading)
-        // Show loading indicator only when actively loading
-        return ValueListenableBuilder<bool>(
-          valueListenable: _isInitialized,
-          builder: (context, isInitialized, _) {
-            if (!isInitialized) {
-              return ValueListenableBuilder<bool>(
-                valueListenable: _isLoading,
-                builder: (context, isLoading, _) {
-                  return Container(
-                    constraints: BoxConstraints(
-                      maxWidth: MediaQuery.of(context).size.width * 0.75,
-                    ),
-                    margin: const EdgeInsets.symmetric(vertical: 4),
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: bubbleColor,
-                      borderRadius: BorderRadius.circular(12),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.05),
-                          blurRadius: 2,
-                          offset: const Offset(0, 1),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        // Play/Loading Button
-                        GestureDetector(
-                          onTap: isLoading ? null : _togglePlayback,
-                          child: Container(
-                            width: 40,
-                            height: 40,
-                            decoration: BoxDecoration(
-                              color: iconColor,
-                              shape: BoxShape.circle,
-                            ),
-                            child: isLoading
-                                ? Center(
-                                    child: SizedBox(
-                                      width: 20,
-                                      height: 20,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                  )
-                                : Icon(
-                                    Icons.play_arrow,
-                                    color: Colors.white,
-                                    size: 24,
-                                  ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        // Placeholder waveform
-                        Flexible(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              SizedBox(
-                                height: 32,
-                                child: CustomPaint(
-                                  size: const Size(double.infinity, 32),
-                                  painter: WaveformPainter(
-                                    progress: 0.0,
-                                    activeColor: sliderActiveColor,
-                                    inactiveColor: sliderInactiveColor,
-                                    barCount: 30,
-                                  ),
-                                ),
-                              ),
-                              Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 4),
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Text(
-                                      '--:--',
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        color: timestampColor,
-                                      ),
-                                    ),
-                                    if (widget.timestamp != null)
-                                      Text(
-                                        widget.timestamp!,
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          color: timestampColor,
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              );
-            }
-
-            // Initialized state - show full player
-            return Container(
-              constraints: BoxConstraints(
-                maxWidth: MediaQuery.of(context).size.width * 0.75,
-              ),
-              margin: const EdgeInsets.symmetric(vertical: 4),
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-              decoration: BoxDecoration(
-                color: bubbleColor,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
-                    blurRadius: 2,
-                    offset: const Offset(0, 1),
-                  ),
-                ],
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Play/Pause Button
-                  ValueListenableBuilder<bool>(
-            valueListenable: _isPreparingToPlay,
-            builder: (context, isPreparingToPlay, _) {
-              return ValueListenableBuilder<bool>(
-                valueListenable: _isPlaying,
-                builder: (context, isPlaying, _) {
-                  return GestureDetector(
-                    onTap: isPreparingToPlay ? null : _togglePlayback,
-                    child: Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: iconColor,
-                        shape: BoxShape.circle,
-                      ),
-                      child: isPreparingToPlay
-                          ? Center(
-                              child: SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            )
-                          : Icon(
-                              isPlaying ? Icons.pause : Icons.play_arrow,
-                              color: Colors.white,
-                              size: 24,
-                            ),
-                    ),
-                  );
-                },
-              );
-            },
-          ),
-                  const SizedBox(width: 8),
-
-                  // Waveform/Slider + Duration + Timestamp
-                  Flexible(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Waveform visualization with progress
-                ValueListenableBuilder<Duration>(
-                  valueListenable: _duration,
-                  builder: (context, duration, _) {
-                    return ValueListenableBuilder<Duration>(
-                      valueListenable: _position,
-                      builder: (context, position, _) {
-                        return ValueListenableBuilder<bool>(
-                          valueListenable: _isInitialized,
-                          builder: (context, isInitialized, _) {
-                            return GestureDetector(
-                              onTapDown: (details) {
-                                if (duration.inMilliseconds > 0 && 
-                                    _managedPlayer != null && 
-                                    isInitialized) {
-                                  final box = context.findRenderObject() as RenderBox;
-                                  final localX = details.localPosition.dx;
-                                  final width = box.size.width -
-                                      56 -
-                                      8; // Account for button and padding
-                                  final percent = (localX / width).clamp(0.0, 1.0);
-                                  final seekPosition = Duration(
-                                    milliseconds:
-                                        (duration.inMilliseconds * percent).toInt(),
-                                  );
-                                  _managedPlayer!.player.seek(seekPosition);
-                                }
-                              },
-                              child: SizedBox(
-                                height: 32,
-                                child: CustomPaint(
-                                  size: const Size(double.infinity, 32),
-                                  painter: WaveformPainter(
-                                    progress: duration.inMilliseconds > 0
-                                        ? position.inMilliseconds /
-                                            duration.inMilliseconds
-                                        : 0.0,
-                                    activeColor: sliderActiveColor,
-                                    inactiveColor: sliderInactiveColor,
-                                    barCount: 30,
-                                  ),
-                                ),
-                              ),
-                            );
-                          },
-                        );
-                      },
-                    );
-                  },
+      valueListenable: _isInitialized,
+      builder: (context, isInitialized, _) {
+        if (!isInitialized) {
+          return ValueListenableBuilder<bool>(
+            valueListenable: _isLoading,
+            builder: (context, isLoading, _) {
+              return Container(
+                constraints: BoxConstraints(
+                  maxWidth: MediaQuery.of(context).size.width * 0.75,
                 ),
-
-                // Duration and Timestamp row
-                ValueListenableBuilder<bool>(
-                  valueListenable: _isPlaying,
-                  builder: (context, isPlaying, _) {
-                    return ValueListenableBuilder<Duration>(
-                      valueListenable: _position,
-                      builder: (context, position, _) {
-                        return ValueListenableBuilder<Duration>(
-                          valueListenable: _duration,
-                          builder: (context, duration, _) {
-                            return Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 4),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
+                margin: const EdgeInsets.symmetric(vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                decoration: BoxDecoration(
+                  color: bubbleColor,
+                  borderRadius: BorderRadius.circular(12),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.05),
+                      blurRadius: 2,
+                      offset: const Offset(0, 1),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Play/Loading Button
+                    GestureDetector(
+                      onTap: isLoading ? null : _togglePlayback,
+                      child: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: iconColor,
+                          shape: BoxShape.circle,
+                        ),
+                        child: isLoading
+                            ? Center(
+                                child: SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              )
+                            : Icon(
+                                Icons.play_arrow,
+                                color: Colors.white,
+                                size: 24,
+                              ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    // Placeholder waveform
+                    Flexible(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(
+                            height: 32,
+                            child: CustomPaint(
+                              size: const Size(double.infinity, 32),
+                              painter: WaveformPainter(
+                                progress: 0.0,
+                                activeColor: sliderActiveColor,
+                                inactiveColor: sliderInactiveColor,
+                                barCount: 30,
+                              ),
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  '--:--',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: timestampColor,
+                                  ),
+                                ),
+                                if (widget.timestamp != null)
                                   Text(
-                                    isPlaying
-                                        ? _formatDuration(position)
-                                        : _formatDuration(duration),
+                                    widget.timestamp!,
                                     style: TextStyle(
                                       fontSize: 11,
                                       color: timestampColor,
                                     ),
                                   ),
-                                  if (widget.timestamp != null)
-                                    Text(
-                                      widget.timestamp!,
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        color: timestampColor,
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          );
+        }
+
+        // Initialized state - show full player
+        return Container(
+          constraints: BoxConstraints(
+            maxWidth: MediaQuery.of(context).size.width * 0.75,
+          ),
+          margin: const EdgeInsets.symmetric(vertical: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+          decoration: BoxDecoration(
+            color: bubbleColor,
+            borderRadius: BorderRadius.circular(12),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.05),
+                blurRadius: 2,
+                offset: const Offset(0, 1),
+              ),
+            ],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Play/Pause Button
+              ValueListenableBuilder<bool>(
+                valueListenable: _isPreparingToPlay,
+                builder: (context, isPreparingToPlay, _) {
+                  return ValueListenableBuilder<bool>(
+                    valueListenable: _isPlaying,
+                    builder: (context, isPlaying, _) {
+                      return GestureDetector(
+                        onTap: isPreparingToPlay ? null : _togglePlayback,
+                        child: Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: iconColor,
+                            shape: BoxShape.circle,
+                          ),
+                          child: isPreparingToPlay
+                              ? Center(
+                                  child: SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                )
+                              : Icon(
+                                  isPlaying ? Icons.pause : Icons.play_arrow,
+                                  color: Colors.white,
+                                  size: 24,
+                                ),
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
+              const SizedBox(width: 8),
+
+              // Waveform/Slider + Duration + Timestamp
+              Flexible(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Waveform visualization with progress
+                    ValueListenableBuilder<Duration>(
+                      valueListenable: _duration,
+                      builder: (context, duration, _) {
+                        return ValueListenableBuilder<Duration>(
+                          valueListenable: _position,
+                          builder: (context, position, _) {
+                            return ValueListenableBuilder<bool>(
+                              valueListenable: _isInitialized,
+                              builder: (context, isInitialized, _) {
+                                return GestureDetector(
+                                  onTapDown: (details) async {
+                                    if (duration.inMilliseconds > 0 &&
+                                        _managedPlayer != null &&
+                                        isInitialized &&
+                                        _isInitialized.value) {
+                                      try {
+                                        final box = context.findRenderObject()
+                                            as RenderBox;
+                                        final localX = details.localPosition.dx;
+                                        final width = box.size.width -
+                                            56 -
+                                            8; // Account for button and padding
+                                        final percent =
+                                            (localX / width).clamp(0.0, 1.0);
+                                        final seekPosition = Duration(
+                                          milliseconds:
+                                              (duration.inMilliseconds *
+                                                      percent)
+                                                  .toInt(),
+                                        );
+
+                                        // Ensure seek position is within valid range
+                                        if (seekPosition.inMilliseconds < 0 ||
+                                            seekPosition.inMilliseconds >
+                                                duration.inMilliseconds) {
+                                          return;
+                                        }
+
+                                        // Seek with timeout to prevent hanging
+                                        await _managedPlayer!.player
+                                            .seek(seekPosition)
+                                            .timeout(
+                                          Duration(seconds: 5),
+                                          onTimeout: () {
+                                            debugPrint(
+                                                '⚠️ Seek operation timed out');
+                                          },
+                                        );
+                                      } catch (e) {
+                                        debugPrint('❌ Error seeking audio: $e');
+                                        // Don't show error to user - just log it
+                                      }
+                                    }
+                                  },
+                                  child: SizedBox(
+                                    height: 32,
+                                    child: CustomPaint(
+                                      size: const Size(double.infinity, 32),
+                                      painter: WaveformPainter(
+                                        progress: duration.inMilliseconds > 0
+                                            ? position.inMilliseconds /
+                                                duration.inMilliseconds
+                                            : 0.0,
+                                        activeColor: sliderActiveColor,
+                                        inactiveColor: sliderInactiveColor,
+                                        barCount: 30,
                                       ),
                                     ),
-                                ],
-                              ),
+                                  ),
+                                );
+                              },
                             );
                           },
                         );
                       },
-                    );
-                  },
+                    ),
+
+                    // Duration and Timestamp row
+                    ValueListenableBuilder<bool>(
+                      valueListenable: _isPlaying,
+                      builder: (context, isPlaying, _) {
+                        return ValueListenableBuilder<Duration>(
+                          valueListenable: _position,
+                          builder: (context, position, _) {
+                            return ValueListenableBuilder<Duration>(
+                              valueListenable: _duration,
+                              builder: (context, duration, _) {
+                                return Padding(
+                                  padding:
+                                      const EdgeInsets.symmetric(horizontal: 4),
+                                  child: Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(
+                                        isPlaying
+                                            ? _formatDuration(position)
+                                            : _formatDuration(duration),
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          color: timestampColor,
+                                        ),
+                                      ),
+                                      if (widget.timestamp != null)
+                                        Text(
+                                          widget.timestamp!,
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            color: timestampColor,
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                );
+                              },
+                            );
+                          },
+                        );
+                      },
+                    ),
+                  ],
                 ),
-              ],
-            ),
-          ),
-                ],
               ),
-            );
-          },
+            ],
+          ),
         );
       },
     );

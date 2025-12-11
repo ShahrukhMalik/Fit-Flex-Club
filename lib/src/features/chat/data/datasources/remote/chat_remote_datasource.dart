@@ -1,6 +1,5 @@
 // ignore_for_file: public_member_api_docs, sort_constructors_first
 import 'dart:core';
-import 'package:mime/mime.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
@@ -95,24 +94,48 @@ class ChatRemoteDatasourceImpl extends ChatRemoteDatasource {
         // Determine owner ID (gym or trainer)
         final ownerId = authId;
 
-        final fileExtension = message.type == MessageType.image ? 'jpg' : 'm4a';
-        final mimeType = lookupMimeType(
-          '',
-          headerBytes: message.mediaBytes,
-        );
+        // Use AAC extension for audio files (consistent across platforms)
+        final fileExtension = message.type == MessageType.image ? 'jpg' : 'aac';
 
         // Construct path in Firebase Storage
         final filePath =
             'chats/${chat.id}/${chat.id}_${ownerId}_${UUIDv4().toString()}.$fileExtension';
 
-        // Upload to Firebase Storage
-        final storageRef = FirebaseStorage.instance.ref().child(filePath);
-        final uploadTask = await storageRef.putData(message.mediaBytes!);
-        mediaUrl = await uploadTask.ref.getDownloadURL();
+        try {
+          // Upload to Firebase Storage with correct content type
+          final storageRef = FirebaseStorage.instance.ref().child(filePath);
+          
+          // Set correct content type based on message type
+          final contentType = message.type == MessageType.image 
+              ? 'image/jpeg' 
+              : 'audio/aac'; // Use audio/aac for AAC files
+          
+          final metadata = SettableMetadata(
+            contentType: contentType,
+          );
+          
+          final uploadTask = await storageRef.putData(
+            message.mediaBytes!,
+            metadata,
+          );
+          mediaUrl = await uploadTask.ref.getDownloadURL();
+        } on FirebaseException catch (err) {
+          throw ServerException(
+            errorMessage:
+                "Failed to upload media: ${err.message ?? 'Unknown error'}",
+            errorCode: err.code,
+          );
+        } catch (e) {
+          throw ServerException(
+            errorMessage: "Failed to upload media: $e",
+          );
+        }
       }
       await chatRef.doc(chat.id).collection('messages').doc(message.id).set(
             message.copyWith(mediaUrl: mediaUrl).toMap(),
           );
+    } on ServerException {
+      rethrow;
     } on FirebaseException catch (err) {
       throw ServerException(
         errorMessage: err.message ?? "Something went wrong!",

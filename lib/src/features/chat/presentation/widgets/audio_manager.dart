@@ -1,4 +1,4 @@
-import 'package:just_audio/just_audio.dart';
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/widgets.dart';
 
 class ManagedAudioPlayer {
@@ -23,25 +23,32 @@ class AudioPlayerManager {
     final player = AudioPlayer();
     final id = widgetKey ?? UniqueKey().toString();
 
-    player.playerStateStream.listen((state) {
-      if (state.processingState == ProcessingState.completed) {
-        player.seek(Duration.zero);
-        player.stop();
-        onStateChanged(false);
-        onCompleted();
-        unregisterPlayer(id);
-      } else {
-        onStateChanged(state.playing);
-      }
+    // Listen to player state changes
+    player.onPlayerStateChanged.listen((state) {
+      final isPlaying = state == PlayerState.playing;
+      onStateChanged(isPlaying);
+    });
+
+    // Listen to completion
+    player.onPlayerComplete.listen((_) {
+      player.seek(Duration.zero);
+      player.stop();
+      onStateChanged(false);
+      onCompleted();
+      unregisterPlayer(id);
     });
 
     final managed = ManagedAudioPlayer(id: id, player: player);
     return managed;
   }
 
-  void registerPlayer(ManagedAudioPlayer managed) {
+  Future<void> registerPlayer(ManagedAudioPlayer managed) async {
     if (_currentPlayer != null && _currentPlayer!.id != managed.id) {
-      _currentPlayer!.player.pause();
+      try {
+        await _currentPlayer!.player.pause();
+      } catch (e) {
+        // Ignore pause errors
+      }
     }
     _currentPlayer = managed;
   }

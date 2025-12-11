@@ -32,77 +32,141 @@ class FCMService {
 
   /// Initializes FCM and sets up all handlers
   static Future<void> initializeFCM() async {
-    // Request permissions for iOS
-    await _requestPermission();
-    if (_isSimulator()) {
-      return;
-    }
-
-    if (Platform.isIOS) {
-      // Wait until APNs token is set
-      String? apnsToken;
-      int retryCount = 0;
-      while (apnsToken == null && retryCount < 10) {
-        apnsToken = await _messaging.getAPNSToken();
-        print("📱 APNs Token (attempt $retryCount): $apnsToken");
-        await Future.delayed(const Duration(milliseconds: 500));
-        retryCount++;
-      }
-
-      if (apnsToken == null) {
-        print(
-            '❌ APNs token is still null after retries. Push notifications may not work.');
+    try {
+      // Request permissions for iOS
+      await _requestPermission();
+      if (_isSimulator()) {
+        if (kDebugMode) {
+          print("⚠️ Running on simulator, skipping FCM initialization");
+        }
         return;
       }
-    }
 
-    // Get the token
-    String? token = await _messaging.getToken();
-    if (kDebugMode) {
-      print("FCM Token: $token");
-    }
-    // Update token to Firestore
-    await updateToken(token);
-    // Optional: check APNs token (iOS only)
-    // Listen for token refresh
-    _messaging.onTokenRefresh.listen((newToken) async {
-      if (kDebugMode) {
-        print("Token Refreshed: $newToken");
+      if (Platform.isIOS) {
+        // Wait until APNs token is set
+        String? apnsToken;
+        int retryCount = 0;
+        while (apnsToken == null && retryCount < 10) {
+          try {
+            apnsToken = await _messaging.getAPNSToken();
+            if (kDebugMode) {
+              print("📱 APNs Token (attempt $retryCount): $apnsToken");
+            }
+            await Future.delayed(const Duration(milliseconds: 500));
+            retryCount++;
+          } catch (e) {
+            if (kDebugMode) {
+              print("⚠️ Error getting APNs token: $e");
+            }
+            retryCount++;
+            await Future.delayed(const Duration(milliseconds: 500));
+          }
+        }
+
+        if (apnsToken == null) {
+          if (kDebugMode) {
+            print(
+                '❌ APNs token is still null after retries. Push notifications may not work.');
+          }
+          return;
+        }
       }
-      await updateToken(newToken);
-      // Optionally: Send the new token to your server
-    });
 
-    // Handle foreground messages
-    FirebaseMessaging.onMessage.listen((RemoteMessage message) async {
-      if (kDebugMode) {
-        print("📲 Foreground Message:");
-        _printMessage(message);
+      // Get the token with error handling and timeout
+      String? token;
+      try {
+        // Add timeout to prevent hanging
+        token = await _messaging.getToken().timeout(
+          const Duration(seconds: 10),
+          onTimeout: () {
+            if (kDebugMode) {
+              print("⏱️ FCM token request timed out");
+            }
+            return null;
+          },
+        );
+        if (token != null) {
+          if (kDebugMode) {
+            print("✅ FCM Token: $token");
+          }
+          // Update token to Firestore
+          await updateToken(token);
+        } else {
+          if (kDebugMode) {
+            print("⚠️ FCM token is null, skipping token update");
+          }
+          return;
+        }
+      } catch (e) {
+        if (kDebugMode) {
+          print("❌ Failed to get FCM token: $e");
+          print("⚠️ This may happen if Google Play Services is not available (e.g., emulator without Google Play)");
+        }
+        // Don't throw - allow app to continue without FCM
+        return;
       }
 
-      await LocalNotificationService.showNotification(message);
-      // Add UI notification or handling logic here
-    });
+      // Listen for token refresh
+      _messaging.onTokenRefresh.listen((newToken) async {
+        if (kDebugMode) {
+          print("🔄 Token Refreshed: $newToken");
+        }
+        await updateToken(newToken);
+      });
 
-    // Handle background messages (when the app is opened from background)
-    FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) async {
-      if (kDebugMode) {
-        print("📲 App Opened from Background:");
-        _printMessage(message);
-      }
-      await LocalNotificationService.showNotification(message);
-      // Handle navigation or action
-    });
+      // Handle foreground messages
+      FirebaseMessaging.onMessage.listen((RemoteMessage message) async {
+        if (kDebugMode) {
+          print("📲 Foreground Message:");
+          _printMessage(message);
+        }
 
-    // Handle when app is opened from terminated state
-    RemoteMessage? initialMessage = await _messaging.getInitialMessage();
-    if (initialMessage != null) {
-      if (kDebugMode) {
-        print("📲 App Launched via Notification:");
-        _printMessage(initialMessage);
+        try {
+          await LocalNotificationService.showNotification(message);
+        } catch (e) {
+          if (kDebugMode) {
+            print("❌ Error showing notification: $e");
+          }
+        }
+      });
+
+      // Handle background messages (when the app is opened from background)
+      FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) async {
+        if (kDebugMode) {
+          print("📲 App Opened from Background:");
+          _printMessage(message);
+        }
+        try {
+          await LocalNotificationService.showNotification(message);
+        } catch (e) {
+          if (kDebugMode) {
+            print("❌ Error showing notification: $e");
+          }
+        }
+      });
+
+      // Handle when app is opened from terminated state
+      try {
+        RemoteMessage? initialMessage = await _messaging.getInitialMessage();
+        if (initialMessage != null) {
+          if (kDebugMode) {
+            print("📲 App Launched via Notification:");
+            _printMessage(initialMessage);
+          }
+          await LocalNotificationService.showNotification(initialMessage);
+        }
+      } catch (e) {
+        if (kDebugMode) {
+          print("❌ Error getting initial message: $e");
+        }
       }
-      await LocalNotificationService.showNotification(initialMessage);
-      // Handle navigation or action
+    } catch (e, stackTrace) {
+      if (kDebugMode) {
+        print("❌ FCM initialization failed: $e");
+        print("Stack trace: $stackTrace");
+        print("⚠️ App will continue without push notifications");
+      }
+      // Don't rethrow - allow app to continue without FCM
     }
   }
 
@@ -137,7 +201,14 @@ class FCMService {
 
   /// Get current token manually (optional)
   static Future<String?> getToken() async {
-    return await _messaging.getToken();
+    try {
+      return await _messaging.getToken();
+    } catch (e) {
+      if (kDebugMode) {
+        print("❌ Failed to get FCM token: $e");
+      }
+      return null;
+    }
   }
 
   static bool _isSimulator() {

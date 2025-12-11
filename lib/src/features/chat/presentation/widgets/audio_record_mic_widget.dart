@@ -185,7 +185,8 @@ class _DragExpandMicState extends State<DragExpandMic>
 
   Future<String> _getFilePath() async {
     final dir = await getApplicationDocumentsDirectory();
-    final extension = Platform.isIOS ? 'm4a' : 'mp3';
+    // Use AAC format for both platforms (consistent)
+    const extension = 'aac';
     return "${dir.path}/recording_${DateTime.now().millisecondsSinceEpoch}.$extension";
   }
 
@@ -222,7 +223,15 @@ class _DragExpandMicState extends State<DragExpandMic>
     // Permission granted - start recording
     try {
       final path = await _getFilePath();
-      await _record.start(const RecordConfig(), path: path);
+      // Configure RecordConfig for Android MediaPlayer compatibility
+      // Use AAC-LC encoder with consistent settings for both platforms
+      final config = RecordConfig(
+        encoder: AudioEncoder.aacLc, // AAC-LC encoder
+        bitRate: 96000, // 96 kbps - good quality and compatibility
+        sampleRate: 44100, // 44.1 kHz - standard sample rate
+        numChannels: 1, // Mono for voice
+      );
+      await _record.start(config, path: path);
       _recordedFilePath = path;
       if (mounted) {
         setState(() => _isRecording = true);

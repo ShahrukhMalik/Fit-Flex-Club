@@ -36,6 +36,7 @@ class _AudioRecordingOverlayState extends State<AudioRecordingOverlay>
   // Recording state
   static const Duration _maxDuration = Duration(minutes: 5);
   final AudioRecorder _recorder = AudioRecorder();
+  bool _hasStarted = false;
   bool _isPaused = false;
   String? _filePath;
   Timer? _timer;
@@ -73,8 +74,9 @@ class _AudioRecordingOverlayState extends State<AudioRecordingOverlay>
 
   Future<String> _getFilePath() async {
     final dir = await getApplicationDocumentsDirectory();
-    // Always use .m4a for cross-platform compatibility (AAC format works on both iOS and Android)
-    return "${dir.path}/voice_${DateTime.now().millisecondsSinceEpoch}.m4a";
+    // Use AAC format for both platforms (consistent)
+    const ext = 'aac';
+    return "${dir.path}/voice_${DateTime.now().millisecondsSinceEpoch}.$ext";
   }
 
   Future<void> _startRecording() async {
@@ -107,7 +109,15 @@ class _AudioRecordingOverlayState extends State<AudioRecordingOverlay>
 
     try {
       _filePath = await _getFilePath();
-      await _recorder.start(const RecordConfig(), path: _filePath!);
+      // Configure RecordConfig for Android MediaPlayer compatibility
+      // Use AAC-LC encoder with consistent settings for both platforms
+      final config = RecordConfig(
+        encoder: AudioEncoder.aacLc, // AAC-LC encoder
+        bitRate: 96000, // 96 kbps - good quality and compatibility
+        sampleRate: 44100, // 44.1 kHz - standard sample rate
+        numChannels: 1, // Mono for voice
+      );
+      await _recorder.start(config, path: _filePath!);
 
       _timer = Timer.periodic(const Duration(seconds: 1), (_) {
         if (mounted && !_isPaused) {
@@ -119,7 +129,7 @@ class _AudioRecordingOverlayState extends State<AudioRecordingOverlay>
         }
       });
 
-      // Recording started successfully
+      setState(() => _hasStarted = true);
     } catch (e) {
       debugPrint("Recording error: $e");
       widget.onClose();
