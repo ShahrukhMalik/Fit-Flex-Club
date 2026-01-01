@@ -330,3 +330,122 @@ WorkoutPlanModel processWorkoutPlanModel(String encodedInput) {
   //   return null;
   // }
 }
+
+// Function to process ALL workout plans in a single isolate
+List<WorkoutPlanModel> processAllWorkoutPlans(String encodedInput) {
+  final input = json.decode(encodedInput);
+  final workoutPlansData = input['workoutPlans'] as List;
+  final allWeeks = input['allWeeks'] as List;
+  final allDays = input['allDays'] as List;
+  final allExercisesWithSets = input['allExercisesWithSets'] as List;
+
+  // Build lookup maps for efficient access
+  final weeksByPlanId = <String, List<dynamic>>{};
+  for (final week in allWeeks) {
+    final planId = week['workoutPlanId'] as String;
+    weeksByPlanId.putIfAbsent(planId, () => []).add(week);
+  }
+
+  final daysByWeekId = <String, List<dynamic>>{};
+  for (final day in allDays) {
+    final weekId = day['weekId'] as String;
+    daysByWeekId.putIfAbsent(weekId, () => []).add(day);
+  }
+
+  // Group exercises and sets by exercise ID
+  final exerciseGroups = <String, Map<String, dynamic>>{};
+  for (final row in allExercisesWithSets) {
+    final workoutExercise = row['workoutExercise'] as Map<String, dynamic>;
+    final base = row['base'] as Map<String, dynamic>;
+    final exerciseSet = row['exerciseSet'] as Map<String, dynamic>?;
+
+    if (!exerciseGroups.containsKey(workoutExercise['id'])) {
+      exerciseGroups[workoutExercise['id']] = {
+        'exercise': ExerciseModel(
+          instructions: base['instructions']?.split('-/-'),
+          completed: workoutExercise['completed'],
+          clientId: workoutExercise['clientId'],
+          dayId: workoutExercise['dayId'],
+          id: workoutExercise['id'],
+          code: base['code'],
+          name: base['name'],
+          category: base['category'],
+          muscleGroup: base['muscleGroup'],
+          exerciseOrder: workoutExercise['exerciseOrder'],
+          parameters: {
+            'weight': base['weight'],
+            'reps': base['reps'],
+            'duration': base['duration'],
+          },
+          [],
+        ),
+        'sets': <SetModel>[],
+      };
+    }
+
+    if (exerciseSet != null) {
+      (exerciseGroups[workoutExercise['id']]!['sets'] as List<SetModel>).add(
+        SetModel.fromMap(exerciseSet),
+      );
+    }
+  }
+
+  // Group exercises by dayId
+  final exercisesGroupedByDay = <String, List<ExerciseModel>>{};
+  for (final group in exerciseGroups.values) {
+    final exercise = group['exercise'] as ExerciseModel;
+    final sets = group['sets'] as List<SetModel>;
+    final finalExercise = exercise.copyWith(sets: sets);
+    exercisesGroupedByDay
+        .putIfAbsent(exercise.dayId, () => [])
+        .add(finalExercise);
+  }
+
+  // Process each workout plan
+  return workoutPlansData.map((planData) {
+    final plan = planData as Map<String, dynamic>;
+    final planId = plan['uid'] as String;
+
+    // Get weeks for this plan
+    final planWeeks = weeksByPlanId[planId] ?? [];
+    planWeeks.sort(
+        (a, b) => (a['weekNumber'] as int).compareTo(b['weekNumber'] as int));
+
+    final weekModels = planWeeks.map((week) {
+      final weekId = week['id'] as String;
+
+      // Get days for this week
+      final weekDays = daysByWeekId[weekId] ?? [];
+      weekDays.sort(
+          (a, b) => (a['dayNumber'] as int).compareTo(b['dayNumber'] as int));
+
+      final dayModels = weekDays.map((day) {
+        return DayModel(
+          clientId: day['clientId'],
+          weekId: day['weekId'],
+          id: day['id'],
+          dayNumber: day['dayNumber'],
+          exercises: exercisesGroupedByDay[day['id']] ?? [],
+        );
+      }).toList();
+
+      return WeekModel(
+        clientId: week['clientId'],
+        workoutPlanId: week['workoutPlanId'],
+        id: weekId,
+        weekNumber: week['weekNumber'],
+        days: dayModels,
+      );
+    }).toList();
+
+    return WorkoutPlanModel(
+      clientId: plan['clientId'],
+      createdAt: plan['createdAt'],
+      updatedAt: plan['updatedAt'],
+      name: plan['name'],
+      weeks: weekModels,
+      uid: planId,
+      dietPlanBase64: plan['dietPlanBase64'],
+    );
+  }).toList();
+}
