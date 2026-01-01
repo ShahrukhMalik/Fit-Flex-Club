@@ -104,16 +104,16 @@ class ChatRemoteDatasourceImpl extends ChatRemoteDatasource {
         try {
           // Upload to Firebase Storage with correct content type
           final storageRef = FirebaseStorage.instance.ref().child(filePath);
-          
+
           // Set correct content type based on message type
-          final contentType = message.type == MessageType.image 
-              ? 'image/jpeg' 
+          final contentType = message.type == MessageType.image
+              ? 'image/jpeg'
               : 'audio/aac'; // Use audio/aac for AAC files
-          
+
           final metadata = SettableMetadata(
             contentType: contentType,
           );
-          
+
           final uploadTask = await storageRef.putData(
             message.mediaBytes!,
             metadata,
@@ -219,26 +219,43 @@ class ChatRemoteDatasourceImpl extends ChatRemoteDatasource {
   }) async {
     try {
       final authId = auth.currentUser?.uid;
-      // Update message status
+      if (unReadMessages.isEmpty) {
+        // Just update chat unread count
+        await remoteDb.collection('chats').doc(chat.id).update(
+          {'unreadCount.$authId': 0},
+        );
+        return;
+      }
+
+      // Use WriteBatch for all updates
+      final batch = remoteDb.batch();
+
+      // Batch update all message statuses
       for (final unReadMessage in unReadMessages) {
-        await remoteDb
+        final messageRef = remoteDb
             .collection('chats')
             .doc(chat.id)
             .collection('messages')
-            .doc(unReadMessage.id)
-            .update({
-          'readBy': unReadMessage.readBy.map(
-            (obj) => {
-              'userId': obj,
-              'timestamp': DateTime.now().millisecondsSinceEpoch
-            },
-          ),
+            .doc(unReadMessage.id);
+
+        batch.update(messageRef, {
+          'readBy': unReadMessage.readBy
+              .map(
+                (obj) => {
+                  'userId': obj,
+                  'timestamp': DateTime.now().millisecondsSinceEpoch
+                },
+              )
+              .toList(),
         });
       }
-      // Update chat status
-      await remoteDb.collection('chats').doc(chat.id).update(
-        {'unreadCount.$authId': 0},
-      );
+
+      // Also batch update chat unread count
+      final chatRef = remoteDb.collection('chats').doc(chat.id);
+      batch.update(chatRef, {'unreadCount.$authId': 0});
+
+      // Commit all updates in one operation
+      await batch.commit();
     } on FirebaseException catch (err) {
       throw ServerException(
         errorMessage: err.message ?? "Something went wrong!",

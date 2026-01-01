@@ -97,8 +97,17 @@ class ClientProfileRemoteDatasourceImpl extends ClientProfileRemoteDatasource {
         .collection('weightTracker');
     final listenerRef = db.collection('ListenerEvents');
     try {
-      await ref.doc(auth.currentUser?.uid).update(clientModel.toFirestore());
-      await weightTrakerRef.add(
+      // Use WriteBatch for all operations
+      final batch = db.batch();
+
+      // Update user document
+      final userDocRef = ref.doc(auth.currentUser?.uid);
+      batch.update(userDocRef, clientModel.toFirestore());
+
+      // Add weight tracker entry
+      final weightDoc = weightTrakerRef.doc();
+      batch.set(
+        weightDoc,
         ClientWeightModel(
           timeStamp: DateTime.now().millisecondsSinceEpoch,
           weightInKg: clientModel.weightInKg?.toDouble() ?? 0,
@@ -107,17 +116,22 @@ class ClientProfileRemoteDatasourceImpl extends ClientProfileRemoteDatasource {
         ).toMap(),
       );
 
+      // Get trainers and batch add listener events
       final trainers = await ref.where('isTrainer', isEqualTo: true).get();
+      final now = DateTime.now().millisecondsSinceEpoch;
+
       for (final trainer in trainers.docs) {
-        await listenerRef.add(
-          {
-            'clientId': trainer.id,
-            'eventType': ListenerEvents.addUser.name,
-            'timestamp': DateTime.now().millisecondsSinceEpoch,
-            'isListendAlready': false,
-          },
-        );
+        final listenerDoc = listenerRef.doc();
+        batch.set(listenerDoc, {
+          'clientId': trainer.id,
+          'eventType': ListenerEvents.addUser.name,
+          'timestamp': now,
+          'isListendAlready': false,
+        });
       }
+
+      // Commit all operations in a single batch
+      await batch.commit();
     } on FirebaseException catch (err) {
       throw ServerException(
         errorMessage: err.message ?? "Something went wrong!",
@@ -208,54 +222,79 @@ class ClientProfileRemoteDatasourceImpl extends ClientProfileRemoteDatasource {
         return [];
       }
 
-      final clientIds = (data['clients'] as List?)?.map(
-        (obj) => obj['id'],
+      final clientIds = (data['clients'] as List?)
+          ?.map((obj) => obj['id'] as String)
+          .toList();
+
+      if (clientIds == null || clientIds.isEmpty) {
+        return [];
+      }
+
+      // Query to get clients
+      final QuerySnapshot querySnapshot =
+          await usersRef.where(FieldPath.documentId, whereIn: clientIds).get();
+
+      // Extract unique gym/trainer pairs for batch lookup
+      final gymTrainerPairs = <String, Set<String>>{};
+      for (final doc in querySnapshot.docs) {
+        final docData = doc.data() as Map<String, dynamic>;
+        final gymId = docData['gymId'] as String?;
+        final trainerId = docData['trainerId'] as String?;
+        if (gymId != null && trainerId != null) {
+          gymTrainerPairs.putIfAbsent(gymId, () => {}).add(trainerId);
+        }
+      }
+
+      // Fetch all trainer docs in parallel
+      final trainerImageCache = <String, String?>{};
+      await Future.wait(
+        gymTrainerPairs.entries.expand((entry) {
+          final gymId = entry.key;
+          return entry.value.map((trainerId) async {
+            final trainerDoc = await db
+                .collection('gyms')
+                .doc(gymId)
+                .collection('trainers')
+                .doc(trainerId)
+                .get();
+            trainerImageCache['$gymId:$trainerId'] =
+                trainerDoc.data()?['trainerImageUrl'] as String?;
+          });
+        }),
       );
 
-      // Query to get clients who are not trainers
-      final QuerySnapshot querySnapshot = await usersRef
-          .where(
-            FieldPath.documentId,
-            whereIn: clientIds,
-          )
-          .get();
-
-      // Map the QuerySnapshot documents to a List<ClientModel>
-      final List<ClientModel> clients =
-          await Future.wait(querySnapshot.docs.map((doc) async {
-        final CollectionReference gymRef = db.collection('gyms');
-        final gymId = (doc.data() as Map<String, dynamic>)['gymId'] as String?;
-        final trainerId =
-            (doc.data() as Map<String, dynamic>)['trainerId'] as String?;
-        final trainerDocSnapshot =
-            await gymRef.doc(gymId).collection('trainers').doc(trainerId).get();
-        final trainerImageUrl = (trainerDocSnapshot.data())!['trainerImageUrl'];
-
-        final mapObject = doc.data() as Map<String, dynamic>;
-        mapObject['trainerImageUrl'] = trainerImageUrl;
-        final client = ClientModel.fromFirestore(mapObject, doc.id);
-
-        try {
-          // Access the workoutPlans sub-collection for this user
-          final CollectionReference workoutPlansRef =
-              doc.reference.collection('workoutPlans');
-          final QuerySnapshot workoutPlansSnapshot =
-              await workoutPlansRef.limit(1).get();
-
-          // Assign the name of the first workout plan to currentWorkoutPlanName, if available
-          if (workoutPlansSnapshot.docs.isNotEmpty) {
-            final firstPlan =
-                workoutPlansSnapshot.docs.first.data() as Map<String, dynamic>;
-            return client.copyWith(currentWorkoutPlanName: firstPlan['name']);
-          }
-        } catch (e) {
-          // If sub-collection does not exist or any other issue occurs, log the error (optional)
-          print('No workoutPlans sub-collection found for user ${doc.id}: $e');
+      // Fetch all workout plans in parallel
+      final workoutPlanFutures = querySnapshot.docs.map((doc) async {
+        final workoutPlansSnapshot =
+            await doc.reference.collection('workoutPlans').limit(1).get();
+        if (workoutPlansSnapshot.docs.isNotEmpty) {
+          return MapEntry(
+            doc.id,
+            (workoutPlansSnapshot.docs.first.data())['name'] as String?,
+          );
         }
+        return MapEntry(doc.id, null);
+      });
 
-        // Return the client as is if no workout plan is found or sub-collection doesn't exist
+      final workoutPlanResults = await Future.wait(workoutPlanFutures);
+      final workoutPlanCache = Map.fromEntries(workoutPlanResults);
+
+      // Build client models using cached data
+      final List<ClientModel> clients = querySnapshot.docs.map((doc) {
+        final mapObject = doc.data() as Map<String, dynamic>;
+        final gymId = mapObject['gymId'] as String?;
+        final trainerId = mapObject['trainerId'] as String?;
+
+        mapObject['trainerImageUrl'] = trainerImageCache['$gymId:$trainerId'];
+
+        final client = ClientModel.fromFirestore(mapObject, doc.id);
+        final workoutPlanName = workoutPlanCache[doc.id];
+
+        if (workoutPlanName != null) {
+          return client.copyWith(currentWorkoutPlanName: workoutPlanName);
+        }
         return client;
-      }).toList());
+      }).toList();
 
       return clients;
     } on FirebaseException catch (err) {
@@ -373,9 +412,12 @@ class ClientProfileRemoteDatasourceImpl extends ClientProfileRemoteDatasource {
 
       final gymsSnapshot = await gymsCollection.get();
 
-      List<GymModel> gyms = [];
+      if (gymsSnapshot.docs.isEmpty) {
+        return [];
+      }
 
-      for (var gymDoc in gymsSnapshot.docs) {
+      // Fetch all trainer subcollections in parallel
+      final gymFutures = gymsSnapshot.docs.map((gymDoc) async {
         final gymData = gymDoc.data();
         final trainersSnapshot =
             await gymDoc.reference.collection('trainers').get();
@@ -384,14 +426,15 @@ class ClientProfileRemoteDatasourceImpl extends ClientProfileRemoteDatasource {
           return TrainerModel.fromJson(trainerDoc.data()).toEntity();
         }).toList();
 
-        gyms.add(
-          GymModel(
-            gymId: gymDoc.id,
-            gymName: gymData['name'] ?? '',
-            trainers: trainers,
-          ),
+        return GymModel(
+          gymId: gymDoc.id,
+          gymName: gymData['name'] ?? '',
+          trainers: trainers,
         );
-      }
+      });
+
+      // Wait for all gym data to be fetched in parallel
+      final gyms = await Future.wait(gymFutures);
 
       return gyms;
     } on FirebaseException catch (err) {

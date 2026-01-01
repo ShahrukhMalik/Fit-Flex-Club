@@ -1,4 +1,5 @@
 // ignore_for_file: public_member_api_docs, sort_constructors_first
+import 'dart:typed_data';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
@@ -353,43 +354,41 @@ class BroadcastRemoteDatasourceImpl extends BroadcastRemoteDatasource {
             final docSnap = await docRef.get();
             final data = docSnap.data() as Map<String, dynamic>;
             final mediaUrl = data['mediaUrl'];
-            final mediaBytes =
-                await apiService.getUint8ListFromNetworkUrl(mediaUrl);
+
+            // Fetch media, my comment, and my reaction in PARALLEL
+            final results = await Future.wait([
+              // Media download
+              apiService.getUint8ListFromNetworkUrl(mediaUrl),
+              // My comment query
+              docRef
+                  .collection('comments')
+                  .where('userId', isEqualTo: authId)
+                  .limit(1)
+                  .get(),
+              // My reaction lookup
+              docRef.collection('reactions').doc(authId).get(),
+            ]);
+
+            final mediaBytes = results[0] as Uint8List?;
+            final myCommentSnap = results[1] as QuerySnapshot;
+            final myReactionSnap = results[2] as DocumentSnapshot;
+
             data['mediaBytes'] = mediaBytes;
             final announcement = AnnouncementModel.fromFirestore(
               json: data,
               docId: docRef.id,
             );
 
-            // // Fetch comment count
-            // final commentSnap = await docRef.collection('comments').get();
-            // final commentCount = commentSnap.size;
-
-            // // Fetch reaction count
-            // final reactionSnap = await docRef.collection('reactions').get();
-            // final reactionCount = reactionSnap.size;
-
-            // Fetch my comment
-            final myCommentSnap = await docRef
-                .collection('comments')
-                .where('userId', isEqualTo: authId)
-                .limit(1)
-                .get();
-
             final myComment = myCommentSnap.docs.isNotEmpty
                 ? CommentModel.fromFirestore(
-                    myCommentSnap.docs.first.data(),
+                    myCommentSnap.docs.first.data() as Map<String, dynamic>,
                     myCommentSnap.docs.first.id,
                   )
                 : null;
 
-            // Fetch my reaction
-            final myReactionSnap =
-                await docRef.collection('reactions').doc(authId).get();
-
             final myReaction = myReactionSnap.exists
                 ? ReactionModel.fromFirestore(
-                    myReactionSnap.data()!,
+                    myReactionSnap.data() as Map<String, dynamic>,
                     myReactionSnap.id,
                   )
                 : null;
