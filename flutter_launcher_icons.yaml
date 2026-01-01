@@ -2,33 +2,32 @@
 flutter_launcher_icons:
   image_path: "assets/images/fit_flex_logo.png"
 
+  # Android configuration
   android: "ic_launcher"
-  # image_path_android: "assets/icon/icon.png"
-  min_sdk_android: 21 # android min sdk min:16, default 21
-  # adaptive_icon_background: "#ffffff" # Add this
-  adaptive_icon_foreground: "assets/images/fit_flex_logo.png" 
-  # adaptive_icon_background: "assets/images/fit_flex_image.png"
-  # adaptive_icon_foreground: "assets/icon/foreground.png"
-  # adaptive_icon_monochrome: "assets/icon/monochrome.png"
+  min_sdk_android: 21
+  # Adaptive icon for Android 8.0+
+  adaptive_icon_background: "#121212"
+  adaptive_icon_foreground: "assets/images/fit_flex_logo.png"
 
+  # iOS configuration
   ios: true
   image_path_ios: "assets/images/fit_flex_logo.png"
   remove_alpha_channel_ios: true
-  # image_path_ios_dark_transparent: "assets/icon/icon_dark.png"
-  # image_path_ios_tinted_grayscale: "assets/icon/icon_tinted.png"
-  # desaturate_tinted_to_grayscale_ios: true
 
+  # Web configuration
   web:
     generate: true
-    image_path: "assets/images/fit_flex_bg.png"
-    background_color: "#hexcode"
-    theme_color: "#hexcode"
+    image_path: "assets/images/fit_flex_logo.png"
+    background_color: "#121212"
+    theme_color: "#121212"
 
+  # Windows configuration
   windows:
     generate: true
-    image_path: "assets/images/fit_flex_bg.png"
-    icon_size: 48 # min:48, max:256, default: 48
+    image_path: "assets/images/fit_flex_logo.png"
+    icon_size: 48
 
+  # macOS configuration
   macos:
     generate: true
-    image_path: "assets/images/fit_flex_bg.png"
+    image_path: "assets/images/fit_flex_logo.png"
