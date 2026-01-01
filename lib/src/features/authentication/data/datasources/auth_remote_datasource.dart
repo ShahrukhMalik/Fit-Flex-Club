@@ -373,7 +373,16 @@ class AuthRemoteDatasourceImpl implements AuthRemoteDatasource {
           errorMessage:
               "Your role is not defined, kindly reach out to us for help!",
         );
-      } else if (isTrainer) {
+      }
+
+      // Set auth role BEFORE any early returns
+      if (isTrainer) {
+        await prefs.setAuthRole('trainer');
+      } else {
+        await prefs.setAuthRole('client');
+      }
+
+      if (isTrainer) {
         final AuthEntity toStoreEntity = AuthEntity(
           uid: auth.currentUser?.uid,
           isLoggedIn: isUserLoggedIn,
@@ -387,11 +396,7 @@ class AuthRemoteDatasourceImpl implements AuthRemoteDatasource {
           toStoreEntity,
         );
       }
-      if (isTrainer) {
-        await prefs.setAuthRole('trainer');
-      } else {
-        await prefs.setAuthRole('client');
-      }
+
       if (data != null) {
         for (var field in [
           'age',
