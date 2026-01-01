@@ -683,6 +683,16 @@ class _FitFlexClientDashboardPageState
                                   },
                                 );
                               }
+
+                              if (state is StartChatError) {
+                                context.pop(); // Dismiss loading dialog
+                                PlatformDialog.showAlertDialog(
+                                  context: context,
+                                  title: "Chat",
+                                  message: state.failure.message ??
+                                      "Failed to start chat",
+                                );
+                              }
                             },
                             child: IconButton(
                               onPressed: () {

@@ -272,6 +272,7 @@ class _FitFlexTrainerWorkoutPageState extends State<FitFlexTrainerWorkoutPage> {
               }
 
               if (state is GetexercisesError) {
+                Navigator.pop(context); // Dismiss loading dialog
                 PlatformDialog.showAlertDialog(
                   context: context,
                   title: "Get Exercises",

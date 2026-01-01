@@ -496,8 +496,18 @@ class _ClientEntityCompactWidgetState extends State<ClientEntityCompactWidget> {
         }
 
         if (state is GetExercisesComplete) {
+          Navigator.pop(context); // Dismiss loading dialog
           exercises = state.exercises;
           widget.exercises.value = state.exercises;
+        }
+
+        if (state is GetexercisesError) {
+          Navigator.pop(context); // Dismiss loading dialog
+          PlatformDialog.showAlertDialog(
+            context: context,
+            title: "Error",
+            message: state.failures.message ?? "Failed to fetch exercises",
+          );
         }
       },
       child: BlocListener<WorkoutManagementBloc, WorkoutManagementState>(
@@ -510,11 +520,13 @@ class _ClientEntityCompactWidgetState extends State<ClientEntityCompactWidget> {
           }
 
           if (state is WorkoutManagementError) {
+            // Dismiss loading dialog - safe because operations are sequential
+            // and this page only triggers assign/delete operations
+            Navigator.pop(context);
             PlatformDialog.showAlertDialog(
               context: context,
               title: "Client Details",
               message: state.failures.message ?? "Something Went Wrong!",
-              onConfirm: () => Navigator.pop(context),
             );
           }
 
@@ -526,8 +538,7 @@ class _ClientEntityCompactWidgetState extends State<ClientEntityCompactWidget> {
           }
 
           if (state is DeleteWorkoutComplete) {
-            // context.pop();
-            // if (context.canPop()) context.pop();
+            Navigator.pop(context); // Dismiss loading dialog
             PlatformDialog.showAlertDialog(
               context: context,
               title: "Delete Workout Plan",
@@ -550,6 +561,7 @@ class _ClientEntityCompactWidgetState extends State<ClientEntityCompactWidget> {
           }
 
           if (state is AssignWorkoutComplete) {
+            Navigator.pop(context); // Dismiss loading dialog
             PlatformDialog.showAlertDialog(
               context: context,
               title: "Assign Workout Plan",

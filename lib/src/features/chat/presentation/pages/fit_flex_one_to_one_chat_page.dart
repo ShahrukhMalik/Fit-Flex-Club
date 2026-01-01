@@ -136,6 +136,15 @@ class _FitFlexOneToOneChatPageState extends State<FitFlexOneToOneChatPage> {
           if (state is StartChatComplete) {
             context.pop();
           }
+
+          if (state is StartChatError) {
+            context.pop(); // Dismiss loading dialog
+            PlatformDialog.showAlertDialog(
+              context: context,
+              title: "Chat",
+              message: state.failure.message ?? "Failed to start chat",
+            );
+          }
         },
         child: BlocConsumer<WatchChatStreamCubit, WatchChatStreamState>(
           listener: (context, state) {
