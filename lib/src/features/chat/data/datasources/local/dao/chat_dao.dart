@@ -17,24 +17,31 @@ class ChatDao extends DatabaseAccessor<AppDatabase> with _$ChatDaoMixin {
     required List<MessageModel> unReadMessages,
     required ChatModel chat,
   }) async {
-    for (final message in unReadMessages) {
-      await (update(messages)..where((tbl) => tbl.id.equals(message.id))).write(
-        MessagesCompanion(
-          deliveredTo: Value(
-            message.deliveredTo,
-          ),
-          readBy: Value(
-            message.readBy,
-          ),
-        ),
+    if (unReadMessages.isEmpty) {
+      // Just update the chat unread count
+      await (update(chats)..where((tbl) => tbl.id.equals(chat.id))).write(
+        ChatsCompanion(unreadCount: Value(chat.unreadCount)),
       );
+      return;
     }
+
+    // Batch update all messages at once
+    await batch((batch) {
+      for (final message in unReadMessages) {
+        batch.update(
+          messages,
+          MessagesCompanion(
+            deliveredTo: Value(message.deliveredTo),
+            readBy: Value(message.readBy),
+          ),
+          where: (tbl) => tbl.id.equals(message.id),
+        );
+      }
+    });
+
+    // Update chat unread count
     await (update(chats)..where((tbl) => tbl.id.equals(chat.id))).write(
-      ChatsCompanion(
-        unreadCount: Value(
-          chat.unreadCount,
-        ),
-      ),
+      ChatsCompanion(unreadCount: Value(chat.unreadCount)),
     );
   }
 
@@ -92,11 +99,7 @@ class ChatDao extends DatabaseAccessor<AppDatabase> with _$ChatDaoMixin {
     List<MessagesCompanion> messagesList,
   ) async {
     await batch((batch) {
-      batch.insertAll(
-        messages,
-        messagesList,
-        mode: InsertMode.insertOrReplace
-      );
+      batch.insertAll(messages, messagesList, mode: InsertMode.insertOrReplace);
     });
   }
 

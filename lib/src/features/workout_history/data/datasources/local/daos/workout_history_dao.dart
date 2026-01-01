@@ -106,66 +106,101 @@ class WorkoutHistoryDao extends DatabaseAccessor<AppDatabase>
 
   Future<void> insertWorkoutHistorySetFromRemote({
     required List<WorkoutHistoryModel> historyList,
-  }) {
-    return transaction(
-      () async {
-        for (final history in historyList) {
-          for (final exercise in history.exerciseModels) {
-            await batch(
-              (batch) {
-                batch.insertAll(
-                  mode: InsertMode.insertOrReplace,
-                  workoutHistorySet,
-                  exercise.sets.map(
-                    (setModel) => WorkoutHistorySetCompanion(
-                      id: Value(setModel.id),
-                      createdAt: Value(setModel.createdAt ?? 0),
-                      clientId: Value(setModel.clientId ?? ''),
-                      exerciseId: Value(exercise.id ?? ''),
-                      actualReps: Value(setModel.actualReps),
-                      actualWeight: Value(setModel.actualWeight),
-                      actualDistance: Value(setModel.actualDistance),
-                      actualTime: Value(setModel.actualTime?.inMinutes),
-                      targetDistance: Value(setModel.targetDistance),
-                      targetReps: Value(setModel.targetReps),
-                      targetTime: Value(setModel.targetTime?.inSeconds),
-                      targetWeight: Value(setModel.targetWeight),
-                    ),
-                  ),
-                );
-              },
-            );
-            await (update(workoutPlanExercise)
-                  ..where((tbl) => tbl.id.equals(exercise.id!)))
-                .write(
+  }) async {
+    if (historyList.isEmpty) return;
+
+    // Collect all data upfront for batch operations
+    final allSetsCompanions = <WorkoutHistorySetCompanion>[];
+    final allExerciseUpdates = <String, int>{}; // exerciseId -> updatedAt
+    final allHistoryExercises = <WorkoutHistoryExerciseCompanion>[];
+
+    for (final history in historyList) {
+      for (final exercise in history.exerciseModels) {
+        // Collect sets for this exercise
+        for (final setModel in exercise.sets) {
+          allSetsCompanions.add(
+            WorkoutHistorySetCompanion(
+              id: Value(setModel.id),
+              createdAt: Value(setModel.createdAt ?? 0),
+              clientId: Value(setModel.clientId ?? ''),
+              exerciseId: Value(exercise.id ?? ''),
+              actualReps: Value(setModel.actualReps),
+              actualWeight: Value(setModel.actualWeight),
+              actualDistance: Value(setModel.actualDistance),
+              actualTime: Value(setModel.actualTime?.inMinutes),
+              targetDistance: Value(setModel.targetDistance),
+              targetReps: Value(setModel.targetReps),
+              targetTime: Value(setModel.targetTime?.inSeconds),
+              targetWeight: Value(setModel.targetWeight),
+            ),
+          );
+        }
+
+        // Track exercise updates
+        if (exercise.id != null) {
+          allExerciseUpdates[exercise.id!] = exercise.updatedAt ?? 0;
+        }
+
+        // Collect history exercises
+        allHistoryExercises.add(
+          WorkoutHistoryExerciseCompanion(
+            createdAt: Value(exercise.createdAt ?? 0),
+            reps: Value(exercise.parameters?['reps']),
+            weight: Value(exercise.parameters?['weight']),
+            duration: Value(exercise.parameters?['duration']),
+            name: Value(exercise.name ?? ""),
+            category: Value(exercise.category ?? ""),
+            muscleGroup: Value(exercise.muscleGroup ?? ""),
+            id: Value(exercise.id ?? ""),
+            clientId: Value(exercise.clientId),
+            code: Value(exercise.code ?? ""),
+            completed: Value(exercise.completed ?? false),
+            exerciseOrder: Value(exercise.exerciseOrder ?? 0),
+          ),
+        );
+      }
+    }
+
+    // Perform all operations in a single transaction with batching
+    await transaction(() async {
+      // 1. Batch insert all sets
+      if (allSetsCompanions.isNotEmpty) {
+        await batch((batch) {
+          batch.insertAll(
+            workoutHistorySet,
+            allSetsCompanions,
+            mode: InsertMode.insertOrReplace,
+          );
+        });
+      }
+
+      // 2. Batch update all workout plan exercises as completed
+      if (allExerciseUpdates.isNotEmpty) {
+        await batch((batch) {
+          for (final entry in allExerciseUpdates.entries) {
+            batch.update(
+              workoutPlanExercise,
               WorkoutPlanExerciseCompanion(
                 completed: Value(true),
-                updatedAt: Value(
-                  exercise.updatedAt,
-                ),
+                updatedAt: Value(entry.value),
               ),
-            );
-            await into(workoutHistoryExercise).insert(
-              mode: InsertMode.insertOrReplace,
-              WorkoutHistoryExerciseCompanion(
-                createdAt: Value(exercise.createdAt ?? 0),
-                reps: Value(exercise.parameters?['reps']),
-                weight: Value(exercise.parameters?['weight']),
-                duration: Value(exercise.parameters?['duration']),
-                name: Value(exercise.name ?? ""),
-                category: Value(exercise.category ?? ""),
-                muscleGroup: Value(exercise.muscleGroup ?? ""),
-                id: Value(exercise.id ?? ""),
-                clientId: Value(exercise.clientId),
-                code: Value(exercise.code ?? ""),
-                completed: Value(exercise.completed ?? false),
-                exerciseOrder: Value(exercise.exerciseOrder ?? 0),
-              ),
+              where: (tbl) => tbl.id.equals(entry.key),
             );
           }
-        }
-      },
-    );
+        });
+      }
+
+      // 3. Batch insert all history exercises
+      if (allHistoryExercises.isNotEmpty) {
+        await batch((batch) {
+          batch.insertAll(
+            workoutHistoryExercise,
+            allHistoryExercises,
+            mode: InsertMode.insertOrReplace,
+          );
+        });
+      }
+    });
   }
 
   Future<List<WorkoutHistoryModel>> getWorkoutHistoryModels(
