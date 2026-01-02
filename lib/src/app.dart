@@ -4,6 +4,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:fit_flex_club/src/core/common/routes/go_router.dart';
 import 'package:fit_flex_club/src/core/common/services/service_locator.dart';
+import 'package:go_router/go_router.dart';
 import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
 import 'package:fit_flex_club/src/features/authentication/presentation/bloc/authentication_bloc.dart';
 import 'package:fit_flex_club/src/features/authentication/presentation/bloc/deleteaccount/deleteaccount_cubit.dart';
@@ -62,11 +63,15 @@ class _MyAppState extends State<MyApp> {
 
   bool isOnline = true;
 
+  // Cache the router to prevent recreation on auth state changes
+  GoRouter? _cachedRouter;
+  AuthenticationState? _lastAuthState;
+
   @override
   void initState() {
     super.initState();
     initConnectivity();
- 
+
     _connectivitySubscription =
         _connectivity.onConnectivityChanged.listen(_updateConnectionStatus);
   }
@@ -78,7 +83,7 @@ class _MyAppState extends State<MyApp> {
     _cancelAllFirestoreStreams();
     super.dispose();
   }
-  
+
   void _cancelAllFirestoreStreams() {
     try {
       // Get chat repository and cancel subscriptions
@@ -164,9 +169,19 @@ class _MyAppState extends State<MyApp> {
           buildWhen: (previous, current) => current.rebuild ?? false,
           listener: (context, state) {},
           builder: (context, state) {
+            // Only recreate router if auth state type changed (login/logout/error)
+            // This prevents page rebuilds when state updates without changing auth status
+            final shouldRecreateRouter = _cachedRouter == null ||
+                state.runtimeType != _lastAuthState?.runtimeType;
+
+            if (shouldRecreateRouter) {
+              _cachedRouter = goRouter(state);
+              _lastAuthState = state;
+            }
+
             return PlatformApp(
               title: "Fit Blitz",
-              routerConfig: goRouter(state),
+              routerConfig: _cachedRouter!,
             );
           },
         );
@@ -199,8 +214,10 @@ class _MyAppState extends State<MyApp> {
         BlocProvider(create: (context) => getIt<UpdateMessageCubit>()),
         BlocProvider(create: (context) => getIt<WatchChatStreamCubit>()),
         BlocProvider(create: (context) => getIt<WatchMessagesbyChatIdCubit>()),
-        BlocProvider(create: (context) => getIt<WatchReactionsbyAnnouncmentIdCubit>()),
-        BlocProvider(create: (context) => getIt<WatchCommentsByAnnouncmentIdCubit>()),
+        BlocProvider(
+            create: (context) => getIt<WatchReactionsbyAnnouncmentIdCubit>()),
+        BlocProvider(
+            create: (context) => getIt<WatchCommentsByAnnouncmentIdCubit>()),
         BlocProvider(create: (context) => getIt<AddcommentCubit>()),
         BlocProvider(create: (context) => getIt<GetEmojisCubit>()),
         BlocProvider(create: (context) => getIt<AddReactionCubit>()),
