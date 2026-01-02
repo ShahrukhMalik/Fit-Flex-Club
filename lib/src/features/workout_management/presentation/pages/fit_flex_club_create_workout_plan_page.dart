@@ -670,21 +670,23 @@ class _FitFlexClubCreateWorkoutPlanPageState
               }
 
               if (state is WorkoutManagementError) {
+                Navigator.of(context, rootNavigator: true)
+                    .pop(); // Dismiss loading dialog
                 PlatformDialog.showAlertDialog(
                   context: context,
                   title: "Add Workout Plan",
                   message: state.failures.message ?? "Something Went Wrong!",
-                  onConfirm: () => Navigator.pop(context),
                 );
               }
 
               if (state is CreateWorkoutComplete) {
+                Navigator.of(context, rootNavigator: true)
+                    .pop(); // Dismiss loading dialog
                 PlatformDialog.showAlertDialog(
                   context: context,
                   title: "Add Workout Plan",
                   message: "Workout Plan Created Successfully!",
                   onConfirm: () {
-                    context.pop();
                     context.pop();
                     context
                         .read<WorkoutManagementBloc>()
@@ -693,12 +695,13 @@ class _FitFlexClubCreateWorkoutPlanPageState
                 );
               }
               if (state is UpdateWorkoutComplete) {
+                Navigator.of(context, rootNavigator: true)
+                    .pop(); // Dismiss loading dialog
                 PlatformDialog.showAlertDialog(
                   context: context,
                   title: "Add Workout Plan",
                   message: "Workout Plan updated Successfully!",
                   onConfirm: () {
-                    context.pop();
                     context.pop();
                     context
                         .read<WorkoutManagementBloc>()
@@ -708,12 +711,13 @@ class _FitFlexClubCreateWorkoutPlanPageState
               }
 
               if (state is UpdateAssignedWorkoutComplete) {
+                Navigator.of(context, rootNavigator: true)
+                    .pop(); // Dismiss loading dialog
                 PlatformDialog.showAlertDialog(
                   context: context,
                   title: "Add Workout Plan",
                   message: "Workout Plan updated Successfully!",
                   onConfirm: () {
-                    context.pop();
                     context.pop(true);
                   },
                 );

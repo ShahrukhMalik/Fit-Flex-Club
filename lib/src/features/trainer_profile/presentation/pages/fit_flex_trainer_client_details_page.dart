@@ -496,13 +496,15 @@ class _ClientEntityCompactWidgetState extends State<ClientEntityCompactWidget> {
         }
 
         if (state is GetExercisesComplete) {
-          Navigator.pop(context); // Dismiss loading dialog
+          Navigator.of(context, rootNavigator: true)
+              .pop(); // Dismiss loading dialog
           exercises = state.exercises;
           widget.exercises.value = state.exercises;
         }
 
         if (state is GetexercisesError) {
-          Navigator.pop(context); // Dismiss loading dialog
+          Navigator.of(context, rootNavigator: true)
+              .pop(); // Dismiss loading dialog
           PlatformDialog.showAlertDialog(
             context: context,
             title: "Error",
@@ -522,7 +524,7 @@ class _ClientEntityCompactWidgetState extends State<ClientEntityCompactWidget> {
           if (state is WorkoutManagementError) {
             // Dismiss loading dialog - safe because operations are sequential
             // and this page only triggers assign/delete operations
-            Navigator.pop(context);
+            Navigator.of(context, rootNavigator: true).pop();
             PlatformDialog.showAlertDialog(
               context: context,
               title: "Client Details",
@@ -538,49 +540,35 @@ class _ClientEntityCompactWidgetState extends State<ClientEntityCompactWidget> {
           }
 
           if (state is DeleteWorkoutComplete) {
-            Navigator.pop(context); // Dismiss loading dialog
-            PlatformDialog.showAlertDialog(
-              context: context,
-              title: "Delete Workout Plan",
-              message: "Plan Deleted Successfully!",
-              onConfirm: () {
-                final isDismissable = Navigator.of(context).canPop() &&
-                    ModalRoute.of(context)?.popDisposition !=
-                        RoutePopDisposition.doNotPop;
-                if (context.canPop()) context.pop();
-                if (isDismissable) context.pop();
-                //TODO
-                context.read<GetworkoutplanCubit>().getWorkoutPlanForClient(
-                      widget.client.id!,
-                    );
-                context
-                    .read<WorkoutManagementBloc>()
-                    .add(GetWorkoutPlansEvent());
-              },
+            Navigator.of(context, rootNavigator: true)
+                .pop(); // Dismiss loading dialog
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Workout plan deleted successfully!'),
+                behavior: SnackBarBehavior.floating,
+              ),
             );
+            // Refresh data
+            context.read<GetworkoutplanCubit>().getWorkoutPlanForClient(
+                  widget.client.id!,
+                );
+            context.read<WorkoutManagementBloc>().add(GetWorkoutPlansEvent());
           }
 
           if (state is AssignWorkoutComplete) {
-            Navigator.pop(context); // Dismiss loading dialog
-            PlatformDialog.showAlertDialog(
-              context: context,
-              title: "Assign Workout Plan",
-              message: "Workout Plan assigned Successfully!",
-              onConfirm: () {
-                final isDismissable = Navigator.of(context).canPop() &&
-                    ModalRoute.of(context)?.popDisposition !=
-                        RoutePopDisposition.doNotPop;
-                if (context.canPop()) context.pop();
-                if (isDismissable) context.pop();
-                //TODO
-                context.read<GetworkoutplanCubit>().getWorkoutPlanForClient(
-                      widget.client.id!,
-                    );
-                context
-                    .read<WorkoutManagementBloc>()
-                    .add(GetWorkoutPlansEvent());
-              },
+            Navigator.of(context, rootNavigator: true)
+                .pop(); // Dismiss loading dialog
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Workout plan assigned successfully!'),
+                behavior: SnackBarBehavior.floating,
+              ),
             );
+            // Refresh data
+            context.read<GetworkoutplanCubit>().getWorkoutPlanForClient(
+                  widget.client.id!,
+                );
+            context.read<WorkoutManagementBloc>().add(GetWorkoutPlansEvent());
           }
         },
         child: SingleChildScrollView(

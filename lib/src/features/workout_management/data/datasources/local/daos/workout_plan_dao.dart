@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
+import 'package:fit_flex_club/src/core/util/error/exceptions.dart';
 import 'package:fit_flex_club/src/core/db/fit_flex_local_db.dart';
 import 'package:fit_flex_club/src/features/client_profile/data/datasources/local/tables/client_table.dart';
 import 'package:fit_flex_club/src/features/workout_history/data/datasources/local/tables/workout_history_set_table.dart';
@@ -474,106 +475,115 @@ class WorkoutPlanDao extends DatabaseAccessor<AppDatabase>
 
   //
   Future<int> assignWorkoutPlan(WorkoutPlanModel workoutPlan) async {
-    // Update client assigned workout plan name
-    await (update(clients)
-          ..where((tbl) => tbl.id.equals(workoutPlan.clientId!)))
-        .write(
-      ClientsCompanion(
-        currentWorkoutPlanName: Value(workoutPlan.name),
-      ),
-    );
-
-    // Insert the WorkoutPlan into the workoutPlans table
-    final workoutPlanId = await into(workoutPlans).insert(
-      WorkoutPlansCompanion(
-        clientId: Value(workoutPlan.clientId),
-        uid: Value(workoutPlan.uid),
-        name: Value(workoutPlan.name),
-        createdAt: Value(DateTime.now().millisecondsSinceEpoch),
-        dietPlanBase64: Value(workoutPlan.dietPlanBase64),
-      ),
-    );
-
-    // Collect all data upfront for batch insert
-    final weeksCompanions = <WeeksCompanion>[];
-    final daysCompanions = <DaysCompanion>[];
-    final exercisesCompanions = <WorkoutPlanExerciseCompanion>[];
-    final setsCompanions = <ExerciseSetsCompanion>[];
-
-    for (final week in workoutPlan.weeks) {
-      weeksCompanions.add(
-        WeeksCompanion(
-          clientId: Value(week.clientId),
-          workoutPlanId: Value(workoutPlan.uid),
-          weekNumber: Value(week.weekNumber),
-          id: Value(week.id),
+    try {
+      // Update client assigned workout plan name
+      await (update(clients)
+            ..where((tbl) => tbl.id.equals(workoutPlan.clientId!)))
+          .write(
+        ClientsCompanion(
+          currentWorkoutPlanName: Value(workoutPlan.name),
         ),
       );
 
-      for (final day in week.days) {
-        daysCompanions.add(
-          DaysCompanion(
-            weekId: Value(week.id),
-            dayNumber: Value(day.dayNumber),
-            id: Value(day.id),
-            clientId: Value(day.clientId),
+      // Insert the WorkoutPlan into the workoutPlans table
+      final workoutPlanId = await into(workoutPlans).insert(
+        WorkoutPlansCompanion(
+          clientId: Value(workoutPlan.clientId),
+          uid: Value(workoutPlan.uid),
+          name: Value(workoutPlan.name),
+          createdAt: Value(DateTime.now().millisecondsSinceEpoch),
+          dietPlanBase64: Value(workoutPlan.dietPlanBase64),
+        ),
+      );
+
+      // Collect all data upfront for batch insert
+      final weeksCompanions = <WeeksCompanion>[];
+      final daysCompanions = <DaysCompanion>[];
+      final exercisesCompanions = <WorkoutPlanExerciseCompanion>[];
+      final setsCompanions = <ExerciseSetsCompanion>[];
+
+      for (final week in workoutPlan.weeks) {
+        weeksCompanions.add(
+          WeeksCompanion(
+            clientId: Value(week.clientId),
+            workoutPlanId: Value(workoutPlan.uid),
+            weekNumber: Value(week.weekNumber),
+            id: Value(week.id),
           ),
         );
 
-        for (int exerciseIndex = 0;
-            exerciseIndex < day.exercises.length;
-            exerciseIndex++) {
-          final exercise = day.exercises[exerciseIndex];
-          exercisesCompanions.add(
-            WorkoutPlanExerciseCompanion(
-              clientId: exercise.clientId != null
-                  ? Value(exercise.clientId)
-                  : Value.absent(),
-              completed: Value(exercise.completed ?? false),
-              updatedAt: Value(exercise.updatedAt),
-              exerciseOrder: Value(exerciseIndex + 1),
-              dayId: Value(day.id),
-              code: Value(exercise.code!),
-              id: Value(exercise.id!),
+        for (final day in week.days) {
+          daysCompanions.add(
+            DaysCompanion(
+              weekId: Value(week.id),
+              dayNumber: Value(day.dayNumber),
+              id: Value(day.id),
+              clientId: Value(day.clientId),
             ),
           );
 
-          for (int setIndex = 0; setIndex < exercise.sets.length; setIndex++) {
-            final set = exercise.sets[setIndex];
-            setsCompanions.add(
-              ExerciseSetsCompanion(
-                clientId: Value(set.clientId),
-                exerciseId: Value(exercise.id!),
-                targetReps: Value(set.targetReps),
-                targetWeight: Value(set.targetWeight),
-                targetDistance: Value(set.targetDistance),
-                targetTime: Value(set.targetTime?.inSeconds),
-                id: Value(set.id),
-                setNumber: Value(setIndex + 1),
+          for (int exerciseIndex = 0;
+              exerciseIndex < day.exercises.length;
+              exerciseIndex++) {
+            final exercise = day.exercises[exerciseIndex];
+            exercisesCompanions.add(
+              WorkoutPlanExerciseCompanion(
+                clientId: exercise.clientId != null
+                    ? Value(exercise.clientId)
+                    : Value.absent(),
+                completed: Value(exercise.completed ?? false),
+                updatedAt: Value(exercise.updatedAt),
+                exerciseOrder: Value(exerciseIndex + 1),
+                dayId: Value(day.id),
+                code: Value(exercise.code!),
+                id: Value(exercise.id!),
               ),
             );
+
+            for (int setIndex = 0;
+                setIndex < exercise.sets.length;
+                setIndex++) {
+              final set = exercise.sets[setIndex];
+              setsCompanions.add(
+                ExerciseSetsCompanion(
+                  clientId: Value(set.clientId),
+                  exerciseId: Value(exercise.id!),
+                  targetReps: Value(set.targetReps),
+                  targetWeight: Value(set.targetWeight),
+                  targetDistance: Value(set.targetDistance),
+                  targetTime: Value(set.targetTime?.inSeconds),
+                  id: Value(set.id),
+                  setNumber: Value(setIndex + 1),
+                ),
+              );
+            }
           }
         }
       }
+
+      // Batch insert all data (4 operations instead of N×M×O×P)
+      await batch((batch) {
+        if (weeksCompanions.isNotEmpty) {
+          batch.insertAll(weeks, weeksCompanions);
+        }
+        if (daysCompanions.isNotEmpty) {
+          batch.insertAll(days, daysCompanions);
+        }
+        if (exercisesCompanions.isNotEmpty) {
+          batch.insertAll(workoutPlanExercise, exercisesCompanions);
+        }
+        if (setsCompanions.isNotEmpty) {
+          batch.insertAll(exerciseSets, setsCompanions);
+        }
+      });
+
+      return workoutPlanId;
+    } catch (e) {
+      throw CacheException(
+        errorMessage: e.toString(),
+        errorCode: 'ASSIGN_WORKOUT_PLAN_ERROR',
+      );
     }
-
-    // Batch insert all data (4 operations instead of N×M×O×P)
-    await batch((batch) {
-      if (weeksCompanions.isNotEmpty) {
-        batch.insertAll(weeks, weeksCompanions);
-      }
-      if (daysCompanions.isNotEmpty) {
-        batch.insertAll(days, daysCompanions);
-      }
-      if (exercisesCompanions.isNotEmpty) {
-        batch.insertAll(workoutPlanExercise, exercisesCompanions);
-      }
-      if (setsCompanions.isNotEmpty) {
-        batch.insertAll(exerciseSets, setsCompanions);
-      }
-    });
-
-    return workoutPlanId;
   }
 
   //
