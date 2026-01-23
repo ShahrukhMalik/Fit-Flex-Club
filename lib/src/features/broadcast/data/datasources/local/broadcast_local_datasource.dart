@@ -213,8 +213,6 @@ class BroadcastLocalDatasourceImpl extends BroadcastLocalDatasource {
       final reactions = await broadcastDao.watchReactionsForAnnouncement(
         announcementId,
       );
-      print('LB $announcementId');
-      print(reactions.length);
       return reactions
           .map((chat) => ReactionModel.fromJson(chat.toJson()))
           .toList();

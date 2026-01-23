@@ -356,6 +356,12 @@ class AuthRemoteDatasourceImpl implements AuthRemoteDatasource {
       final gymId = (data)?['gymId'];
       final userName = (data)?['username'];
 
+      // In authenticateUser() after line 364:
+      final trainerId = (data)?['trainerId'];
+      if (trainerId != null) {
+        await prefs.setTrainerId(trainerId);
+      }
+
       if (gymId != null) {
         await prefs.setGymId(gymId);
       }
