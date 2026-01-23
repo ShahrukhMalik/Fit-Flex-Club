@@ -1,183 +1,25 @@
-// import 'dart:io';
-// import 'dart:typed_data';
-
-// import 'package:flutter/material.dart';
-// import 'package:video_player/video_player.dart';
-// import 'package:path_provider/path_provider.dart';
-
-// class VideoPreview extends StatefulWidget {
-//   final String? filePath;
-//   final String? networkUrl;
-//   final String? assetPath;
-//   final Uint8List? bytes;
-
-//   const VideoPreview({
-//     super.key,
-//     this.filePath,
-//     this.networkUrl,
-//     this.assetPath,
-//     this.bytes,
-//   });
-
-//   @override
-//   State<VideoPreview> createState() => _VideoPreviewState();
-// }
-
-// class _VideoPreviewState extends State<VideoPreview> {
-//   VideoPlayerController? _controller;
-//   bool _isPlaying = true;
-
-//   @override
-//   void initState() {
-//     super.initState();
-//     _initializeController();
-//   }
-
-//   Future<void> _initializeController() async {
-//     if (widget.filePath != null) {
-//       _controller = VideoPlayerController.file(
-//         File(
-//           widget.filePath!,
-//         ),
-//       );
-//     } else if (widget.networkUrl != null) {
-//       _controller = VideoPlayerController.networkUrl(
-//         Uri.parse(
-//           widget.networkUrl!,
-//         ),
-//       );
-//     } else if (widget.assetPath != null) {
-//       _controller = VideoPlayerController.asset(
-//         widget.assetPath!,
-//       );
-//     } else if (widget.bytes != null) {
-//       final tempDir = await getTemporaryDirectory();
-//       final file = File('${tempDir.path}/temp_video.mp4');
-//       await file.writeAsBytes(widget.bytes!, flush: true);
-//       _controller = VideoPlayerController.file(file);
-//     } else {
-//       throw Exception('No valid video source provided');
-//     }
-
-//     await _controller?.initialize();
-//     _controller?.play();
-//     _controller?.addListener(() {
-//       if (mounted) setState(() {});
-//     });
-
-//     setState(() {});
-//   }
-
-//   @override
-//   void dispose() {
-//     _controller?.dispose();
-//     super.dispose();
-//   }
-
-//   String _formatDuration(Duration position) {
-//     String twoDigits(int n) => n.toString().padLeft(2, '0');
-//     final minutes = twoDigits(position.inMinutes.remainder(60));
-//     final seconds = twoDigits(position.inSeconds.remainder(60));
-//     return '${position.inHours > 0 ? '${twoDigits(position.inHours)}:' : ''}$minutes:$seconds';
-//   }
-
-//   @override
-//   Widget build(BuildContext context) {
-//     if (_controller == null) {
-//       return const Center(child: CircularProgressIndicator());
-//     }
-
-//     return Column(
-//       children: [
-//         AspectRatio(
-//           aspectRatio: _controller!.value.aspectRatio,
-//           child: Stack(
-//             alignment: Alignment.bottomCenter,
-//             children: [
-//               VideoPlayer(_controller!),
-//               _ControlsOverlay(
-//                 controller: _controller!,
-//                 isPlaying: _isPlaying,
-//                 togglePlayPause: () {
-//                   setState(() {
-//                     _isPlaying ? _controller?.pause() : _controller?.play();
-//                     _isPlaying = !_isPlaying;
-//                   });
-//                 },
-//               ),
-//             ],
-//           ),
-//         ),
-//         Padding(
-//           padding: const EdgeInsets.symmetric(horizontal: 12),
-//           child: Row(
-//             children: [
-//               Text(_formatDuration(_controller!.value.position)),
-//               Expanded(
-//                 child: Slider(
-//                   value: _controller!.value.position.inMilliseconds.toDouble(),
-//                   max: _controller!.value.duration.inMilliseconds.toDouble(),
-//                   onChanged: (value) {
-//                     _controller!.seekTo(Duration(milliseconds: value.toInt()));
-//                   },
-//                 ),
-//               ),
-//               Text(_formatDuration(_controller!.value.duration)),
-//             ],
-//           ),
-//         ),
-//       ],
-//     );
-//   }
-// }
-
-// class _ControlsOverlay extends StatelessWidget {
-//   final VideoPlayerController controller;
-//   final bool isPlaying;
-//   final VoidCallback togglePlayPause;
-
-//   const _ControlsOverlay({
-//     required this.controller,
-//     required this.isPlaying,
-//     required this.togglePlayPause,
-//   });
-
-//   @override
-//   Widget build(BuildContext context) {
-//     return GestureDetector(
-//       onTap: togglePlayPause,
-//       child: Center(
-//         child: AnimatedOpacity(
-//           opacity: controller.value.isPlaying ? 0.0 : 1.0,
-//           duration: const Duration(milliseconds: 300),
-//           child: Icon(
-//             isPlaying ? Icons.pause_circle_filled : Icons.play_circle_fill,
-//             color: Colors.white.withOpacity(0.8),
-//             size: 64,
-//           ),
-//         ),
-//       ),
-//     );
-//   }
-// }
+// ignore_for_file: depend_on_referenced_packages
 
 import 'dart:io';
 import 'dart:typed_data';
-import 'dart:ui';
 import 'package:fit_flex_club/src/features/broadcast/presentation/pages/fit_flex_announcements_page.dart';
 import 'package:fit_flex_club/src/features/broadcast/presentation/pages/fit_flex_trainer_hub_page.dart';
 import 'package:fit_flex_club/src/features/broadcast/presentation/pages/fit_flex_view_video_page.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:video_player/video_player.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:visibility_detector/visibility_detector.dart';
 
+/// YouTube-style video preview widget with auto-play/pause and clean design
 class VideoPreview extends StatefulWidget {
   final String? filePath;
   final String? networkUrl;
   final String? assetPath;
   final Uint8List? bytes;
   final bool isTrainer;
+  final double? maxAspectRatio; // Min AR (e.g. 4/5 = 0.8 for portrait cap)
 
   const VideoPreview({
     super.key,
@@ -186,6 +28,7 @@ class VideoPreview extends StatefulWidget {
     this.assetPath,
     this.bytes,
     this.isTrainer = false,
+    this.maxAspectRatio,
   });
 
   @override
@@ -194,17 +37,49 @@ class VideoPreview extends StatefulWidget {
 
 class _VideoPreviewState extends State<VideoPreview> {
   VideoPlayerController? _controller;
-  bool _isPlaying = false;
   bool _isError = false;
-  bool _isLoading = true;
+  bool _isLoading = false;
+  bool _isInitialized = false;
+  bool _showControls = false;
+  double _videoAspectRatio = 16 / 9;
+  bool _isVisible = false; // Track visibility state
+  final String _visibilityKey = UniqueKey().toString();
+
+  // ValueNotifiers for localized rebuilds
+  final ValueNotifier<bool> _isPlayingNotifier = ValueNotifier(false);
+  final ValueNotifier<Duration> _positionNotifier =
+      ValueNotifier(Duration.zero);
+  final ValueNotifier<Duration> _durationNotifier =
+      ValueNotifier(Duration.zero);
 
   @override
-  void initState() {
-    super.initState();
-    _initializeController();
+  void dispose() {
+    _disposeController();
+    _isPlayingNotifier.dispose();
+    _positionNotifier.dispose();
+    _durationNotifier.dispose();
+    super.dispose();
+  }
+
+  Future<void> _disposeController() async {
+    if (_controller != null) {
+      final oldController = _controller;
+      _controller = null;
+      _isInitialized = false;
+      _isPlayingNotifier.value = false;
+      _positionNotifier.value = Duration.zero;
+      await oldController?.dispose();
+    }
   }
 
   Future<void> _initializeController() async {
+    if (_isInitialized || _isLoading) return;
+
+    setState(() {
+      _isLoading = true;
+      _isError = false;
+    });
+
     try {
       if (widget.filePath != null) {
         _controller = VideoPlayerController.file(File(widget.filePath!));
@@ -215,7 +90,8 @@ class _VideoPreviewState extends State<VideoPreview> {
         _controller = VideoPlayerController.asset(widget.assetPath!);
       } else if (widget.bytes != null) {
         final tempDir = await getTemporaryDirectory();
-        final file = File('${tempDir.path}/temp_video.mp4');
+        final uniqueId = DateTime.now().millisecondsSinceEpoch.toString();
+        final file = File('${tempDir.path}/temp_video_$uniqueId.mp4');
         await file.writeAsBytes(widget.bytes!, flush: true);
         _controller = VideoPlayerController.file(file);
       } else {
@@ -223,187 +99,349 @@ class _VideoPreviewState extends State<VideoPreview> {
       }
 
       await _controller!.initialize();
-      // _controller!.play();
-      _controller!.addListener(() {
-        if (mounted) setState(() {});
-      });
+      _controller!.setLooping(true);
+      _durationNotifier.value = _controller!.value.duration;
+      _controller!.addListener(_videoListener);
 
-      setState(() {
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isInitialized = true;
+          _isLoading = false;
+          _videoAspectRatio = _controller!.value.aspectRatio;
+        });
+
+        // Critical fix: Only play if still visible and mounted
+        if (_isVisible) {
+          _controller!.play();
+          _isPlayingNotifier.value = true;
+        } else {
+          _controller!.pause();
+          _isPlayingNotifier.value = false;
+        }
+      }
     } catch (e) {
-      setState(() {
-        _isError = true;
-        _isLoading = false;
+      if (mounted) {
+        setState(() {
+          _isError = true;
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  void _videoListener() {
+    if (_controller == null) return;
+    _isPlayingNotifier.value = _controller!.value.isPlaying;
+    _positionNotifier.value = _controller!.value.position;
+  }
+
+  void _onVisibilityChanged(VisibilityInfo info) {
+    _isVisible = info.visibleFraction > 0.2; // Update visibility state
+
+    if (info.visibleFraction >= 0.3 && !_isInitialized && !_isLoading) {
+      _initializeController();
+    } else if (info.visibleFraction >= 0.5) {
+      if (_isInitialized && !_isPlayingNotifier.value) {
+        _controller?.play();
+      }
+    } else if (info.visibleFraction < 0.2) {
+      if (_isInitialized && _isPlayingNotifier.value) {
+        _controller?.pause();
+      }
+      // Removed manual disposal to prevent re-init lag/loader when scrolling back.
+      // Widget.dispose() handles cleanup when ListView recycles it.
+    }
+  }
+
+  void _togglePlayPause() {
+    if (_controller == null) return;
+    if (_isPlayingNotifier.value) {
+      _controller!.pause();
+    } else {
+      _controller!.play();
+    }
+  }
+
+  void _toggleControls() {
+    setState(() {
+      _showControls = !_showControls;
+    });
+    // Auto-hide after 3 seconds
+    if (_showControls) {
+      Future.delayed(const Duration(seconds: 3), () {
+        if (mounted && _showControls) {
+          setState(() => _showControls = false);
+        }
       });
     }
   }
 
-  @override
-  void dispose() {
-    _controller?.dispose();
-    super.dispose();
+  void _openFullscreen() {
+    _controller?.pause();
+    final route = widget.isTrainer
+        ? '${FitFlexTrainerHubPage.route}/${FitFlexAnnouncementsPage.route}/${FitFlexViewVideoPage.route}'
+        : '${FitFlexAnnouncementsPage.clientRoute}/${FitFlexViewVideoPage.route}';
+    context.go(route,
+        extra: {'mediaUrl': widget.networkUrl, 'mediaBytes': widget.bytes});
   }
 
-  String _formatDuration(Duration position) {
-    String twoDigits(int n) => n.toString().padLeft(2, '0');
-    final minutes = twoDigits(position.inMinutes.remainder(60));
-    final seconds = twoDigits(position.inSeconds.remainder(60));
-    return '${position.inHours > 0 ? '${twoDigits(position.inHours)}:' : ''}$minutes:$seconds';
+  String _formatDuration(Duration d) {
+    final h = d.inHours;
+    final m = d.inMinutes.remainder(60);
+    final s = d.inSeconds.remainder(60);
+    if (h > 0)
+      return '$h:${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
+    return '$m:${s.toString().padLeft(2, '0')}';
   }
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(16),
-      child: Stack(
-        children: [
-          Image.asset(
-            'assets/images/fit_flex_logo.png',
-            fit: BoxFit.cover,
-            width: double.infinity,
-            height: double.infinity,
+    // Clamp aspect ratio: min 4:5 (0.8) for portrait, max 16:9 for landscape
+    final clampedAR = _videoAspectRatio.clamp(
+      widget.maxAspectRatio ?? 0.8, // 4:5 Instagram-style max portrait
+      16 / 9,
+    );
+
+    return VisibilityDetector(
+      key: Key(_visibilityKey),
+      onVisibilityChanged: _onVisibilityChanged,
+      child: AspectRatio(
+        aspectRatio: clampedAR,
+        child: Container(
+          color: Colors.black,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              // Video or placeholder
+              if (_isInitialized && _controller != null)
+                VideoPlayer(_controller!)
+              else if (_isLoading)
+                _buildLoadingState()
+              else if (_isError)
+                _buildErrorState()
+              else
+                _buildThumbnailState(),
+
+              // Tap detector for controls
+              if (_isInitialized)
+                GestureDetector(
+                  onTap: _toggleControls,
+                  behavior: HitTestBehavior.opaque,
+                  child: Container(color: Colors.transparent),
+                ),
+
+              // YouTube-style overlay controls
+              if (_isInitialized && _showControls) _buildControlsOverlay(),
+
+              // Duration badge (bottom-right) - always visible when not showing controls
+              if (_isInitialized && !_showControls) _buildDurationBadge(),
+
+              // Progress bar (bottom edge) - thin YouTube-style
+              if (_isInitialized && !_showControls) _buildProgressBar(),
+            ],
           ),
-          BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-            child: Container(
-              color: Colors.black.withOpacity(0.3),
-              child: _isLoading
-                  ? const Center(child: CircularProgressIndicator())
-                  : _isError
-                      ? const Center(
-                          child: Icon(Icons.error_outline,
-                              color: Colors.white, size: 64),
-                        )
-                      : _buildVideoPlayer(),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
 
-  Widget _buildVideoPlayer() {
-    if (_controller == null) return const SizedBox.shrink();
+  Widget _buildLoadingState() {
+    final isIOS = Theme.of(context).platform == TargetPlatform.iOS;
+    return Center(
+      child: isIOS
+          ? const CupertinoActivityIndicator(color: Colors.white)
+          : const CircularProgressIndicator(
+              color: Colors.white, strokeWidth: 2),
+    );
+  }
 
-    return Column(
-      children: [
-        Expanded(
-          child: AspectRatio(
-            aspectRatio: _controller!.value.aspectRatio,
-            child: Stack(
-              alignment: Alignment.bottomCenter,
+  Widget _buildErrorState() {
+    return const Center(
+      child: Icon(Icons.error_outline, color: Colors.white54, size: 48),
+    );
+  }
+
+  Widget _buildThumbnailState() {
+    return Center(
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.black.withOpacity(0.5),
+          shape: BoxShape.circle,
+        ),
+        child:
+            const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 40),
+      ),
+    );
+  }
+
+  Widget _buildDurationBadge() {
+    return Positioned(
+      right: 8,
+      bottom: 8,
+      child: ValueListenableBuilder<Duration>(
+        valueListenable: _durationNotifier,
+        builder: (context, duration, _) {
+          return Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+            decoration: BoxDecoration(
+              color: Colors.black.withOpacity(0.8),
+              borderRadius: BorderRadius.circular(4),
+            ),
+            child: Text(
+              _formatDuration(duration),
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildProgressBar() {
+    return Positioned(
+      left: 0,
+      right: 0,
+      bottom: 0,
+      child: ValueListenableBuilder<Duration>(
+        valueListenable: _positionNotifier,
+        builder: (context, position, _) {
+          final duration = _durationNotifier.value;
+          final progress = duration.inMilliseconds > 0
+              ? position.inMilliseconds / duration.inMilliseconds
+              : 0.0;
+          return Container(
+            height: 3,
+            color: Colors.white.withOpacity(0.3),
+            alignment: Alignment.centerLeft,
+            child: FractionallySizedBox(
+              widthFactor: progress.clamp(0.0, 1.0),
+              child: Container(color: Colors.red),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildControlsOverlay() {
+    return Container(
+      color: Colors.black.withOpacity(0.4),
+      child: Column(
+        children: [
+          // Top bar with fullscreen
+          Padding(
+            padding: const EdgeInsets.all(8),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
               children: [
-                VideoPlayer(_controller!),
-                _ControlsOverlay(
-                  controller: _controller!,
-                  isPlaying: _isPlaying,
-                  togglePlayPause: () {
-                    setState(
-                      () {
-                        _isPlaying ? _controller?.pause() : _controller?.play();
-                        _isPlaying = !_isPlaying;
-                      },
-                    );
-                  },
+                GestureDetector(
+                  onTap: _openFullscreen,
+                  child: Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withOpacity(0.5),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: const Icon(Icons.fullscreen,
+                        color: Colors.white, size: 20),
+                  ),
                 ),
               ],
             ),
           ),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Row(
-            children: [
-              Expanded(
-                child: Row(
-                  children: [
-                    Text(_formatDuration(_controller!.value.position),
-                        style: const TextStyle(color: Colors.white)),
-                    Expanded(
-                      child: Slider(
-                        value: _controller!.value.position.inMilliseconds
-                            .toDouble(),
-                        max: _controller!.value.duration.inMilliseconds
-                            .toDouble(),
-                        onChanged: (value) {
-                          _controller!.seekTo(
-                            Duration(
-                              milliseconds: value.toInt(),
-                            ),
-                          );
-                        },
+
+          // Center play/pause
+          Expanded(
+            child: Center(
+              child: ValueListenableBuilder<bool>(
+                valueListenable: _isPlayingNotifier,
+                builder: (context, isPlaying, _) {
+                  return GestureDetector(
+                    onTap: _togglePlayPause,
+                    child: Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withOpacity(0.6),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        isPlaying ? Icons.pause : Icons.play_arrow,
+                        color: Colors.white,
+                        size: 36,
                       ),
                     ),
-                    Text(
-                      _formatDuration(
-                        _controller!.value.duration,
+                  );
+                },
+              ),
+            ),
+          ),
+
+          // Bottom seek bar
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+            child: Column(
+              children: [
+                ValueListenableBuilder<Duration>(
+                  valueListenable: _positionNotifier,
+                  builder: (context, position, _) {
+                    final duration = _durationNotifier.value;
+                    final maxMs = duration.inMilliseconds.toDouble();
+                    final currentMs =
+                        position.inMilliseconds.toDouble().clamp(0.0, maxMs);
+
+                    return SliderTheme(
+                      data: SliderTheme.of(context).copyWith(
+                        trackHeight: 3,
+                        thumbShape:
+                            const RoundSliderThumbShape(enabledThumbRadius: 6),
+                        overlayShape: SliderComponentShape.noOverlay,
+                        activeTrackColor: Colors.red,
+                        inactiveTrackColor: Colors.white.withOpacity(0.3),
+                        thumbColor: Colors.red,
                       ),
-                      style: const TextStyle(
-                        color: Colors.white,
+                      child: Slider(
+                        value: currentMs,
+                        max: maxMs > 0 ? maxMs : 1,
+                        onChanged: (v) => _controller
+                            ?.seekTo(Duration(milliseconds: v.toInt())),
                       ),
+                    );
+                  },
+                ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    ValueListenableBuilder<Duration>(
+                      valueListenable: _positionNotifier,
+                      builder: (context, position, _) {
+                        return Text(
+                          _formatDuration(position),
+                          style: const TextStyle(
+                              color: Colors.white, fontSize: 11),
+                        );
+                      },
+                    ),
+                    ValueListenableBuilder<Duration>(
+                      valueListenable: _durationNotifier,
+                      builder: (context, duration, _) {
+                        return Text(
+                          _formatDuration(duration),
+                          style: const TextStyle(
+                              color: Colors.white, fontSize: 11),
+                        );
+                      },
                     ),
                   ],
                 ),
-              ),
-              IconButton(
-                onPressed: () {
-                  _controller?.pause();
-                  if (widget.isTrainer) {
-                    context.go(
-                      '${FitFlexTrainerHubPage.route}/${FitFlexAnnouncementsPage.route}/${FitFlexViewVideoPage.route}',
-                      extra: {
-                        'mediaUrl': widget.networkUrl,
-                        'mediaBytes': widget.bytes,
-                      },
-                    );
-                  } else {
-                    context.go(
-                      '${FitFlexAnnouncementsPage.clientRoute}/${FitFlexViewVideoPage.route}',
-                      extra: {
-                        'mediaUrl': widget.networkUrl,
-                        'mediaBytes': widget.bytes,
-                      },
-                    );
-                  }
-                },
-                icon: Icon(
-                  Icons.fullscreen,
-                ),
-              )
-            ],
+              ],
+            ),
           ),
-        ),
-      ],
-    );
-  }
-}
-
-class _ControlsOverlay extends StatelessWidget {
-  final VideoPlayerController controller;
-  final bool isPlaying;
-  final VoidCallback togglePlayPause;
-
-  const _ControlsOverlay({
-    required this.controller,
-    required this.isPlaying,
-    required this.togglePlayPause,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: togglePlayPause,
-      child: Center(
-        child: AnimatedOpacity(
-          opacity: controller.value.isPlaying ? 0.0 : 1.0,
-          duration: const Duration(milliseconds: 300),
-          child: Icon(
-            isPlaying ? Icons.pause_circle_filled : Icons.play_circle_fill,
-            color: Colors.white.withOpacity(0.8),
-            size: 64,
-          ),
-        ),
+        ],
       ),
     );
   }
