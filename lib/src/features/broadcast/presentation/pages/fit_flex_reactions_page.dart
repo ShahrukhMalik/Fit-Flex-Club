@@ -6,289 +6,6 @@ import 'package:fit_flex_club/src/features/broadcast/presentation/cubit/watchrea
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-// class FitFlexReactionsPage extends StatefulWidget {
-//   final String announcementId;
-//   const FitFlexReactionsPage({
-//     super.key,
-//     required this.announcementId,
-//   });
-//   static const route = 'reactions_page';
-
-//   @override
-//   State<FitFlexReactionsPage> createState() => _FitFlexReactionsPageState();
-// }
-
-// class _FitFlexReactionsPageState extends State<FitFlexReactionsPage> {
-//   final ValueNotifier<List<Reaction>> originalReactionsNotifier =
-//       ValueNotifier([]);
-
-//   @override
-//   void initState() {
-//     super.initState();
-//     context
-//         .read<WatchReactionsbyAnnouncmentIdCubit>()
-//         .getReactionsByAnnouncementId(widget.announcementId);
-//   }
-
-//   @override
-//   Widget build(BuildContext context) {
-//     return Scaffold(
-//       appBar: PlatformAppbar.basicAppBar(
-//         title: "Announcements",
-//         foregroundColor: globalColorScheme.primary,
-//         context: context,
-//         backgroundColor: globalColorScheme.onPrimaryContainer,
-//       ),
-//       body: BlocListener<WatchReactionsbyAnnouncmentIdCubit,
-//           WatchReactionsbyAnnouncmentIdState>(
-//         listener: (context, state) {
-//           if (state is WatchReactionsbyAnnouncmentIdComplete) {
-//             originalReactionsNotifier.value = state.reactions;
-//           }
-//         },
-//         child: Column(),
-//       ),
-//     );
-//   }
-// }
-
-// class FitFlexReactionsPage extends StatefulWidget {
-//   final String announcementId;
-//   const FitFlexReactionsPage({
-//     super.key,
-//     required this.announcementId,
-//   });
-//   static const route = 'reactions_page';
-
-//   @override
-//   State<FitFlexReactionsPage> createState() => _FitFlexReactionsPageState();
-// }
-
-// class _FitFlexReactionsPageState extends State<FitFlexReactionsPage>
-//     with TickerProviderStateMixin {
-//   final ValueNotifier<List<Reaction>> originalReactionsNotifier =
-//       ValueNotifier([]);
-//   final ValueNotifier<List<String>> emojiTabs = ValueNotifier([]);
-//   TabController? _tabController;
-
-//   @override
-//   void initState() {
-//     super.initState();
-//     context
-//         .read<WatchReactionsbyAnnouncmentIdCubit>()
-//         .getReactionsByAnnouncementId(widget.announcementId);
-//   }
-
-//   void _updateEmojiTabs(List<Reaction> reactions) {
-//     final uniqueEmojis = reactions.map((r) => r.emoji.emojiUrl).toSet().toList()
-//       ..sort();
-
-//     // Update emoji tab values
-//     emojiTabs.value = uniqueEmojis;
-
-//     // Dispose previous controller safely
-//     _tabController?.dispose();
-
-//     if (uniqueEmojis.isNotEmpty) {
-//       _tabController = TabController(length: uniqueEmojis.length, vsync: this);
-//     }
-//   }
-
-//   @override
-//   void dispose() {
-//     _tabController?.dispose();
-//     super.dispose();
-//   }
-
-//   @override
-//   Widget build(BuildContext context) {
-//     return Scaffold(
-//       appBar: PlatformAppbar.basicAppBar(
-//         title: "Reactions",
-//         foregroundColor: globalColorScheme.primary,
-//         context: context,
-//         backgroundColor: globalColorScheme.onPrimaryContainer,
-//       ),
-//       body: BlocListener<WatchReactionsbyAnnouncmentIdCubit,
-//           WatchReactionsbyAnnouncmentIdState>(
-//         listener: (context, state) {
-//           if (state is WatchReactionsbyAnnouncmentIdComplete) {
-//             originalReactionsNotifier.value = state.reactions;
-//             _updateEmojiTabs(state.reactions);
-//           }
-//         },
-//         child: ValueListenableBuilder(
-//           valueListenable: emojiTabs,
-//           builder: (context, emojis, _) {
-//             if (emojis.isEmpty || _tabController == null) {
-//               return const Center(child: Text("No reactions found"));
-//             }
-//             return Column(
-//               children: [
-//                 TabBar(
-//                   controller: _tabController!,
-//                   isScrollable: true,
-//                   tabs: emojis
-//                       .map((emoji) => Image.network(emoji)
-//                           //  Tab(text: emoji)
-//                           )
-//                       .toList(),
-//                 ),
-//                 Expanded(
-//                   child: TabBarView(
-//                     controller: _tabController!,
-//                     children: emojis.map((emoji) {
-//                       return ValueListenableBuilder(
-//                         valueListenable: originalReactionsNotifier,
-//                         builder: (context, reactions, _) {
-//                           final filtered = reactions
-//                               .where((r) => r.emoji.emojiUrl == emoji)
-//                               .toList();
-//                           return ListView.builder(
-//                             itemCount: filtered.length,
-//                             itemBuilder: (_, i) => ListTile(
-//                               title: Text(filtered[i].userName),
-//                               // subtitle: Text(filtered[i].emoji.e),
-//                             ),
-//                           );
-//                         },
-//                       );
-//                     }).toList(),
-//                   ),
-//                 )
-//               ],
-//             );
-//           },
-//         ),
-//       ),
-//     );
-//   }
-// }
-
-// class FitFlexReactionsPage extends StatefulWidget {
-//   final String announcementId;
-//   const FitFlexReactionsPage({
-//     super.key,
-//     required this.announcementId,
-//   });
-//   static const route = 'reactions_page';
-
-//   @override
-//   State<FitFlexReactionsPage> createState() => _FitFlexReactionsPageState();
-// }
-
-// class _FitFlexReactionsPageState extends State<FitFlexReactionsPage>
-//     with TickerProviderStateMixin {
-//   final ValueNotifier<List<Reaction>> originalReactionsNotifier =
-//       ValueNotifier([]);
-//   final ValueNotifier<List<Reaction>> emojiTabs = ValueNotifier([]);
-//   TabController? _tabController;
-
-//   @override
-//   void initState() {
-//     super.initState();
-//     context
-//         .read<WatchReactionsbyAnnouncmentIdCubit>()
-//         .getReactionsByAnnouncementId(widget.announcementId);
-//   }
-
-//   void _updateEmojiTabs(List<Reaction> reactions) {
-//     final uniqueEmojiReactions = <String, Reaction>{};
-
-//     for (var reaction in reactions) {
-//       uniqueEmojiReactions.putIfAbsent(
-//           reaction.emoji.emojiTitle, () => reaction);
-//     }
-
-//     final uniqueReactions = uniqueEmojiReactions.values.toList()
-//       ..sort(
-//         (a, b) => a.emoji.emojiTitle.compareTo(b.emoji.emojiTitle),
-//       );
-
-//     _tabController?.dispose();
-//     _tabController = TabController(length: uniqueReactions.length, vsync: this);
-
-//     emojiTabs.value = uniqueReactions;
-//   }
-
-//   @override
-//   void dispose() {
-//     _tabController?.dispose();
-//     super.dispose();
-//   }
-
-//   @override
-//   Widget build(BuildContext context) {
-//     return Scaffold(
-//       appBar: PlatformAppbar.basicAppBar(
-//         title: "Reactions",
-//         foregroundColor: globalColorScheme.primary,
-//         context: context,
-//         backgroundColor: globalColorScheme.onPrimaryContainer,
-//       ),
-//       body: BlocBuilder<WatchReactionsbyAnnouncmentIdCubit,
-//           WatchReactionsbyAnnouncmentIdState>(
-//         builder: (context, state) {
-//           if (state is WatchReactionsbyAnnouncmentIdComplete) {
-//             originalReactionsNotifier.value = state.reactions;
-//             _updateEmojiTabs(state.reactions);
-//           }
-
-//           return ValueListenableBuilder(
-//             valueListenable: emojiTabs,
-//             builder: (context, emojis, _) {
-//               if (emojis.isEmpty || _tabController == null) {
-//                 return const Center(child: Text("No reactions found"));
-//               }
-
-//               return Column(
-//                 children: [
-//                   TabBar(
-//                     controller: _tabController!,
-//                     isScrollable: true,
-//                     tabs: emojis
-//                         .map(
-//                           (emoji) => Tab(
-//                             child: Image.network(
-//                               emoji.emoji.emojiUrl,
-//                             ),
-//                           ),
-//                         )
-//                         .toList(),
-//                   ),
-//                   Expanded(
-//                     child: TabBarView(
-//                       controller: _tabController!,
-//                       children: emojis.map((emoji) {
-//                         return ValueListenableBuilder(
-//                           valueListenable: originalReactionsNotifier,
-//                           builder: (context, reactions, _) {
-//                             final filtered = reactions
-//                                 .where((r) =>
-//                                     r.emoji.emojiTitle ==
-//                                     emoji.emoji.emojiTitle)
-//                                 .toList();
-//                             return ListView.builder(
-//                               itemCount: filtered.length,
-//                               itemBuilder: (_, i) => ListTile(
-//                                 title: Text(filtered[i].userName),
-//                               ),
-//                             );
-//                           },
-//                         );
-//                       }).toList(),
-//                     ),
-//                   )
-//                 ],
-//               );
-//             },
-//           );
-//         },
-//       ),
-//     );
-//   }
-// }
-
 class FitFlexReactionsPage extends StatefulWidget {
   final String announcementId;
   const FitFlexReactionsPage({
@@ -312,7 +29,6 @@ class _FitFlexReactionsPageState extends State<FitFlexReactionsPage>
   @override
   void initState() {
     super.initState();
-    // print(widget.announcementId);
     context
         .read<WatchReactionsbyAnnouncmentIdCubit>()
         .getReactionsByAnnouncementId(widget.announcementId);
@@ -395,7 +111,6 @@ class _FitFlexReactionsPageState extends State<FitFlexReactionsPage>
               ),
               ...state.reactions
             ]);
-            // print(state.reactions);
           }
         },
         child: ValueListenableBuilder(
@@ -415,17 +130,35 @@ class _FitFlexReactionsPageState extends State<FitFlexReactionsPage>
                   tabAlignment: TabAlignment.start,
                   controller: _tabController!,
                   isScrollable: true,
-                  tabs: emojis
-                      .map(
-                        (emoji) => Tab(
-                          child: emoji.emoji.emojiTitle == "All"
-                              ? Text('All')
-                              : Image.network(
-                                  emoji.emoji.emojiUrl,
-                                ),
+                  labelColor: globalColorScheme.primary,
+                  unselectedLabelColor: globalColorScheme.onSurfaceVariant,
+                  indicatorColor: globalColorScheme.primary,
+                  tabs: emojis.map((emoji) {
+                    if (emoji.emoji.emojiTitle == "All") {
+                      return const Tab(
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 16.0),
+                          child: Text('All'),
                         ),
-                      )
-                      .toList(),
+                      );
+                    }
+                    return Tab(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                        child: SizedBox(
+                          width: 24,
+                          height: 24,
+                          child: Image.network(
+                            emoji.emoji.emojiUrl,
+                            fit: BoxFit.contain,
+                            semanticLabel: emoji.emoji.emojiTitle,
+                            errorBuilder: (context, error, stackTrace) =>
+                                const Icon(Icons.error_outline, size: 24),
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
                 ),
                 Expanded(
                   child: TabBarView(
@@ -441,24 +174,39 @@ class _FitFlexReactionsPageState extends State<FitFlexReactionsPage>
                                       r.emoji.emojiTitle ==
                                       emoji.emoji.emojiTitle)
                                   .toList();
+
+                          if (filtered.isEmpty) {
+                            return const Center(child: Text('No reactions'));
+                          }
+
                           return ListView.builder(
                             itemCount: filtered.length,
                             itemBuilder: (_, i) => ListTile(
                               dense: true,
                               leading: CircleAvatar(
+                                backgroundColor:
+                                    globalColorScheme.primaryContainer,
                                 child: Text(
-                                  filtered[i].userName[0],
+                                  filtered[i].userName.isNotEmpty
+                                      ? filtered[i].userName[0]
+                                      : '?',
+                                  style: TextStyle(
+                                      color:
+                                          globalColorScheme.onPrimaryContainer),
                                 ),
                               ),
-                              title: Text(filtered[i].userName),
+                              title: Text(
+                                filtered[i].userName,
+                                style: TextStyle(
+                                    color: globalColorScheme.onSurface),
+                              ),
                               subtitle: Text(
                                 timeAgoSinceDate(
                                   filtered[i].timestamp,
                                 ),
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: globalColorScheme.onPrimary
-                                      .withOpacity(0.7),
+                                  color: globalColorScheme.onSurfaceVariant,
                                 ),
                               ),
                             ),
