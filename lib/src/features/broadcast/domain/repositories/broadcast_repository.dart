@@ -1,5 +1,6 @@
 import 'package:dartz/dartz.dart';
 import 'package:fit_flex_club/src/core/util/error/failures.dart';
+import 'package:fit_flex_club/src/features/broadcast/data/models/paginated_result.dart';
 import 'package:fit_flex_club/src/features/broadcast/domain/entities/announcement_entity.dart';
 import 'package:fit_flex_club/src/features/broadcast/domain/entities/comment_entity.dart';
 import 'package:fit_flex_club/src/features/broadcast/domain/entities/emoji_entity.dart';
@@ -38,8 +39,8 @@ abstract class BroadcastRepository {
       String announcementId);
 
   ///
-  Future<Either<Failures, List<Reaction>>>
-      watchReactionsByAnnouncementId(String announcementId);
+  Future<Either<Failures, List<Reaction>>> watchReactionsByAnnouncementId(
+      String announcementId);
 
   ///
   Future<Either<Failures, void>> addComment({
@@ -63,5 +64,12 @@ abstract class BroadcastRepository {
   Future<Either<Failures, void>> updateReaction({
     required String announcementId,
     required Reaction reaction,
+  });
+
+  /// Fetch paginated announcements
+  Future<Either<Failures, PaginatedAnnouncementsResult>>
+      fetchAnnouncementsPaginated({
+    String? lastDocumentId,
+    int limit,
   });
 }

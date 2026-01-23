@@ -20,10 +20,30 @@ class WatchAnnouncementError extends WatchAnnouncementState {
 class WatchAnnouncementComplete extends WatchAnnouncementState {
   final List<Announcement> announcements;
   final bool firstLoad;
+  final bool hasMore;
+  final bool isLoadingMore;
+
   const WatchAnnouncementComplete({
     required this.announcements,
     this.firstLoad = false,
+    this.hasMore = true,
+    this.isLoadingMore = false,
   });
+
+  WatchAnnouncementComplete copyWith({
+    List<Announcement>? announcements,
+    bool? firstLoad,
+    bool? hasMore,
+    bool? isLoadingMore,
+  }) {
+    return WatchAnnouncementComplete(
+      announcements: announcements ?? this.announcements,
+      firstLoad: firstLoad ?? this.firstLoad,
+      hasMore: hasMore ?? this.hasMore,
+      isLoadingMore: isLoadingMore ?? this.isLoadingMore,
+    );
+  }
+
   @override
-  List<Object> get props => [announcements];
+  List<Object> get props => [announcements, hasMore, isLoadingMore];
 }

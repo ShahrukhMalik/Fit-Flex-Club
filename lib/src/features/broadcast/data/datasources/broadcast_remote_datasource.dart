@@ -1,10 +1,9 @@
 // ignore_for_file: public_member_api_docs, sort_constructors_first
-import 'dart:typed_data';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
+import 'package:flutter/foundation.dart';
 import 'package:fit_flex_club/src/core/common/services/service_locator.dart';
-import 'package:fit_flex_club/src/core/util/api/api_service.dart';
 import 'package:fit_flex_club/src/core/util/sharedpref/shared_prefs_util.dart';
 import 'package:fit_flex_club/src/features/broadcast/data/models/emoji_model.dart';
 import 'package:fit_flex_club/src/features/broadcast/domain/entities/emoji_entity.dart';
@@ -13,6 +12,7 @@ import 'package:fit_flex_club/src/features/broadcast/data/models/announcement_mo
 import 'package:fit_flex_club/src/features/broadcast/data/models/comment_model.dart';
 import 'package:fit_flex_club/src/features/broadcast/data/models/notification_model.dart';
 import 'package:fit_flex_club/src/features/broadcast/data/models/reaction_model.dart';
+import 'package:fit_flex_club/src/features/broadcast/data/models/paginated_result.dart';
 
 import 'package:fit_flex_club/src/features/broadcast/domain/entities/notification_entity.dart';
 import 'package:injectable/injectable.dart';
@@ -78,6 +78,12 @@ abstract class BroadcastRemoteDatasource {
   ///
   Future<List<ReactionModel>> watchReactionsByAnnouncementId(
       String announcementId);
+
+  /// Fetch paginated announcements using cursor-based pagination
+  Future<PaginatedAnnouncementsResult> fetchAnnouncementsPaginated({
+    DocumentSnapshot? lastDocument,
+    int limit,
+  });
 }
 
 @Singleton(as: BroadcastRemoteDatasource)
@@ -319,6 +325,11 @@ class BroadcastRemoteDatasourceImpl extends BroadcastRemoteDatasource {
 
       final trainedIdForWhere = role == 'client' ? trainedId : authId;
 
+      // NOTE: Don't use limit() without orderBy() - it returns arbitrary documents
+      // Limit is applied client-side after sorting
+      debugPrint(
+          '[Announcements] Role: $role, TrainerId: $trainedIdForWhere, GymId: $gymId');
+
       final trainerQuery = announcementsRef
           .where('trainerId', isEqualTo: trainedIdForWhere)
           .snapshots();
@@ -336,6 +347,7 @@ class BroadcastRemoteDatasourceImpl extends BroadcastRemoteDatasource {
 
           final allRefs = [...trainerRefs, ...gymRefs];
 
+          // Deduplicate and sort by createdAt
           final uniqueRefs = {
             for (var ref in allRefs) ref.id: ref,
           }.values.toList();
@@ -347,18 +359,12 @@ class BroadcastRemoteDatasourceImpl extends BroadcastRemoteDatasource {
       return combinedStream.asyncMap((docRefs) async {
         final enrichedList = await Future.wait(docRefs.map(
           (docRef) async {
-            final ApiService apiService = ApiService(
-              firestore: remoteDb,
-              sharedPrefs: getIt<SharedPrefsUtil>(),
-            );
             final docSnap = await docRef.get();
             final data = docSnap.data() as Map<String, dynamic>;
-            final mediaUrl = data['mediaUrl'];
 
-            // Fetch media, my comment, and my reaction in PARALLEL
+            // Fetch my comment and my reaction in PARALLEL
+            // NOTE: Media bytes are loaded lazily in UI widgets, not here
             final results = await Future.wait([
-              // Media download
-              apiService.getUint8ListFromNetworkUrl(mediaUrl),
               // My comment query
               docRef
                   .collection('comments')
@@ -369,11 +375,11 @@ class BroadcastRemoteDatasourceImpl extends BroadcastRemoteDatasource {
               docRef.collection('reactions').doc(authId).get(),
             ]);
 
-            final mediaBytes = results[0] as Uint8List?;
-            final myCommentSnap = results[1] as QuerySnapshot;
-            final myReactionSnap = results[2] as DocumentSnapshot;
+            final myCommentSnap = results[0] as QuerySnapshot;
+            final myReactionSnap = results[1] as DocumentSnapshot;
 
-            data['mediaBytes'] = mediaBytes;
+            // Media bytes will be loaded lazily by the widget
+            data['mediaBytes'] = null;
             final announcement = AnnouncementModel.fromFirestore(
               json: data,
               docId: docRef.id,
@@ -399,6 +405,9 @@ class BroadcastRemoteDatasourceImpl extends BroadcastRemoteDatasource {
             );
           },
         ));
+
+        // Sort by createdAt descending since we merged two queries
+        enrichedList.sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
         return enrichedList;
       });
@@ -469,8 +478,6 @@ class BroadcastRemoteDatasourceImpl extends BroadcastRemoteDatasource {
             ),
           )
           .toList();
-      print('FB $announcementId');
-      print(reactions.length);
       return reactions;
       // return commentsRef.snapshots().map(
       //   (snapshot) {
@@ -502,6 +509,150 @@ class BroadcastRemoteDatasourceImpl extends BroadcastRemoteDatasource {
             (obj) => EmojiModel.fromFirestore(obj),
           )
           .toList();
+    } on FirebaseException catch (err) {
+      throw ServerException(
+        errorMessage: err.message ?? "Something went wrong!",
+        errorCode: err.code,
+      );
+    }
+  }
+
+  @override
+  Future<PaginatedAnnouncementsResult> fetchAnnouncementsPaginated({
+    DocumentSnapshot? lastDocument,
+    int limit = 10,
+  }) async {
+    try {
+      final CollectionReference announcementsRef =
+          remoteDb.collection('announcements');
+
+      final authId = auth.currentUser?.uid;
+      final gymId = getIt<SharedPrefsUtil>().getGymId();
+      final trainerId = getIt<SharedPrefsUtil>().getTrainerId();
+      final role = getIt<SharedPrefsUtil>().getAuthRole();
+
+      if (role == null) {
+        throw ServerException(errorMessage: "No Auth role found");
+      }
+
+      if (authId == null) {
+        throw ServerException(errorMessage: "No Auth ID found");
+      }
+
+      final trainerIdForQuery = role == 'client' ? trainerId : authId;
+
+      if (role == 'client' && trainerIdForQuery == null) {
+        throw ServerException(errorMessage: "No trainer ID found");
+      }
+
+      debugPrint(
+          '[Announcements Paginated] Role: $role, TrainerId: $trainerIdForQuery, GymId: $gymId, Limit: $limit');
+
+      // Build base queries for trainer and gym announcements
+      Query trainerQuery = announcementsRef
+          .where('trainerId', isEqualTo: trainerIdForQuery)
+          .orderBy('createdAt', descending: true);
+
+      Query gymQuery = announcementsRef
+          .where('gymId', isEqualTo: gymId)
+          .orderBy('createdAt', descending: true);
+
+      // Apply pagination cursor if provided
+      if (lastDocument != null) {
+        trainerQuery = trainerQuery.startAfterDocument(lastDocument);
+        gymQuery = gymQuery.startAfterDocument(lastDocument);
+      }
+
+      // Apply limit - fetch a bit more to determine hasMore
+      trainerQuery = trainerQuery.limit(limit + 1);
+      gymQuery = gymQuery.limit(limit + 1);
+
+      // Execute both queries in parallel
+      final results = await Future.wait([
+        trainerQuery.get(),
+        gymQuery.get(),
+      ]);
+
+      final trainerDocs = results[0].docs;
+      final gymDocs = results[1].docs;
+
+      // Merge and deduplicate by document ID
+      final Map<String, QueryDocumentSnapshot> uniqueDocs = {};
+      for (final doc in [...trainerDocs, ...gymDocs]) {
+        uniqueDocs[doc.id] = doc;
+      }
+
+      // Sort by createdAt descending - handle both Timestamp and int types
+      final sortedDocs = uniqueDocs.values.toList()
+        ..sort((a, b) {
+          final aTime = (a.data() as Map<String, dynamic>)['createdAt'];
+          final bTime = (b.data() as Map<String, dynamic>)['createdAt'];
+          if (aTime == null || bTime == null) return 0;
+
+          // Convert to milliseconds for comparison (handles both Timestamp and int)
+          final aMillis = aTime is Timestamp
+              ? aTime.millisecondsSinceEpoch
+              : (aTime is int ? aTime : 0);
+          final bMillis = bTime is Timestamp
+              ? bTime.millisecondsSinceEpoch
+              : (bTime is int ? bTime : 0);
+
+          return bMillis.compareTo(aMillis); // Descending order
+        });
+
+      // Determine if there are more items
+      final hasMore = sortedDocs.length > limit;
+      final docsToProcess =
+          hasMore ? sortedDocs.take(limit).toList() : sortedDocs;
+
+      // Enrich each announcement with user's reaction and comment
+      final enrichedList = await Future.wait(docsToProcess.map((docSnap) async {
+        final data = docSnap.data() as Map<String, dynamic>;
+
+        // Fetch my comment and my reaction in parallel
+        final enrichResults = await Future.wait([
+          docSnap.reference
+              .collection('comments')
+              .where('userId', isEqualTo: authId)
+              .limit(1)
+              .get(),
+          docSnap.reference.collection('reactions').doc(authId).get(),
+        ]);
+
+        final myCommentSnap = enrichResults[0] as QuerySnapshot;
+        final myReactionSnap = enrichResults[1] as DocumentSnapshot;
+
+        data['mediaBytes'] = null;
+        final announcement = AnnouncementModel.fromFirestore(
+          json: data,
+          docId: docSnap.id,
+        );
+
+        final myComment = myCommentSnap.docs.isNotEmpty
+            ? CommentModel.fromFirestore(
+                myCommentSnap.docs.first.data() as Map<String, dynamic>,
+                myCommentSnap.docs.first.id,
+              )
+            : null;
+
+        final myReaction = myReactionSnap.exists
+            ? ReactionModel.fromFirestore(
+                myReactionSnap.data() as Map<String, dynamic>,
+                myReactionSnap.id,
+              )
+            : null;
+
+        return announcement.copyWithModel(
+          myComment: myComment,
+          myReaction: myReaction,
+        );
+      }));
+
+      return PaginatedAnnouncementsResult(
+        announcements: enrichedList,
+        lastDocument: docsToProcess.isNotEmpty ? docsToProcess.last : null,
+        hasMore: hasMore,
+      );
     } on FirebaseException catch (err) {
       throw ServerException(
         errorMessage: err.message ?? "Something went wrong!",

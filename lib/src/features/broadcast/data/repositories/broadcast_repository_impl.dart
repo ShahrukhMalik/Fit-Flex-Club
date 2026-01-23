@@ -1,4 +1,6 @@
 // ignore_for_file: public_member_api_docs, sort_constructors_first
+import 'dart:async';
+
 import 'package:dartz/dartz.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:injectable/injectable.dart';
@@ -13,6 +15,7 @@ import 'package:fit_flex_club/src/features/broadcast/data/datasources/broadcast_
 import 'package:fit_flex_club/src/features/broadcast/data/datasources/local/broadcast_local_datasource.dart';
 import 'package:fit_flex_club/src/features/broadcast/data/models/announcement_model.dart';
 import 'package:fit_flex_club/src/features/broadcast/data/models/comment_model.dart';
+import 'package:fit_flex_club/src/features/broadcast/data/models/paginated_result.dart';
 import 'package:fit_flex_club/src/features/broadcast/data/models/reaction_model.dart';
 import 'package:fit_flex_club/src/features/broadcast/domain/entities/announcement_entity.dart';
 import 'package:fit_flex_club/src/features/broadcast/domain/entities/comment_entity.dart';
@@ -40,6 +43,11 @@ class BroadcastRepositoryImpl extends BroadcastRepository {
   final BroadcastLocalDatasource broadcastLocalDatasource;
   final SyncQueueDao syncQueue;
   final SharedPrefsUtil prefs;
+
+  // Stream subscriptions for proper lifecycle management
+  StreamSubscription<List<AnnouncementModel>>? _announcementSubscription;
+  StreamSubscription<List<CommentModel>>? _commentsSubscription;
+
   BroadcastRepositoryImpl({
     required this.networkInfo,
     required this.broadcastRemoteDatasource,
@@ -209,16 +217,19 @@ class BroadcastRepositoryImpl extends BroadcastRepository {
         final remoteAnnouncementStream =
             await broadcastRemoteDatasource.watchAnnouncements();
 
-        // Listen without awaiting the full stream
-        remoteAnnouncementStream.listen(
+        // Cancel previous subscription to prevent memory leaks
+        await _announcementSubscription?.cancel();
+
+        // Store new subscription for proper lifecycle management
+        _announcementSubscription = remoteAnnouncementStream.listen(
           (remoteAnnouncements) async {
             await broadcastLocalDatasource
-                .insertAnnouncements(remoteAnnouncements); // ✅ update local
+                .insertAnnouncements(remoteAnnouncements);
           },
           onError: (e) {
-            // optional: handle remote stream errors
+            // Handle remote stream errors
           },
-          cancelOnError: false, // keep syncing even after recoverable errors
+          cancelOnError: false,
         );
       }
       return Right(broadcastLocalDatasource.watchAnnouncements());
@@ -497,7 +508,7 @@ class BroadcastRepositoryImpl extends BroadcastRepository {
       } else {
         return Right(
           await syncQueue.logSyncAction(
-            AnnouncementsEvents.createEvent.name,
+            AnnouncementsEvents.editEvent.name,
             "Edit Announcement",
             model.toJson(),
           ),
@@ -531,18 +542,19 @@ class BroadcastRepositoryImpl extends BroadcastRepository {
       if (isConnected) {
         final remoteCommentsStream = await broadcastRemoteDatasource
             .watchCommentsByAnnouncementId(announcementId);
-        // await broadcastLocalDatasource.insertComments(remoteComments);
-        // return Right(remoteComments);
 
-        remoteCommentsStream.listen(
+        // Cancel previous subscription to prevent memory leaks
+        await _commentsSubscription?.cancel();
+
+        // Store new subscription for proper lifecycle management
+        _commentsSubscription = remoteCommentsStream.listen(
           (remoteComments) async {
-            await broadcastLocalDatasource
-                .insertComments(remoteComments); // ✅ update local
+            await broadcastLocalDatasource.insertComments(remoteComments);
           },
           onError: (e) {
-            // optional: handle remote stream errors
+            // Handle remote stream errors
           },
-          cancelOnError: false, // keep syncing even after recoverable errors
+          cancelOnError: false,
         );
       }
       return Right(localCommentsStream);
@@ -616,6 +628,54 @@ class BroadcastRepositoryImpl extends BroadcastRepository {
         return Left(
           ServerFailure(
             message: "Internet is not available",
+          ),
+        );
+      }
+    } on ServerException catch (error) {
+      return Left(
+        ServerFailure(
+          message: error.errorMessage,
+          code: error.errorCode,
+        ),
+      );
+    } on CacheException catch (error) {
+      return Left(
+        CacheFailure(
+          message: error.errorMessage,
+          code: error.errorCode,
+        ),
+      );
+    }
+  }
+
+  @override
+  Future<Either<Failures, PaginatedAnnouncementsResult>>
+      fetchAnnouncementsPaginated({
+    String? lastDocumentId,
+    int limit = 10,
+  }) async {
+    try {
+      final isConnected = await networkInfo.isConnected ?? false;
+
+      if (isConnected) {
+        // For now, we pass null for lastDocument since we need DocumentSnapshot
+        // The cubit will manage the actual DocumentSnapshot state
+        final result =
+            await broadcastRemoteDatasource.fetchAnnouncementsPaginated(
+          lastDocument: null, // TODO: Will be enhanced to pass actual document
+          limit: limit,
+        );
+
+        // Cache the fetched announcements locally
+        await broadcastLocalDatasource
+            .insertAnnouncements(result.announcements);
+
+        return Right(result);
+      } else {
+        // Return cached data when offline
+        return Left(
+          NetworkFailure(
+            message: 'No Internet Connection - showing cached data',
           ),
         );
       }

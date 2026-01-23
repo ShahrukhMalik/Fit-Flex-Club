@@ -2,6 +2,7 @@ import 'dart:typed_data';
 import 'dart:ui';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 
 class AnnouncementImageWidget extends StatelessWidget {
   final Uint8List? mediaBytes;
@@ -16,7 +17,7 @@ class AnnouncementImageWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(16),
+      // borderRadius: BorderRadius.circular(16),
       child: Stack(
         children: [
           // Glass Background (random image)
@@ -48,32 +49,80 @@ class AnnouncementImageWidget extends StatelessWidget {
         fit: BoxFit.cover,
         width: double.infinity,
         height: double.infinity,
-        cacheHeight: double.maxFinite.toInt(),
-        cacheWidth: double.maxFinite.toInt(),
-        // loadingBuilder: (context, child, loadingProgress) {
-        //   if (loadingProgress == null) return child;
-        //   return const Center(child: CircularProgressIndicator());
-        // },
         errorBuilder: (context, error, stackTrace) =>
             const Icon(Icons.broken_image, size: 48),
       );
     } else if (mediaUrl != null) {
-      return Image.network(
-        mediaUrl!,
+      return CachedNetworkImage(
+        imageUrl: mediaUrl!,
         fit: BoxFit.cover,
         width: double.infinity,
         height: double.infinity,
-        cacheHeight: double.maxFinite.toInt(),
-        cacheWidth: double.maxFinite.toInt(),
-        loadingBuilder: (context, child, loadingProgress) {
-          if (loadingProgress == null) return child;
-          return const Center(child: CupertinoActivityIndicator());
-        },
-        errorBuilder: (context, error, stackTrace) =>
+        placeholder: (context, url) => _ShimmerPlaceholder(),
+        errorWidget: (context, url, error) =>
             const Icon(Icons.broken_image, size: 48),
       );
     } else {
       return const Icon(Icons.image_not_supported, size: 48);
     }
+  }
+}
+
+/// Shimmer placeholder for lazy-loaded images
+class _ShimmerPlaceholder extends StatefulWidget {
+  @override
+  State<_ShimmerPlaceholder> createState() => _ShimmerPlaceholderState();
+}
+
+class _ShimmerPlaceholderState extends State<_ShimmerPlaceholder>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<double> _animation;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1500),
+    )..repeat();
+    _animation = Tween<double>(begin: -1.0, end: 2.0).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _animation,
+      builder: (context, child) {
+        return Container(
+          width: double.infinity,
+          height: double.infinity,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment(_animation.value - 1, 0),
+              end: Alignment(_animation.value, 0),
+              colors: [
+                Colors.grey.shade800,
+                Colors.grey.shade600,
+                Colors.grey.shade800,
+              ],
+            ),
+          ),
+          child: Center(
+            child: CupertinoActivityIndicator(
+              color: Colors.white54,
+            ),
+          ),
+        );
+      },
+    );
   }
 }
