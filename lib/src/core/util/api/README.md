@@ -3,6 +3,21 @@
 ## Overview
 The API service now dynamically fetches API keys from Firebase Firestore and caches them locally using SharedPreferences for improved performance and centralized key management.
 
+## API Endpoints
+
+### 1. Exercise Data Endpoint
+- **URL**: `https://exercisedb.p.rapidapi.com/exercises/exercise/{exerciseId}`
+- **Purpose**: Fetches exercise metadata (name, bodyPart, equipment, target, instructions, etc.)
+- **Response**: JSON with exercise details
+
+### 2. Exercise Image Endpoint (NEW)
+- **URL**: `https://exercisedb.p.rapidapi.com/image?resolution={resolution}&exerciseId={exerciseId}`
+- **Purpose**: Fetches exercise GIF/image as binary data
+- **Parameters**:
+  - `resolution`: Image resolution (default: 1080)
+  - `exerciseId`: Exercise ID (4-digit padded, e.g., "0001")
+- **Response**: Image bytes (GIF format)
+
 ## Firestore Document Structure
 
 Create the following document structure in Firestore:
@@ -51,11 +66,24 @@ class YourService {
   YourService({required ApiService apiService}) : _apiService = apiService;
   
   Future<void> fetchData() async {
+    // This will:
+    // 1. Fetch exercise JSON data
+    // 2. Fetch exercise image bytes from the new image endpoint
+    // 3. Return ExerciseGifModel with embedded image bytes
     final result = await _apiService.fetchGifUrl('0001');
     // Use result...
   }
 }
 ```
+
+## Image Fetching Strategy
+
+The service uses a dual-fetch approach:
+1. **Primary**: Fetches exercise data (JSON) from the main endpoint
+2. **Secondary**: Fetches image bytes from the dedicated image endpoint
+3. **Fallback**: If the image endpoint fails, tries the `gifUrl` from JSON (if available)
+
+This ensures maximum compatibility and reliability.
 
 ## Management Methods
 

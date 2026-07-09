@@ -58,7 +58,7 @@ class AnnouncementImageWidget extends StatelessWidget {
         fit: BoxFit.cover,
         width: double.infinity,
         height: double.infinity,
-        placeholder: (context, url) => _ShimmerPlaceholder(),
+        placeholder: (context, url) => _SkeletonPlaceholder(),
         errorWidget: (context, url, error) =>
             const Icon(Icons.broken_image, size: 48),
       );
@@ -68,61 +68,19 @@ class AnnouncementImageWidget extends StatelessWidget {
   }
 }
 
-/// Shimmer placeholder for lazy-loaded images
-class _ShimmerPlaceholder extends StatefulWidget {
-  @override
-  State<_ShimmerPlaceholder> createState() => _ShimmerPlaceholderState();
-}
-
-class _ShimmerPlaceholderState extends State<_ShimmerPlaceholder>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<double> _animation;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1500),
-    )..repeat();
-    _animation = Tween<double>(begin: -1.0, end: 2.0).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
-    );
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
+/// Simple skeleton placeholder for lazy-loaded images
+class _SkeletonPlaceholder extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _animation,
-      builder: (context, child) {
-        return Container(
-          width: double.infinity,
-          height: double.infinity,
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment(_animation.value - 1, 0),
-              end: Alignment(_animation.value, 0),
-              colors: [
-                Colors.grey.shade800,
-                Colors.grey.shade600,
-                Colors.grey.shade800,
-              ],
-            ),
-          ),
-          child: Center(
-            child: CupertinoActivityIndicator(
-              color: Colors.white54,
-            ),
-          ),
-        );
-      },
+    return Container(
+      width: double.infinity,
+      height: double.infinity,
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      child: Center(
+        child: CupertinoActivityIndicator(
+          color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
+        ),
+      ),
     );
   }
 }

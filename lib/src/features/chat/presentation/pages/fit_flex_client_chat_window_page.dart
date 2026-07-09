@@ -2,7 +2,7 @@
 import 'dart:ui';
 
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:fit_flex_club/src/features/broadcast/presentation/widgets/announcement_image_widget.dart';
+import 'package:fit_flex_club/src/features/broadcast/presentation/widgets/announcement_image_widget.dart' hide Colors;
 import 'package:fit_flex_club/src/features/chat/presentation/cubit/updatemessage/updatemessage_cubit.dart';
 import 'package:fit_flex_club/src/features/chat/presentation/widgets/audio_message_player_widget.dart';
 import 'package:fit_flex_club/src/features/chat/presentation/widgets/audio_recording_overlay.dart';

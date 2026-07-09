@@ -5631,15 +5631,11 @@ class $ChatsTable extends Chats with TableInfo<$ChatsTable, Chat> {
   late final GeneratedColumn<int> lastTimestamp = GeneratedColumn<int>(
       'last_timestamp', aliasedName, false,
       type: DriftSqlType.int, requiredDuringInsert: true);
-  static const VerificationMeta _membersMeta =
-      const VerificationMeta('members');
   @override
   late final GeneratedColumnWithTypeConverter<List<Map<String, dynamic>>,
       String> members = GeneratedColumn<String>('members', aliasedName, false,
           type: DriftSqlType.string, requiredDuringInsert: true)
       .withConverter<List<Map<String, dynamic>>>($ChatsTable.$convertermembers);
-  static const VerificationMeta _unreadCountMeta =
-      const VerificationMeta('unreadCount');
   @override
   late final GeneratedColumnWithTypeConverter<Map<String, int>, String>
       unreadCount = GeneratedColumn<String>('unread_count', aliasedName, false,
@@ -5685,8 +5681,6 @@ class $ChatsTable extends Chats with TableInfo<$ChatsTable, Chat> {
     } else if (isInserting) {
       context.missing(_lastTimestampMeta);
     }
-    context.handle(_membersMeta, const VerificationResult.success());
-    context.handle(_unreadCountMeta, const VerificationResult.success());
     return context;
   }
 
@@ -6015,20 +6009,16 @@ class $MessagesTable extends Messages with TableInfo<$MessagesTable, Message> {
   late final GeneratedColumn<DateTime> timestamp = GeneratedColumn<DateTime>(
       'timestamp', aliasedName, false,
       type: DriftSqlType.dateTime, requiredDuringInsert: true);
-  static const VerificationMeta _sentToMeta = const VerificationMeta('sentTo');
   @override
   late final GeneratedColumnWithTypeConverter<List<String>, String> sentTo =
       GeneratedColumn<String>('sent_to', aliasedName, false,
               type: DriftSqlType.string, requiredDuringInsert: true)
           .withConverter<List<String>>($MessagesTable.$convertersentTo);
-  static const VerificationMeta _deliveredToMeta =
-      const VerificationMeta('deliveredTo');
   @override
   late final GeneratedColumnWithTypeConverter<List<String>, String>
       deliveredTo = GeneratedColumn<String>('delivered_to', aliasedName, false,
               type: DriftSqlType.string, requiredDuringInsert: true)
           .withConverter<List<String>>($MessagesTable.$converterdeliveredTo);
-  static const VerificationMeta _readByMeta = const VerificationMeta('readBy');
   @override
   late final GeneratedColumnWithTypeConverter<List<String>, String> readBy =
       GeneratedColumn<String>('read_by', aliasedName, false,
@@ -6103,9 +6093,6 @@ class $MessagesTable extends Messages with TableInfo<$MessagesTable, Message> {
     } else if (isInserting) {
       context.missing(_timestampMeta);
     }
-    context.handle(_sentToMeta, const VerificationResult.success());
-    context.handle(_deliveredToMeta, const VerificationResult.success());
-    context.handle(_readByMeta, const VerificationResult.success());
     if (data.containsKey('chat_id')) {
       context.handle(_chatIdMeta,
           chatId.isAcceptableOrUnknown(data['chat_id']!, _chatIdMeta));
@@ -7614,7 +7601,6 @@ class $ReactionsTable extends Reactions
   late final GeneratedColumn<String> userName = GeneratedColumn<String>(
       'user_name', aliasedName, false,
       type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _emojiMeta = const VerificationMeta('emoji');
   @override
   late final GeneratedColumnWithTypeConverter<Map<String, dynamic>, String>
       emoji = GeneratedColumn<String>('emoji', aliasedName, false,
@@ -7664,7 +7650,6 @@ class $ReactionsTable extends Reactions
     } else if (isInserting) {
       context.missing(_userNameMeta);
     }
-    context.handle(_emojiMeta, const VerificationResult.success());
     if (data.containsKey('timestamp')) {
       context.handle(_timestampMeta,
           timestamp.isAcceptableOrUnknown(data['timestamp']!, _timestampMeta));

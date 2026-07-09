@@ -62,6 +62,8 @@ import '../../../features/broadcast/domain/usecases/add_comment_usecase.dart'
     as _i953;
 import '../../../features/broadcast/domain/usecases/add_reaction_usecase.dart'
     as _i580;
+import '../../../features/broadcast/domain/usecases/fetch_announcements_paginated_usecase.dart'
+    as _i995;
 import '../../../features/broadcast/domain/usecases/get_emojis_usecase.dart'
     as _i1069;
 import '../../../features/broadcast/domain/usecases/post_announcement_usecase.dart'
@@ -466,6 +468,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.singleton<_i262.WatchMessagesByChatIdUsecase>(() =>
         _i262.WatchMessagesByChatIdUsecaseImpl(
             chatRepository: gh<_i75.ChatRepository>()));
+    gh.singleton<_i995.FetchAnnouncementsPaginatedUsecase>(() =>
+        _i995.FetchAnnouncementsPaginatedUsecaseImpl(
+            broadcastRepository: gh<_i196.BroadcastRepository>()));
     gh.factory<_i1009.PostAnnouncementCubit>(() =>
         _i1009.PostAnnouncementCubit(gh<_i671.PostAnnouncementUsecase>()));
     gh.singleton<_i447.LogOutUsecase>(() =>
@@ -571,6 +576,10 @@ extension GetItInjectableX on _i174.GetIt {
         () => _i797.AddReactionCubit(gh<_i580.AddReactionUsecase>()));
     gh.factory<_i397.SendMessageCubit>(
         () => _i397.SendMessageCubit(gh<_i1019.SendMessageUsecase>()));
+    gh.factory<_i843.WatchAnnouncementCubit>(() => _i843.WatchAnnouncementCubit(
+          gh<_i17.WatchAnnouncementUsecase>(),
+          gh<_i995.FetchAnnouncementsPaginatedUsecase>(),
+        ));
     gh.factory<_i1041.SendNotificationCubit>(
         () => _i1041.SendNotificationCubit(gh<_i92.SendNotificationUsecase>()));
     gh.factory<_i219.SyncmanagerBloc>(() => _i219.SyncmanagerBloc(
@@ -578,8 +587,6 @@ extension GetItInjectableX on _i174.GetIt {
           gh<_i85.EventListenerUsecase>(),
           gh<_i177.MarkEventListenedUsecase>(),
         ));
-    gh.factory<_i843.WatchAnnouncementCubit>(() =>
-        _i843.WatchAnnouncementCubit(gh<_i17.WatchAnnouncementUsecase>()));
     gh.factory<_i1002.AddcommentCubit>(
         () => _i1002.AddcommentCubit(gh<_i953.AddCommentUsecase>()));
     gh.factory<_i156.GetChatCubit>(

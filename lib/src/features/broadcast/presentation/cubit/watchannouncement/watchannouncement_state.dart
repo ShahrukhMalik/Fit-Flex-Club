@@ -45,5 +45,5 @@ class WatchAnnouncementComplete extends WatchAnnouncementState {
   }
 
   @override
-  List<Object> get props => [announcements, hasMore, isLoadingMore];
+  List<Object> get props => [announcements, firstLoad, hasMore, isLoadingMore];
 }

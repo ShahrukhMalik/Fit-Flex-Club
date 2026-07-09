@@ -38,6 +38,16 @@ class WatchAnnouncementCubit extends Cubit<WatchAnnouncementState> {
 
   /// Initial load - use stream for real-time updates
   Future<void> getAnnouncements() async {
+    // Cancel existing subscription if any (handles cubit reuse)
+    await _announcementSubscription?.cancel();
+    _announcementSubscription = null;
+
+    // Reset first load flag for fresh start
+    _isFirstLoad = true;
+
+    // Emit loading state immediately to prevent grey screen on first load
+    emit(WatchAnnouncementLoading());
+
     final result = await watchAnnouncementUsecase(NoParams());
 
     result?.fold(
@@ -52,15 +62,17 @@ class WatchAnnouncementCubit extends Cubit<WatchAnnouncementState> {
         _announcementSubscription = announcementsStream.listen(
           (announcements) {
             _announcements = announcements;
+            // Use _isFirstLoad for the first emission, then set it to false
+            final isFirst = _isFirstLoad;
+            _isFirstLoad = false;
             emit(
               WatchAnnouncementComplete(
                 announcements: announcements,
-                firstLoad: false,
+                firstLoad: isFirst,
                 hasMore: _hasMore,
                 isLoadingMore: false,
               ),
             );
-            _isFirstLoad = false;
           },
           onError: (error) {
             emit(
