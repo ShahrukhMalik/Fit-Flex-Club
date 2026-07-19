@@ -408,7 +408,7 @@ class _DragExpandMicState extends State<DragExpandMic>
                       borderRadius: BorderRadius.circular(30),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.1),
+                          color: Colors.black.withValues(alpha: 0.1),
                           blurRadius: 8,
                           offset: const Offset(0, 2),
                         ),
@@ -430,14 +430,14 @@ class _DragExpandMicState extends State<DragExpandMic>
                               Icon(
                                 Icons.chevron_left,
                                 color: globalColorScheme.onSurface
-                                    .withOpacity(0.5),
+                                    .withValues(alpha: 0.5),
                                 size: 20,
                               ),
                               Text(
                                 'Slide to cancel',
                                 style: TextStyle(
                                   color: globalColorScheme.onSurface
-                                      .withOpacity(0.5),
+                                      .withValues(alpha: 0.5),
                                   fontSize: 13,
                                 ),
                               ),
@@ -464,8 +464,8 @@ class _DragExpandMicState extends State<DragExpandMic>
                       boxShadow: _isRecording
                           ? [
                               BoxShadow(
-                                color: Colors.red.withOpacity(
-                                    0.3 + 0.2 * _pulseAnimation.value),
+                                color: Colors.red.withValues(
+                                    alpha: 0.3 + 0.2 * _pulseAnimation.value),
                                 blurRadius: 8 + 4 * _pulseAnimation.value,
                                 spreadRadius: 1 + 2 * _pulseAnimation.value,
                               ),

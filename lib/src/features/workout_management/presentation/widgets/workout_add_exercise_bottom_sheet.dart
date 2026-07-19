@@ -18,7 +18,6 @@ import 'package:gif/gif.dart';
 import 'package:go_router/go_router.dart';
 import 'package:uuid_v4/uuid_v4.dart';
 
-
 class FitFlexAddExercisePage extends StatefulWidget {
   static const route = 'add_exercise';
   final ExerciseBpModel? exercise;
@@ -754,7 +753,7 @@ class _FitFlexAddExercisePageState extends State<FitFlexAddExercisePage>
     );
   }
 
-  _buildExerciseHeader() {
+  Padding _buildExerciseHeader() {
     return Padding(
       padding: const EdgeInsets.all(8.0),
       child: Column(
@@ -815,7 +814,7 @@ class _FitFlexAddExercisePageState extends State<FitFlexAddExercisePage>
                               ),
                               decoration: BoxDecoration(
                                 color: globalColorScheme.secondary
-                                    .withOpacity(0.5),
+                                    .withValues(alpha: 0.5),
                                 borderRadius: BorderRadius.circular(16),
                               ),
                               child: Text(
@@ -834,7 +833,7 @@ class _FitFlexAddExercisePageState extends State<FitFlexAddExercisePage>
                               ),
                               decoration: BoxDecoration(
                                 color: globalColorScheme.secondary
-                                    .withOpacity(0.5),
+                                    .withValues(alpha: 0.5),
                                 borderRadius: BorderRadius.circular(16),
                               ),
                               child: Text(

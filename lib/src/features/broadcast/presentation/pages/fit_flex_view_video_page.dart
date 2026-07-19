@@ -155,7 +155,7 @@ class _FitFlexViewVideoPageState extends State<FitFlexViewVideoPage>
         leading: Container(
           margin: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: Colors.black.withOpacity(0.4),
+            color: Colors.black.withValues(alpha: 0.4),
             shape: BoxShape.circle,
           ),
           child: IconButton(
@@ -182,7 +182,7 @@ class _FitFlexViewVideoPageState extends State<FitFlexViewVideoPage>
                       Text(
                         'Failed to load video',
                         style: TextStyle(
-                          color: Colors.white.withOpacity(0.7),
+                          color: Colors.white.withValues(alpha: 0.7),
                           fontSize: 16,
                         ),
                       ),
@@ -232,7 +232,7 @@ class _FitFlexViewVideoPageState extends State<FitFlexViewVideoPage>
             width: 72,
             height: 72,
             decoration: BoxDecoration(
-              color: Colors.black.withOpacity(0.5),
+              color: Colors.black.withValues(alpha: 0.5),
               shape: BoxShape.circle,
             ),
             child: AnimatedSwitcher(
@@ -272,7 +272,7 @@ class _FitFlexViewVideoPageState extends State<FitFlexViewVideoPage>
                 begin: Alignment.bottomCenter,
                 end: Alignment.topCenter,
                 colors: [
-                  Colors.black.withOpacity(0.8),
+                  Colors.black.withValues(alpha: 0.8),
                   Colors.transparent,
                 ],
               ),
@@ -297,10 +297,10 @@ class _FitFlexViewVideoPageState extends State<FitFlexViewVideoPage>
                       overlayRadius: 14,
                     ),
                     activeTrackColor: Theme.of(context).primaryColor,
-                    inactiveTrackColor: Colors.white.withOpacity(0.3),
+                    inactiveTrackColor: Colors.white.withValues(alpha: 0.3),
                     thumbColor: Theme.of(context).primaryColor,
                     overlayColor:
-                        Theme.of(context).primaryColor.withOpacity(0.2),
+                        Theme.of(context).primaryColor.withValues(alpha: 0.2),
                   ),
                   child: Slider(
                     value: currentMillis.toDouble(),
@@ -334,7 +334,7 @@ class _FitFlexViewVideoPageState extends State<FitFlexViewVideoPage>
                       Text(
                         _formatDuration(duration),
                         style: TextStyle(
-                          color: Colors.white.withOpacity(0.7),
+                          color: Colors.white.withValues(alpha: 0.7),
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
                         ),

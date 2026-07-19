@@ -34,7 +34,7 @@ class TrainerImageWidget extends StatelessWidget {
           BackdropFilter(
             filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
             child: Container(
-              color: Colors.black.withOpacity(0.3),
+              color: Colors.black.withValues(alpha: 0.3),
               alignment: Alignment.centerLeft,
               child: _buildImage(),
             ),
@@ -63,7 +63,10 @@ class TrainerImageWidget extends StatelessWidget {
                 errorBuilder: (context, error, stackTrace) =>
                     const Icon(Icons.broken_image, size: 48),
               )
-            : const Icon(Icons.image_not_supported, size: 48,));
+            : const Icon(
+                Icons.image_not_supported,
+                size: 48,
+              ));
 
     return ShaderMask(
       shaderCallback: (Rect bounds) {
@@ -72,11 +75,16 @@ class TrainerImageWidget extends StatelessWidget {
           end: Alignment.centerRight,
           colors: [
             Colors.white, // Fully visible on left
-            Colors.white.withOpacity(0.8),
-            Colors.white.withOpacity(0.5),
+            Colors.white.withValues(alpha: 0.8),
+            Colors.white.withValues(alpha: 0.5),
             Colors.transparent, // Fully transparent on right
           ],
-          stops: [0.0, 0.85, 0.90, 1.0], // You can tweak these for smoother fade
+          stops: [
+            0.0,
+            0.85,
+            0.90,
+            1.0
+          ], // You can tweak these for smoother fade
         ).createShader(bounds);
       },
       blendMode: BlendMode.dstIn, // This applies transparency

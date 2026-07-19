@@ -74,7 +74,7 @@ class PlatformAppbar {
           automaticallyImplyLeading: automaticallyImplyLeading,
           leading: automaticallyImplyLeading
               ? Material(
-                color: Colors.transparent,
+                  color: Colors.transparent,
                   child: InkWell(
                     onTap: onLeadingPressed,
                     child: SizedBox(
@@ -277,7 +277,7 @@ class PlatformAppbar {
         decoration: InputDecoration(
           hintText: hintText ?? 'Search',
           border: InputBorder.none,
-          hintStyle: TextStyle(color: foregroundColor?.withOpacity(0.6)),
+          hintStyle: TextStyle(color: foregroundColor?.withValues(alpha: 0.6)),
         ),
         style: TextStyle(color: foregroundColor),
       ),

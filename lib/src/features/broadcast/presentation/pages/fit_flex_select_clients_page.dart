@@ -292,7 +292,8 @@ class _GymClientsDashboardState extends State<GymClientsDashboard> {
                                                             .contains(client)
                                                         ? widget.colorScheme
                                                             .secondary
-                                                            .withOpacity(0.2)
+                                                            .withValues(
+                                                                alpha: 0.2)
                                                         : Colors.transparent,
                                                   ),
                                                   child: Card(
@@ -365,13 +366,14 @@ class _GymClientsDashboardState extends State<GymClientsDashboard> {
                                                                       ? widget
                                                                           .colorScheme
                                                                           .tertiary
-                                                                          .withOpacity(
-                                                                              0.1)
+                                                                          .withValues(
+                                                                              alpha:
+                                                                                  0.1)
                                                                       : widget
                                                                           .colorScheme
                                                                           .secondary
-                                                                          .withOpacity(
-                                                                              0.1),
+                                                                          .withValues(
+                                                                              alpha: 0.1),
                                                                   borderRadius:
                                                                       BorderRadius
                                                                           .circular(

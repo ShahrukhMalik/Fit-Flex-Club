@@ -108,7 +108,7 @@ class _FitFlexClientAssignedWorkoutPlanPageState
   late TabController _tabController;
   final int _currentTabIndex = 0;
 
-  _createWorkOutBpObject() {
+  void _createWorkOutBpObject() {
     final workoutPlanModel = widget.workoutPlanModel;
     if (workoutPlanModel == null) {
       final workoutPlanId = UUIDv4().toString();
@@ -146,7 +146,7 @@ class _FitFlexClientAssignedWorkoutPlanPageState
     }
   }
 
-  _initialzeWorkoutPlan() {
+  void _initialzeWorkoutPlan() {
     _weeks.value = _workoutPlanBp.value!.weeks;
     _currentWeek.value = _weeks.value.firstWhere(
       (element) => element.weekNumber == 1,
@@ -346,9 +346,7 @@ class _FitFlexClientAssignedWorkoutPlanPageState
                         workoutPlanModel: _workoutPlanBp,
                         isAssignedWorkoutPage: true,
                         onPop: () => _initialzeWorkoutPlan(),
-                        onEdit: () {
-                          
-                        },
+                        onEdit: () {},
                       ),
 
                       // Week Selector

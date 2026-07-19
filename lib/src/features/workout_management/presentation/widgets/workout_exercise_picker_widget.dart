@@ -133,7 +133,7 @@ class _ExercisePickerBottomSheetState extends State<ExercisePickerBottomSheet> {
     }
   }
 
-  _buildFilterWidget() {
+  MediaQuery _buildFilterWidget() {
     return MediaQuery.removePadding(
       context: context,
       removeTop: true,
@@ -476,7 +476,7 @@ class _ExercisePickerBottomSheetState extends State<ExercisePickerBottomSheet> {
                                                 decoration: BoxDecoration(
                                                   color: globalColorScheme
                                                       .secondary
-                                                      .withOpacity(0.5),
+                                                      .withValues(alpha: 0.5),
                                                   borderRadius:
                                                       BorderRadius.circular(16),
                                                 ),

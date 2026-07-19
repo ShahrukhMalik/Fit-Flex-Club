@@ -70,8 +70,8 @@ class _FitFlexChatWindowPageState extends State<FitFlexChatWindowPage> {
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
           decoration: BoxDecoration(
             color: isCurrentUser
-                ? globalColorScheme.primary.withOpacity(0.8)
-                : globalColorScheme.onPrimaryContainer.withOpacity(0.7),
+                ? globalColorScheme.primary.withValues(alpha: 0.8)
+                : globalColorScheme.onPrimaryContainer.withValues(alpha: 0.7),
             borderRadius: BorderRadius.circular(8),
           ),
           child: Row(
@@ -94,8 +94,9 @@ class _FitFlexChatWindowPageState extends State<FitFlexChatWindowPage> {
                   formattedTime,
                   style: TextStyle(
                     color: isCurrentUser
-                        ? globalColorScheme.onPrimaryContainer.withOpacity(0.8)
-                        : globalColorScheme.surface.withOpacity(0.7),
+                        ? globalColorScheme.onPrimaryContainer
+                            .withValues(alpha: 0.8)
+                        : globalColorScheme.surface.withValues(alpha: 0.7),
                     fontSize: 9,
                   ),
                 ),
@@ -249,7 +250,7 @@ class _FitFlexChatWindowPageState extends State<FitFlexChatWindowPage> {
                                     vertical: 4, horizontal: 12),
                                 decoration: BoxDecoration(
                                   color: globalColorScheme.onPrimaryContainer
-                                      .withOpacity(0.3),
+                                      .withValues(alpha: 0.3),
                                   borderRadius: BorderRadius.circular(12),
                                 ),
                                 child: Text(
@@ -364,8 +365,8 @@ class _FitFlexChatWindowPageState extends State<FitFlexChatWindowPage> {
                       _messageController.clear();
                     },
                     controller: _messageController,
-                    filledColor:
-                        globalColorScheme.onPrimaryContainer.withOpacity(1),
+                    filledColor: globalColorScheme.onPrimaryContainer
+                        .withValues(alpha: 1),
                     style: TextStyle(
                       color: globalColorScheme.primary,
                     ),

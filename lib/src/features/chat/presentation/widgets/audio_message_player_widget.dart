@@ -377,7 +377,7 @@ class _AudioMessagePlayerWidgetState extends State<AudioMessagePlayerWidget> {
           } catch (downloadError) {
             debugPrint(
                 '❌ Error downloading/setting audio from URL: $downloadError');
-            throw downloadError;
+            rethrow;
           }
         } catch (urlError) {
           debugPrint('❌ Error loading from URL: $urlError');
@@ -576,8 +576,8 @@ class _AudioMessagePlayerWidgetState extends State<AudioMessagePlayerWidget> {
   Widget build(BuildContext context) {
     // Match colors exactly with text message bubbles
     final bubbleColor = widget.isCurrentUser
-        ? globalColorScheme.primary.withOpacity(0.8)
-        : globalColorScheme.onPrimaryContainer.withOpacity(0.7);
+        ? globalColorScheme.primary.withValues(alpha: 0.8)
+        : globalColorScheme.onPrimaryContainer.withValues(alpha: 0.7);
     final iconColor = widget.isCurrentUser
         ? globalColorScheme.onPrimary
         : globalColorScheme.onPrimary;
@@ -585,11 +585,11 @@ class _AudioMessagePlayerWidgetState extends State<AudioMessagePlayerWidget> {
         ? globalColorScheme.onPrimary
         : globalColorScheme.onSecondary;
     final sliderInactiveColor = widget.isCurrentUser
-        ? globalColorScheme.onPrimary.withOpacity(0.3)
-        : globalColorScheme.onSecondary.withOpacity(0.3);
+        ? globalColorScheme.onPrimary.withValues(alpha: 0.3)
+        : globalColorScheme.onSecondary.withValues(alpha: 0.3);
     final timestampColor = widget.isCurrentUser
-        ? globalColorScheme.onPrimaryContainer.withOpacity(0.8)
-        : globalColorScheme.surface.withOpacity(0.7);
+        ? globalColorScheme.onPrimaryContainer.withValues(alpha: 0.8)
+        : globalColorScheme.surface.withValues(alpha: 0.7);
 
     // Don't show error widget - always show the player UI
     // Errors will be shown via snackbars instead
@@ -614,7 +614,7 @@ class _AudioMessagePlayerWidgetState extends State<AudioMessagePlayerWidget> {
                   borderRadius: BorderRadius.circular(12),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.05),
+                      color: Colors.black.withValues(alpha: 0.05),
                       blurRadius: 2,
                       offset: const Offset(0, 1),
                     ),
@@ -715,7 +715,7 @@ class _AudioMessagePlayerWidgetState extends State<AudioMessagePlayerWidget> {
             borderRadius: BorderRadius.circular(12),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.05),
+                color: Colors.black.withValues(alpha: 0.05),
                 blurRadius: 2,
                 offset: const Offset(0, 1),
               ),

@@ -369,20 +369,22 @@ class _FitFlexClientWorkoutHistoryPageState
                                 defaultVerticalAlignment:
                                     TableCellVerticalAlignment.middle,
                                 // border: TableBorder.all(color: Colors.grey),
-                                columnWidths: (exercise.parameters?['weight'] ?? false) ||
-                                        (exercise.parameters?['duration'] ?? false)
-                                    ? {
-                                        0: FlexColumnWidth(2), // Set #
-                                        1: FlexColumnWidth(1), // Reps
-                                        2: FlexColumnWidth(1), // Weight
-                                        3: FlexColumnWidth(2), // Actions
-                                      }
-                                    : {
-                                        0: FlexColumnWidth(1), // Set #
-                                        1: FlexColumnWidth(2), // Reps
-                                        2: FlexColumnWidth(2), // Weight
-                                        3: FlexColumnWidth(2),
-                                      },
+                                columnWidths:
+                                    (exercise.parameters?['weight'] ?? false) ||
+                                            (exercise.parameters?['duration'] ??
+                                                false)
+                                        ? {
+                                            0: FlexColumnWidth(2), // Set #
+                                            1: FlexColumnWidth(1), // Reps
+                                            2: FlexColumnWidth(1), // Weight
+                                            3: FlexColumnWidth(2), // Actions
+                                          }
+                                        : {
+                                            0: FlexColumnWidth(1), // Set #
+                                            1: FlexColumnWidth(2), // Reps
+                                            2: FlexColumnWidth(2), // Weight
+                                            3: FlexColumnWidth(2),
+                                          },
                                 children: [
                                   // Table Header
                                   TableRow(
@@ -723,7 +725,7 @@ Widget _buildSetRow(WorkoutSet set) {
           decoration: BoxDecoration(
             color: completionPercentage == '100.0'
                 ? Colors.green[100]
-                : globalColorScheme.secondary.withOpacity(0.3),
+                : globalColorScheme.secondary.withValues(alpha: 0.3),
             borderRadius: BorderRadius.circular(16),
           ),
           child: Center(

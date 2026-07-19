@@ -322,7 +322,7 @@ class _FitFlexScrollWheelWidgetState extends State<FitFlexScrollWheelWidget> {
         maxWidth: 120,
       ),
       decoration: BoxDecoration(
-        color: Colors.grey[200]?.withOpacity(0.3),
+        color: Colors.grey[200]?.withValues(alpha: 0.3),
         borderRadius: BorderRadius.circular(8.0),
       ),
       child: Center(

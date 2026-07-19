@@ -84,8 +84,8 @@ final ColorScheme globalColorScheme = ColorScheme(
   // Additional Colors
   outline: Color(0xFFE8D5C4), // Warm borders and dividers
   outlineVariant: Color(0xFFDBC4B1), // Secondary borders
-  shadow: Colors.black.withOpacity(0.1), // Elevation shadows
-  scrim: Colors.black.withOpacity(0.3), // Modal overlays
+  shadow: Colors.black.withValues(alpha: 0.1), // Elevation shadows
+  scrim: Colors.black.withValues(alpha: 0.3), // Modal overlays
 
   // Inverse Colors
   inverseSurface: Color(0xFF2D3142), // Dark surface

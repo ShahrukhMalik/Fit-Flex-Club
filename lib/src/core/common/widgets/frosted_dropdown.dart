@@ -14,8 +14,8 @@ class FrostedDropdown extends StatefulWidget {
     required this.selectedValue,
     required this.onChanged,
     required this.selectedOptionColor,
-    Key? key,
-  }) : super(key: key);
+    super.key,
+  });
 
   @override
   State<FrostedDropdown> createState() => _FrostedDropdownState();
@@ -50,9 +50,9 @@ class _FrostedDropdownState extends State<FrostedDropdown> {
             child: Container(
               margin: const EdgeInsets.symmetric(horizontal: 12),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.15),
+                color: Colors.white.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.white.withOpacity(0.3)),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
               ),
               child: ListView.builder(
                 shrinkWrap: true,
@@ -73,7 +73,7 @@ class _FrostedDropdownState extends State<FrostedDropdown> {
                           vertical: 12, horizontal: 16),
                       decoration: BoxDecoration(
                         color: isSelected
-                            ? widget.selectedOptionColor.withOpacity(0.2)
+                            ? widget.selectedOptionColor.withValues(alpha: 0.2)
                             : Colors.transparent,
                       ),
                       child: Text(
@@ -103,9 +103,9 @@ class _FrostedDropdownState extends State<FrostedDropdown> {
         margin: const EdgeInsets.all(12),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.1),
+          color: Colors.white.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: Colors.white.withOpacity(0.2)),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,

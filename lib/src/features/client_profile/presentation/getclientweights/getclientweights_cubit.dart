@@ -1,7 +1,5 @@
 import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:fit_flex_club/src/core/common/services/service_locator.dart';
 import 'package:fit_flex_club/src/core/util/error/failures.dart';
 import 'package:fit_flex_club/src/features/client_management/domain/entities/client_weight_entity.dart';
 import 'package:fit_flex_club/src/features/client_profile/domain/usecases/get_client_weights_usecase.dart';
@@ -51,7 +49,7 @@ class GetclientweightsCubit extends Cubit<GetclientweightsState> {
           } else {
             print('Before emitting complete state : '
                 "${DateTime.now().millisecondsSinceEpoch}");
-            
+
             emit(
               GetclientweightsComplete(
                 weights: r,

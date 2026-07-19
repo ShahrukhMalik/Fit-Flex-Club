@@ -644,7 +644,7 @@ class PlatformButton {
               borderRadius: BorderRadius.circular(borderRadius ?? 8),
               fillColor: backgroundColor,
               selectedColor: foregroundColor,
-              color: foregroundColor?.withOpacity(0.7),
+              color: foregroundColor?.withValues(alpha: 0.7),
               isSelected: menuItems.map((item) => item == text).toList(),
               onPressed: (index) {
                 onMenuItemSelected!(menuItems[index]);
@@ -695,7 +695,7 @@ class PlatformButton {
       icon: Icon(
         icon,
         color: foregroundColor,
-            size: height ?? width,
+        size: height ?? width,
       ),
     );
 
@@ -918,7 +918,7 @@ class PlatformButton {
       return CupertinoButton(
         padding: padding ?? const EdgeInsets.symmetric(horizontal: 16),
         onPressed: onPressed,
-        color: backgroundColor?.withOpacity(0.1),
+        color: backgroundColor?.withValues(alpha: 0.1),
         child: isLoading
             ? const CupertinoActivityIndicator()
             : Text(text, style: textStyle),
@@ -931,7 +931,7 @@ class PlatformButton {
       child: ElevatedButton(
         onPressed: onPressed,
         style: ElevatedButton.styleFrom(
-          backgroundColor: backgroundColor?.withOpacity(0.1),
+          backgroundColor: backgroundColor?.withValues(alpha: 0.1),
           foregroundColor: foregroundColor,
           padding: padding,
           elevation: 0,

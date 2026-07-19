@@ -729,7 +729,7 @@ Widget _buildSetRow(WorkoutSet set) {
           decoration: BoxDecoration(
             color: completionPercentage == '100.0'
                 ? Colors.green[100]
-                : globalColorScheme.secondary.withOpacity(0.3),
+                : globalColorScheme.secondary.withValues(alpha: 0.3),
             borderRadius: BorderRadius.circular(16),
           ),
           child: Center(

@@ -265,7 +265,7 @@ class _FitFlexWorkoutTrackerPageState extends State<FitFlexWorkoutTrackerPage>
                                 },
                               );
                             },
-                          )! as Widget,
+                          )!,
                         Expanded(
                           child: IndexedStack(
                             index: index,
@@ -451,7 +451,7 @@ class SetTrakerWidget extends StatefulWidget {
 class _SetTrakerWidgetState extends State<SetTrakerWidget> {
   final ValueNotifier<List<SetModel>?> _sets = ValueNotifier(null);
 
-  _updateSets(SetModel set) {
+  void _updateSets(SetModel set) {
     final existingSets = _sets.value;
     _sets.value = existingSets?.map(
       (e) {

@@ -505,7 +505,7 @@ class _FitFlexClientDashboardPageState
         borderRadius: BorderRadius.circular(100),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.2),
+            color: Colors.black.withValues(alpha: 0.2),
             spreadRadius: 2,
             blurRadius: 10,
             offset: const Offset(0, 3),
@@ -528,7 +528,8 @@ class _FitFlexClientDashboardPageState
                   width: 35,
                   height: 35,
                   decoration: BoxDecoration(
-                    color: globalColorScheme.surfaceContainer.withOpacity(0.2),
+                    color: globalColorScheme.surfaceContainer
+                        .withValues(alpha: 0.2),
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -590,9 +591,9 @@ class _FitFlexClientDashboardPageState
               child: InkWell(
                 borderRadius: BorderRadius.circular(50),
                 splashColor:
-                    globalColorScheme.tertiaryContainer.withOpacity(0.4),
+                    globalColorScheme.tertiaryContainer.withValues(alpha: 0.4),
                 highlightColor:
-                    globalColorScheme.surfaceContainer.withOpacity(0.2),
+                    globalColorScheme.surfaceContainer.withValues(alpha: 0.2),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 300),
                   curve: Curves.easeInOut,
@@ -783,13 +784,13 @@ class _FitFlexClientDashboardPageState
                           child: Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.15),
+                              color: Colors.white.withValues(alpha: 0.15),
                               borderRadius: const BorderRadius.only(
                                 topLeft: Radius.circular(20),
                                 topRight: Radius.circular(20),
                               ),
                               border: Border.all(
-                                color: Colors.white.withOpacity(0.2),
+                                color: Colors.white.withValues(alpha: 0.2),
                               ),
                             ),
                             child: _buildBottomNavOverlay(context),

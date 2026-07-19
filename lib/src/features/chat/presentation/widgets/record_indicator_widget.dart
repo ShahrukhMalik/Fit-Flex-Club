@@ -64,11 +64,11 @@ class _RecordingIndicatorState extends State<RecordingIndicator>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       decoration: BoxDecoration(
-        color: globalColorScheme.surface.withOpacity(0.95),
+        color: globalColorScheme.surface.withValues(alpha: 0.95),
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.15),
+            color: Colors.black.withValues(alpha: 0.15),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -85,12 +85,12 @@ class _RecordingIndicatorState extends State<RecordingIndicator>
                 width: 12,
                 height: 12,
                 decoration: BoxDecoration(
-                  color: Colors.red.withOpacity(_pulseAnimation.value),
+                  color: Colors.red.withValues(alpha: _pulseAnimation.value),
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(
-                      color:
-                          Colors.red.withOpacity(0.4 * _pulseAnimation.value),
+                      color: Colors.red
+                          .withValues(alpha: 0.4 * _pulseAnimation.value),
                       blurRadius: 8,
                       spreadRadius: 2,
                     ),
@@ -130,7 +130,7 @@ class _RecordingIndicatorState extends State<RecordingIndicator>
                     width: 3,
                     height: height,
                     decoration: BoxDecoration(
-                      color: Colors.red.withOpacity(0.8),
+                      color: Colors.red.withValues(alpha: 0.8),
                       borderRadius: BorderRadius.circular(2),
                     ),
                   );

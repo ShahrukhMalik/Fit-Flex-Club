@@ -165,7 +165,7 @@ class _PlatformSpecificDropdownState extends State<PlatformSpecificDropdown> {
                       padding: const EdgeInsets.symmetric(
                           vertical: 16, horizontal: 20),
                       color: isSelected
-                          ? globalColorScheme.primary.withOpacity(0.1)
+                          ? globalColorScheme.primary.withValues(alpha: 0.1)
                           : Colors.transparent,
                       child: Text(
                         option.values.first,
@@ -213,7 +213,7 @@ class _PlatformSpecificDropdownState extends State<PlatformSpecificDropdown> {
                 selectedValue.values.first,
                 style: TextStyle(
                   fontSize: 16,
-                  color: widget.selectedOptionColor.withOpacity(0.7),
+                  color: widget.selectedOptionColor.withValues(alpha: 0.7),
                 ),
               ),
               Icon(

@@ -83,7 +83,7 @@ class _FitFlexSingleWheelScrollWidgetState
         ),
         padding: EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
         decoration: BoxDecoration(
-          color: Colors.grey[200]?.withOpacity(0.3),
+          color: Colors.grey[200]?.withValues(alpha: 0.3),
           borderRadius: BorderRadius.circular(8.0),
         ),
       ),

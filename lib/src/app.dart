@@ -96,12 +96,12 @@ class _MyAppState extends State<MyApp> {
     }
   }
 
-  _isLoggedIn() {
+  bool _isLoggedIn() {
     final uid = getIt<FirebaseAuth>().currentUser?.uid;
     return uid != null;
   }
 
-  _showToast(String message) {
+  void _showToast(String message) {
     Fluttertoast.showToast(
       msg: message,
       backgroundColor: globalColorScheme.secondary,
@@ -111,7 +111,7 @@ class _MyAppState extends State<MyApp> {
     );
   }
 
-  _syncData() async {
+  Future<void> _syncData() async {
     _showToast("Syncing data...");
     final syncRepo = await getIt<SyncManagerRepository>().syncData();
     syncRepo.fold(

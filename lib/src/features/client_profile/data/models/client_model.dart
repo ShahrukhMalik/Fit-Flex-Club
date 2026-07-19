@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fit_flex_club/src/features/client_profile/domain/entities/client_entity.dart';
 
 class ClientModel extends ClientEntity {

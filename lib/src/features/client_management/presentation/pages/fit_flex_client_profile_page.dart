@@ -82,7 +82,7 @@ class _WorkoutPlanWidgetState extends State<WorkoutPlanWidget> {
                 borderRadius: BorderRadius.circular(30),
                 boxShadow: [
                   BoxShadow(
-                    color: globalColorScheme.secondary.withOpacity(0.4),
+                    color: globalColorScheme.secondary.withValues(alpha: 0.4),
                     blurRadius: 10,
                     offset: const Offset(0, 5),
                   ),
@@ -162,7 +162,7 @@ class _WorkoutPlanWidgetState extends State<WorkoutPlanWidget> {
           width: 50,
           height: 50,
           decoration: BoxDecoration(
-            color: color.withOpacity(0.2),
+            color: color.withValues(alpha: 0.2),
             borderRadius: BorderRadius.circular(25),
           ),
           child: Icon(
@@ -185,7 +185,7 @@ class _WorkoutPlanWidgetState extends State<WorkoutPlanWidget> {
           value,
           style: TextStyle(
             fontSize: 16,
-            color: globalColorScheme.onPrimaryContainer.withOpacity(0.8),
+            color: globalColorScheme.onPrimaryContainer.withValues(alpha: 0.8),
             fontWeight: FontWeight.bold,
           ),
         ),
@@ -321,8 +321,8 @@ class WeightGraphPainter extends CustomPainter {
       Offset(size.width / 2, 0),
       Offset(size.width / 2, size.height),
       [
-        lineColor.withOpacity(0.2),
-        lineColor.withOpacity(0.05),
+        lineColor.withValues(alpha: 0.2),
+        lineColor.withValues(alpha: 0.05),
       ],
     );
 
@@ -397,7 +397,7 @@ class _WeightTrackerScreenState extends State<WeightTrackerScreen> {
             ? []
             : [
                 BoxShadow(
-                  color: globalColorScheme.secondary.withOpacity(0.4),
+                  color: globalColorScheme.secondary.withValues(alpha: 0.4),
                   blurRadius: 10,
                   offset: const Offset(0, 5),
                 ),
@@ -1009,8 +1009,8 @@ class _WorkoutActionButtonState extends State<WorkoutActionButton>
                     angle: 35,
                     child: Icon(
                       Icons.bolt,
-                      color:
-                          globalColorScheme.onPrimaryContainer.withOpacity(0.3),
+                      color: globalColorScheme.onPrimaryContainer
+                          .withValues(alpha: 0.3),
                       size: 150,
                     ),
                   )),
@@ -1096,7 +1096,7 @@ class _FitFlexClientProfilePageState extends State<FitFlexClientProfilePage> {
                             BackdropFilter(
                               filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
                               child: Container(
-                                color: Colors.black.withOpacity(0.3),
+                                color: Colors.black.withValues(alpha: 0.3),
                                 alignment: Alignment.centerLeft,
                                 child: SizedBox(),
                               ),

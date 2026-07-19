@@ -268,8 +268,9 @@ class _FitFlexTrainerWorkoutPageState extends State<FitFlexTrainerWorkoutPage> {
 
               if (state is GetExercisesComplete) {
                 exercises.value = state.exercises;
-                if (context.canPop())
+                if (context.canPop()) {
                   Navigator.of(context, rootNavigator: true).pop();
+                }
               }
 
               if (state is GetexercisesError) {

@@ -334,7 +334,7 @@ class BroadcastRemoteDatasourceImpl extends BroadcastRemoteDatasource {
           .get();
       for (final doc in snap.docs) {
         final reaction = ReactionModel.fromFirestore(
-          doc.data() as Map<String, dynamic>,
+          doc.data(),
           doc.id,
         );
         result[reaction.announcementId] = reaction;

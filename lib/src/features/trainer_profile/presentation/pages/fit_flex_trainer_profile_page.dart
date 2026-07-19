@@ -199,14 +199,16 @@ class _GymClientsDashboardState extends State<GymClientsDashboard> {
                                                     vertical: 4,
                                                   ),
                                                   decoration: BoxDecoration(
-                                                    color: client?.gender ==
-                                                            'Male'
-                                                        ? widget.colorScheme
-                                                            .tertiary
-                                                            .withOpacity(0.1)
-                                                        : widget.colorScheme
-                                                            .secondary
-                                                            .withOpacity(0.1),
+                                                    color:
+                                                        client?.gender == 'Male'
+                                                            ? widget.colorScheme
+                                                                .tertiary
+                                                                .withValues(
+                                                                    alpha: 0.1)
+                                                            : widget.colorScheme
+                                                                .secondary
+                                                                .withValues(
+                                                                    alpha: 0.1),
                                                     borderRadius:
                                                         BorderRadius.circular(
                                                             50),

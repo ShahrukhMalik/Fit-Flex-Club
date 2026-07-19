@@ -45,11 +45,11 @@ class AppTextFields {
           return null;
         },
         placeholderStyle: TextStyle(
-          color: globalColorScheme.primary.withOpacity(0.5),
+          color: globalColorScheme.primary.withValues(alpha: 0.5),
         ),
         style: style ??
             TextStyle(
-              color: globalColorScheme.primary.withOpacity(0.7),
+              color: globalColorScheme.primary.withValues(alpha: 0.7),
             ),
         // autovalidateMode: AutovalidateMode.onUserInteraction,
         controller: controller,
@@ -74,7 +74,7 @@ class AppTextFields {
       autovalidateMode: AutovalidateMode.onUserInteraction,
       style: style ??
           TextStyle(
-            color: globalColorScheme.primary.withOpacity(0.7),
+            color: globalColorScheme.primary.withValues(alpha: 0.7),
           ),
       controller: controller,
       onChanged: onChanged,
@@ -136,7 +136,7 @@ class AppTextFields {
             : null,
         placeholder: 'Enter your password',
         placeholderStyle:
-            TextStyle(color: globalColorScheme.primary.withOpacity(0.5)),
+            TextStyle(color: globalColorScheme.primary.withValues(alpha: 0.5)),
         obscureText: obscureText,
         // autovalidateMode: AutovalidateMode.onUserInteraction,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -303,7 +303,8 @@ class AppTextFields {
         return CupertinoTextField(
           controller: controller,
           placeholder: labelText ?? 'Type a message',
-          placeholderStyle: TextStyle(color: style?.color?.withOpacity(0.7)),
+          placeholderStyle:
+              TextStyle(color: style?.color?.withValues(alpha: 0.7)),
           padding: EdgeInsets.symmetric(
             horizontal: 12,
             vertical: 14,
@@ -353,7 +354,8 @@ class AppTextFields {
           style: style ?? const TextStyle(fontSize: 16),
           keyboardType: keyboardType,
           controller: controller,
-          placeholderStyle: TextStyle(color: style?.color?.withOpacity(0.7)),
+          placeholderStyle:
+              TextStyle(color: style?.color?.withValues(alpha: 0.7)),
           placeholder: labelText ?? "Type a message",
           onChanged: onChanged,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),

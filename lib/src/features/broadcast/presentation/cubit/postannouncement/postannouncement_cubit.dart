@@ -42,9 +42,21 @@ class PostAnnouncementCubit extends Cubit<PostAnnouncementState> {
   }
 
   Future<void> pickImage() async {
-    file = await _picker.pickImage(source: ImageSource.gallery);
+    // Request a JPEG-quality rendition on iOS. The original asset can be HEIC
+    // or HDR/wide-gamut, which `Image.memory` may render with inverted-looking
+    // colours in the composer preview on some iOS versions.
+    file = await _picker.pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 95,
+    );
     if (file != null) {
-      emit(MediaPicked(await file!.readAsBytes(), MediaType.image));
+      emit(
+        MediaPicked(
+          await file!.readAsBytes(),
+          MediaType.image,
+          path: file!.path,
+        ),
+      );
     } else {
       emit(MediaPickerInitial());
     }

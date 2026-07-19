@@ -262,7 +262,7 @@ class _FitFlexClubCreateWorkoutPlanPageState
     }).toList();
   }
 
-  _createWorkOutBpObject() {
+  void _createWorkOutBpObject() {
     final workoutPlanModel = widget.workoutPlanModel;
     if (workoutPlanModel == null) {
       final workoutPlanId = UUIDv4().toString();
@@ -376,7 +376,7 @@ class _FitFlexClubCreateWorkoutPlanPageState
     super.dispose();
   }
 
-  _updateExercises(
+  Future<void> _updateExercises(
     ExerciseModel exercise, [
     bool edit = false,
     bool delete = false,

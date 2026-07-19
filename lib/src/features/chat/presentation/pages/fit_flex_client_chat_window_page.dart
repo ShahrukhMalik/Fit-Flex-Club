@@ -2,7 +2,8 @@
 import 'dart:ui';
 
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:fit_flex_club/src/features/broadcast/presentation/widgets/announcement_image_widget.dart' hide Colors;
+import 'package:fit_flex_club/src/features/broadcast/presentation/widgets/announcement_image_widget.dart'
+    hide Colors;
 import 'package:fit_flex_club/src/features/chat/presentation/cubit/updatemessage/updatemessage_cubit.dart';
 import 'package:fit_flex_club/src/features/chat/presentation/widgets/audio_message_player_widget.dart';
 import 'package:fit_flex_club/src/features/chat/presentation/widgets/audio_recording_overlay.dart';
@@ -72,8 +73,8 @@ class _FitFlexClientChatWindowPageState
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
           decoration: BoxDecoration(
             color: isCurrentUser
-                ? globalColorScheme.primary.withOpacity(0.8)
-                : globalColorScheme.onPrimaryContainer.withOpacity(0.7),
+                ? globalColorScheme.primary.withValues(alpha: 0.8)
+                : globalColorScheme.onPrimaryContainer.withValues(alpha: 0.7),
             borderRadius: BorderRadius.circular(8),
           ),
           child: Row(
@@ -96,8 +97,9 @@ class _FitFlexClientChatWindowPageState
                   formattedTime,
                   style: TextStyle(
                     color: isCurrentUser
-                        ? globalColorScheme.onPrimaryContainer.withOpacity(0.8)
-                        : globalColorScheme.surface.withOpacity(0.7),
+                        ? globalColorScheme.onPrimaryContainer
+                            .withValues(alpha: 0.8)
+                        : globalColorScheme.surface.withValues(alpha: 0.7),
                     fontSize: 9,
                   ),
                 ),
@@ -288,7 +290,7 @@ class _FitFlexClientChatWindowPageState
                                         decoration: BoxDecoration(
                                           color: globalColorScheme
                                               .onPrimaryContainer
-                                              .withOpacity(0.3),
+                                              .withValues(alpha: 0.3),
                                           borderRadius:
                                               BorderRadius.circular(12),
                                         ),
@@ -380,7 +382,7 @@ class _FitFlexClientChatWindowPageState
                                 child: Container(
                                   padding: const EdgeInsets.all(16),
                                   decoration: BoxDecoration(
-                                    color: Colors.white.withOpacity(0.8),
+                                    color: Colors.white.withValues(alpha: 0.8),
                                     borderRadius: BorderRadius.circular(12),
                                   ),
                                   child: const Text(
@@ -435,7 +437,7 @@ class _FitFlexClientChatWindowPageState
                           },
                           controller: _messageController,
                           filledColor: globalColorScheme.onPrimaryContainer
-                              .withOpacity(1),
+                              .withValues(alpha: 1),
                           style: TextStyle(
                             color: globalColorScheme.primary,
                           ),
@@ -569,7 +571,7 @@ class _FitFlexClientChatWindowPageState
                       child: Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.8),
+                          color: Colors.white.withValues(alpha: 0.8),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: const Text(

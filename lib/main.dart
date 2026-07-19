@@ -37,7 +37,7 @@ void main() async {
     options: DefaultFirebaseOptions.currentPlatform,
   );
   await LocalNotificationService.initialize();
-  
+
   // Initialize FCM in background - don't block app startup
   // Fire and forget - don't await to prevent blocking
   FCMService.initializeFCM().catchError((e) {
@@ -48,7 +48,7 @@ void main() async {
   SystemChrome.setSystemUIOverlayStyle(
     SystemUiOverlayStyle(
       statusBarColor: globalColorScheme.tertiary
-          .withOpacity(0.4), // Background color of the status bar
+          .withValues(alpha: 0.4), // Background color of the status bar
       statusBarIconBrightness:
           Brightness.light, // Light icons (for dark background)
     ),
@@ -79,7 +79,8 @@ void main() async {
         FlutterNativeSplash.remove();
       } else {
         // Remove splash screen even if AuthenticationBloc isn't registered yet
-        debugPrint("⚠️ AuthenticationBloc not registered, removing splash anyway");
+        debugPrint(
+            "⚠️ AuthenticationBloc not registered, removing splash anyway");
         FlutterNativeSplash.remove();
       }
     });

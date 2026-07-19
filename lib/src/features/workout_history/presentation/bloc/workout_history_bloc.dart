@@ -30,7 +30,7 @@ class WorkoutHistoryBloc
     });
   }
 
-  _logWorkoutHistory(
+  Future<void> _logWorkoutHistory(
     LogWorkoutHistoryEvent event,
     Emitter<WorkoutHistoryState> emit,
   ) async {
@@ -54,7 +54,7 @@ class WorkoutHistoryBloc
     }
   }
 
-  _getWorkoutHistory(
+  Future<void> _getWorkoutHistory(
     GetWorkoutHistoryEvent event,
     Emitter<WorkoutHistoryState> emit,
   ) async {

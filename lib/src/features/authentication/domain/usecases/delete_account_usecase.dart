@@ -2,7 +2,6 @@ import 'package:dartz/dartz.dart';
 import 'package:equatable/equatable.dart';
 import 'package:fit_flex_club/src/core/util/error/failures.dart';
 import 'package:fit_flex_club/src/core/util/usecase/usecase.dart';
-import 'package:fit_flex_club/src/features/authentication/domain/entities/auth_entity.dart';
 import 'package:fit_flex_club/src/features/authentication/domain/repositories/auth_repository.dart';
 import 'package:fit_flex_club/src/features/authentication/domain/usecases/auth_usecase.dart';
 import 'package:injectable/injectable.dart';
@@ -16,12 +15,11 @@ class Params extends Equatable {
   final String? password;
 
   const Params({
-     this.password,
+    this.password,
   });
 
   @override
   List<Object?> get props => [
-
         password,
       ];
 }

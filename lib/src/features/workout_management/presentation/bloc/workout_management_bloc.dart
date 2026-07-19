@@ -153,7 +153,7 @@ class WorkoutManagementBloc
     }
   }
 
-  _getWorkoutPlans(
+  Future<void> _getWorkoutPlans(
     GetWorkoutPlansEvent event,
     Emitter<WorkoutManagementState> emit,
   ) async {
@@ -192,7 +192,7 @@ class WorkoutManagementBloc
     }
   }
 
-  _updateWorkoutPlan(
+  Future<void> _updateWorkoutPlan(
     UpdateWorkoutPlanEvent event,
     Emitter<WorkoutManagementState> emit,
   ) async {
@@ -254,7 +254,7 @@ class WorkoutManagementBloc
     }
   }
 
-  _getWorkoutPlanForClient(
+  Future<void> _getWorkoutPlanForClient(
     GetWorkoutPlansForClientEvent event,
     Emitter<WorkoutManagementState> emit,
   ) async {
@@ -289,7 +289,7 @@ class WorkoutManagementBloc
     }
   }
 
-  _deleteAssignedWorkout(
+  Future<void> _deleteAssignedWorkout(
     DeleteAssignedWorkoutPlanEvent event,
     Emitter<WorkoutManagementState> emit,
   ) async {
@@ -320,7 +320,7 @@ class WorkoutManagementBloc
     }
   }
 
-  _deleteWorkout(
+  Future<void> _deleteWorkout(
     DeleteWorkoutPlanEvent event,
     Emitter<WorkoutManagementState> emit,
   ) async {
@@ -351,7 +351,7 @@ class WorkoutManagementBloc
     }
   }
 
-  _updateAssignedWorkoutPlan(
+  Future<void> _updateAssignedWorkoutPlan(
     UpdateAssignedPlanEvent event,
     Emitter<WorkoutManagementState> emit,
   ) async {

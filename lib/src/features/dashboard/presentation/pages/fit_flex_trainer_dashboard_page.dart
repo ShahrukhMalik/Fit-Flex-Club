@@ -81,7 +81,7 @@ class _FitFlexTrainerDashboardPageState
           borderRadius: BorderRadius.circular(100),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.2),
+              color: Colors.black.withValues(alpha: 0.2),
               spreadRadius: 2,
               blurRadius: 10,
               offset: Offset(0, 3),
@@ -104,8 +104,8 @@ class _FitFlexTrainerDashboardPageState
                     width: 30,
                     height: 30,
                     decoration: BoxDecoration(
-                      color:
-                          globalColorScheme.surfaceContainer.withOpacity(0.2),
+                      color: globalColorScheme.surfaceContainer
+                          .withValues(alpha: 0.2),
                       shape: BoxShape.circle,
                     ),
                   ),
@@ -173,9 +173,10 @@ class _FitFlexTrainerDashboardPageState
             shape: const CircleBorder(),
             child: InkWell(
               borderRadius: BorderRadius.circular(50),
-              splashColor: globalColorScheme.tertiaryContainer.withOpacity(0.4),
+              splashColor:
+                  globalColorScheme.tertiaryContainer.withValues(alpha: 0.4),
               highlightColor:
-                  globalColorScheme.surfaceContainer.withOpacity(0.2),
+                  globalColorScheme.surfaceContainer.withValues(alpha: 0.2),
               child: AnimatedContainer(
                 duration: Duration(milliseconds: 300),
                 curve: Curves.easeInOut,

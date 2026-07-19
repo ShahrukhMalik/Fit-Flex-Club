@@ -273,7 +273,7 @@ class AuthenticationBloc
     }
   }
 
-  _listenToEvents({
+  Future<void> _listenToEvents({
     required ListenToEvents event,
     required Emitter<AuthenticationState> emit,
   }) async {
@@ -352,7 +352,7 @@ class AuthenticationBloc
     }
   }
 
-  _updateUser({
+  Future<void> _updateUser({
     required UpdateUserEvent event,
     required Emitter<AuthenticationState> emit,
   }) async {
@@ -366,7 +366,7 @@ class AuthenticationBloc
   }
 }
 
-_showToast(String message) {
+void _showToast(String message) {
   Fluttertoast.showToast(
     msg: message,
     backgroundColor: globalColorScheme.inversePrimary,

@@ -178,7 +178,7 @@ class _AudioRecordingOverlayState extends State<AudioRecordingOverlay>
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.black.withOpacity(0.85),
+      color: Colors.black.withValues(alpha: 0.85),
       child: SafeArea(
         child: Column(
           children: [
@@ -221,11 +221,12 @@ class _AudioRecordingOverlayState extends State<AudioRecordingOverlay>
                       height: 12,
                       margin: const EdgeInsets.only(right: 12),
                       decoration: BoxDecoration(
-                        color: Colors.red.withOpacity(_pulseAnimation.value),
+                        color:
+                            Colors.red.withValues(alpha: _pulseAnimation.value),
                         shape: BoxShape.circle,
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.red.withOpacity(0.3),
+                            color: Colors.red.withValues(alpha: 0.3),
                             blurRadius: 8,
                             spreadRadius: 2,
                           ),
@@ -312,9 +313,9 @@ class _AudioRecordingOverlayState extends State<AudioRecordingOverlay>
             width: size,
             height: size,
             decoration: BoxDecoration(
-              color: color.withOpacity(0.15),
+              color: color.withValues(alpha: 0.15),
               shape: BoxShape.circle,
-              border: Border.all(color: color.withOpacity(0.5), width: 2),
+              border: Border.all(color: color.withValues(alpha: 0.5), width: 2),
             ),
             child: Icon(icon, color: color, size: size * 0.45),
           ),
@@ -323,7 +324,7 @@ class _AudioRecordingOverlayState extends State<AudioRecordingOverlay>
         Text(
           label,
           style: TextStyle(
-            color: color.withOpacity(0.8),
+            color: color.withValues(alpha: 0.8),
             fontSize: 12,
             fontWeight: FontWeight.w500,
           ),
@@ -375,7 +376,7 @@ class _WaveformPainter extends CustomPainter {
 
       // Gradient opacity from center
       final distFromCenter = (i - barCount / 2).abs() / (barCount / 2);
-      paint.color = color.withOpacity(1.0 - distFromCenter * 0.5);
+      paint.color = color.withValues(alpha: 1.0 - distFromCenter * 0.5);
 
       canvas.drawLine(
         Offset(x, centerY - height / 2),

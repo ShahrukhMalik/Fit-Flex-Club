@@ -281,13 +281,14 @@ class _VoiceRecorderWidgetState extends State<VoiceRecorderWidget>
                   children: [
                     Icon(
                       Icons.chevron_left,
-                      color: globalColorScheme.onSurface.withOpacity(0.4),
+                      color: globalColorScheme.onSurface.withValues(alpha: 0.4),
                       size: 18,
                     ),
                     Text(
                       'Slide',
                       style: TextStyle(
-                        color: globalColorScheme.onSurface.withOpacity(0.4),
+                        color:
+                            globalColorScheme.onSurface.withValues(alpha: 0.4),
                         fontSize: 12,
                       ),
                     ),
@@ -303,7 +304,8 @@ class _VoiceRecorderWidgetState extends State<VoiceRecorderWidget>
                   width: 8,
                   height: 8,
                   decoration: BoxDecoration(
-                    color: Colors.red.withOpacity(_pulseAnimation.value - 0.3),
+                    color: Colors.red
+                        .withValues(alpha: _pulseAnimation.value - 0.3),
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -354,7 +356,7 @@ class _VoiceRecorderWidgetState extends State<VoiceRecorderWidget>
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.red.withOpacity(0.3),
+                      color: Colors.red.withValues(alpha: 0.3),
                       blurRadius: 6 * _pulseAnimation.value,
                       spreadRadius: 1,
                     ),
