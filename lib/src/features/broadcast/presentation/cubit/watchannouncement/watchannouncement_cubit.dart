@@ -2,29 +2,48 @@
 import 'dart:async';
 
 import 'package:bloc/bloc.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:equatable/equatable.dart';
-import 'package:fit_flex_club/src/core/util/error/failures.dart'
-    show CacheFailure, Failures;
 import 'package:fit_flex_club/src/core/util/usecase/usecase.dart';
 import 'package:fit_flex_club/src/features/broadcast/domain/entities/announcement_entity.dart';
 import 'package:fit_flex_club/src/features/broadcast/domain/usecases/fetch_announcements_paginated_usecase.dart';
+import 'package:fit_flex_club/src/features/broadcast/domain/usecases/watch_new_announcements_usecase.dart';
 import 'package:injectable/injectable.dart';
 
+import 'package:fit_flex_club/src/core/util/error/failures.dart' show Failures;
 import 'package:fit_flex_club/src/features/broadcast/domain/usecases/watch_announcement_usecase.dart';
 
 part 'watchannouncement_state.dart';
 
+/// Drives the announcements feed the way modern social feeds work.
+///
+/// The feed is a **stable, in-memory, paginated list owned by this cubit** — it
+/// is never re-materialised from a live query of the whole table. Changes are
+/// applied granularly:
+///   * cold start  -> seed instantly from the local cache (one-shot), then
+///                    reconcile with the first remote page;
+///   * scroll down -> append the next (older) page;
+///   * new post    -> a BOUNDED listener (createdAt > newest loaded) prepends
+///                    only the new items;
+///   * pull-refresh-> re-fetch the head page and merge in place.
+///
+/// Because a like/comment no longer flows through a whole-feed stream, tapping a
+/// reaction does not reload the list; only the affected card updates (via the
+/// page's per-item reaction notifier).
 @injectable
 class WatchAnnouncementCubit extends Cubit<WatchAnnouncementState> {
   final WatchAnnouncementUsecase watchAnnouncementUsecase;
   final FetchAnnouncementsPaginatedUsecase fetchAnnouncementsPaginatedUsecase;
+  final WatchNewAnnouncementsUsecase watchNewAnnouncementsUsecase;
 
-  StreamSubscription<List<Announcement>>? _announcementSubscription;
+  // Subscription for the bounded "new posts" listener only.
+  StreamSubscription<List<Announcement>>? _newPostsSubscription;
 
-  // Pagination state
-  List<Announcement> _announcements = [];
-  DocumentSnapshot? _lastDocument;
+  // In-memory feed, always kept sorted by createdAt descending.
+  final List<Announcement> _items = [];
+
+  // Pagination + real-time cursors (createdAt millis).
+  int? _oldestCreatedAt; // cursor for the next (older) page
+  int? _newestCreatedAt; // cursor for the head listener
   bool _hasMore = true;
   bool _isLoadingMore = false;
   static const int _pageSize = 10;
@@ -32,128 +51,153 @@ class WatchAnnouncementCubit extends Cubit<WatchAnnouncementState> {
   WatchAnnouncementCubit(
     this.watchAnnouncementUsecase,
     this.fetchAnnouncementsPaginatedUsecase,
+    this.watchNewAnnouncementsUsecase,
   ) : super(WatchAnnouncementInitial());
 
-  bool _isFirstLoad = true;
-
-  /// Initial load - use stream for real-time updates
+  /// Cold start.
   Future<void> getAnnouncements() async {
-    // Cancel existing subscription if any (handles cubit reuse)
-    await _announcementSubscription?.cancel();
-    _announcementSubscription = null;
+    await _newPostsSubscription?.cancel();
+    _newPostsSubscription = null;
+    _items.clear();
+    _oldestCreatedAt = null;
+    _newestCreatedAt = null;
+    _hasMore = true;
+    _isLoadingMore = false;
 
-    // Reset first load flag for fresh start
-    _isFirstLoad = true;
-
-    // Emit loading state immediately to prevent grey screen on first load
+    // The initial spinner is driven by this Loading state (and the page's
+    // fallback), so an empty Complete later always means "resolved, no posts".
     emit(WatchAnnouncementLoading());
 
-    final result = await watchAnnouncementUsecase(NoParams());
+    // 1) Seed instantly from the local cache (offline-capable).
+    await _seedFromCache();
 
-    result?.fold(
-      (l) {
-        emit(
-          WatchAnnouncementError(
-            failure: l,
-          ),
-        );
-      },
-      (announcementsStream) {
-        _announcementSubscription = announcementsStream.listen(
-          (announcements) {
-            _announcements = announcements;
-            // Use _isFirstLoad for the first emission, then set it to false
-            final isFirst = _isFirstLoad;
-            _isFirstLoad = false;
-            emit(
-              WatchAnnouncementComplete(
-                announcements: announcements,
-                firstLoad: isFirst,
-                hasMore: _hasMore,
-                isLoadingMore: false,
-              ),
-            );
-          },
-          onError: (error) {
-            emit(
-              WatchAnnouncementError(
-                failure: CacheFailure(
-                  message: error.toString(),
-                ),
-              ),
-            );
-          },
-        );
+    // 2) Reconcile with the freshest page from the server.
+    await _fetchPage(reset: true);
+
+    // 3) Start listening for brand-new posts to prepend incrementally.
+    await _armNewPostsListener();
+  }
+
+  /// Infinite scroll: append the next older page.
+  Future<void> loadMoreAnnouncements() => _fetchPage(reset: false);
+
+  /// Pull-to-refresh: re-fetch the head page, merge in place, re-arm listener.
+  Future<void> refreshAnnouncements() async {
+    _oldestCreatedAt = null;
+    _hasMore = true;
+    await _fetchPage(reset: true);
+    await _armNewPostsListener();
+  }
+
+  Future<void> _seedFromCache() async {
+    final result = await watchAnnouncementUsecase(NoParams());
+    if (isClosed) return;
+    await result?.fold(
+      (_) async {}, // cache miss/errors are non-fatal; remote fetch follows
+      (cacheStream) async {
+        try {
+          final cached = await cacheStream.first;
+          if (isClosed || cached.isEmpty) return;
+          _upsertAll(cached);
+          _emitComplete();
+        } catch (_) {
+          // Ignore cache read errors; the remote fetch will populate the feed.
+        }
       },
     );
   }
 
-  /// Load more announcements for pagination
-  Future<void> loadMoreAnnouncements() async {
-    if (_isLoadingMore || !_hasMore) return;
+  Future<void> _fetchPage({required bool reset}) async {
+    if (_isLoadingMore) return;
+    if (!reset && !_hasMore) return;
 
     _isLoadingMore = true;
-
-    // Emit loading more state
     if (state is WatchAnnouncementComplete) {
       emit((state as WatchAnnouncementComplete).copyWith(isLoadingMore: true));
     }
 
     final result = await fetchAnnouncementsPaginatedUsecase(
       FetchAnnouncementsPaginatedParams(
-        lastDocument: _lastDocument,
+        lastCreatedAt: reset ? null : _oldestCreatedAt,
         limit: _pageSize,
       ),
     );
+    _isLoadingMore = false;
+    if (isClosed) return;
 
     result?.fold(
       (failure) {
-        _isLoadingMore = false;
-        emit(
-          WatchAnnouncementError(failure: failure),
-        );
+        // Non-fatal: the in-memory list stays on screen. Never trip the page's
+        // fatal error handler for a failed remote page (e.g. offline). Flag the
+        // failure so an empty feed is not misreported as "No announcements".
+        _emitComplete(hasMoreOverride: false, loadFailed: true);
       },
-      (paginatedResult) {
-        _lastDocument = paginatedResult.lastDocument;
-        _hasMore = paginatedResult.hasMore;
-        _isLoadingMore = false;
+      (page) {
+        _upsertAll(page.announcements);
+        _hasMore = page.hasMore;
+        _oldestCreatedAt = page.lastCreatedAt ?? _oldestCreatedAt;
+        _emitComplete();
+      },
+    );
+  }
 
-        // AnnouncementModel extends Announcement, so we can cast directly
-        final newAnnouncements =
-            paginatedResult.announcements.cast<Announcement>().toList();
+  Future<void> _armNewPostsListener() async {
+    await _newPostsSubscription?.cancel();
+    _newPostsSubscription = null;
 
-        // Deduplicate by ID
-        final existingIds = _announcements.map((a) => a.id).toSet();
-        final uniqueNew =
-            newAnnouncements.where((a) => !existingIds.contains(a.id)).toList();
+    final result = await watchNewAnnouncementsUsecase(
+      WatchNewAnnouncementsParams(afterCreatedAt: _newestCreatedAt ?? 0),
+    );
+    if (isClosed) return;
 
-        _announcements = [..._announcements, ...uniqueNew];
-
-        emit(
-          WatchAnnouncementComplete(
-            announcements: _announcements,
-            firstLoad: false,
-            hasMore: _hasMore,
-            isLoadingMore: false,
-          ),
+    result?.fold(
+      (_) {}, // offline / not-available: nothing to stream, cache already shown
+      (newPostsStream) {
+        _newPostsSubscription = newPostsStream.listen(
+          (newItems) {
+            if (isClosed || newItems.isEmpty) return;
+            _upsertAll(newItems);
+            _emitComplete();
+          },
+          onError: (_) {},
         );
       },
     );
   }
 
-  /// Refresh announcements from the beginning
-  Future<void> refreshAnnouncements() async {
-    _lastDocument = null;
-    _hasMore = true;
-    _announcements = [];
-    _isFirstLoad = true;
+  /// Merge items into the feed by id (server data replaces cached data for the
+  /// same id), then keep it sorted newest-first. Refreshes the cursors.
+  void _upsertAll(List<Announcement> incoming) {
+    final byId = {for (final a in _items) a.id: a};
+    for (final a in incoming) {
+      byId[a.id] = a;
+    }
+    _items
+      ..clear()
+      ..addAll(byId.values);
+    _items.sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
-    await getAnnouncements();
+    if (_items.isNotEmpty) {
+      _newestCreatedAt = _items.first.createdAt.millisecondsSinceEpoch;
+      _oldestCreatedAt ??= _items.last.createdAt.millisecondsSinceEpoch;
+    }
+  }
+
+  void _emitComplete({bool? hasMoreOverride, bool loadFailed = false}) {
+    emit(
+      WatchAnnouncementComplete(
+        announcements: List<Announcement>.unmodifiable(_items),
+        firstLoad: false,
+        hasMore: hasMoreOverride ?? _hasMore,
+        isLoadingMore: false,
+        loadFailed: loadFailed,
+      ),
+    );
   }
 
   @override
   Future<void> close() {
-    _announcementSubscription?.cancel();
+    _newPostsSubscription?.cancel();
     return super.close();
   }
 }

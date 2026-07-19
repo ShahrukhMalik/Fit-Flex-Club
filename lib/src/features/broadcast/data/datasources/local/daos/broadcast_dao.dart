@@ -109,9 +109,9 @@ class BroadcastDao extends DatabaseAccessor<AppDatabase>
         .watch();
   }
 
-  Future<List<Reaction>> watchReactionsForAnnouncement(String announcementId) {
+  Stream<List<Reaction>> watchReactionsForAnnouncement(String announcementId) {
     return (select(reactions)
           ..where((tbl) => tbl.announcementId.equals(announcementId)))
-        .get();
+        .watch();
   }
 }

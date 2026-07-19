@@ -10,107 +10,62 @@ const db = admin.firestore();
 const messaging = admin.messaging();
 
 
-exports.onReactionCreated = functions.firestore.onDocumentCreated(
-  "announcements/{announcementId}/reactions/{reactionId}",
-  async (snap, context) => {
-    const { announcementId } = snap.params;
-
-    // if (!snap.exists) {
-    //   console.warn("No reaction data found.");
-    //   return null;
-    // }
-
-    const db = admin.firestore();
-    const reactionsRef = db
-      .collection("announcements")
-      .doc(announcementId)
-      .collection("reactions");
-
-    const announcementRef = db.collection("announcements").doc(announcementId);
-
-    try {
-      const reactionsSnapshot = await reactionsRef.get();
-      const count = reactionsSnapshot.size;
-
-      await announcementRef.update({ 
-        reactionsCount: count,
-        updatedAt: Date.now()  // epoch timestamp in ms
-      });
-
-      console.log(
-        `Updated reactionsCount for announcement ${announcementId} to ${count}`
-      );
-    } catch (error) {
-      console.error("Error updating reactionsCount:", error);
-    }
-
-    return null;
-  }
-);
+// Reactions are keyed by the reacting user's uid (one reaction per user), so a
+// write is create / delete / emoji-change. Maintain the denormalised count with
+// an atomic delta instead of re-reading the whole subcollection (which cost one
+// read per existing reaction on every write). v2 Firestore triggers do not
+// retry by default, so the increment is applied exactly once.
 exports.onReactionWritten = functions.firestore.onDocumentWritten(
   "announcements/{announcementId}/reactions/{reactionId}",
-  async (snap, context) => {
-    const { announcementId } = snap.params;
+  async (event) => {
+    const { announcementId } = event.params;
+    const existedBefore = event.data.before.exists;
+    const existsAfter = event.data.after.exists;
 
-    // if (!snap.exists) {
-    //   console.warn("No reaction data found.");
-    //   return null;
-    // }
-
-    const db = admin.firestore();
-    const reactionsRef = db
-      .collection("announcements")
-      .doc(announcementId)
-      .collection("reactions");
-
-    const announcementRef = db.collection("announcements").doc(announcementId);
+    let delta = 0;
+    if (!existedBefore && existsAfter) {
+      delta = 1; // reaction added
+    } else if (existedBefore && !existsAfter) {
+      delta = -1; // reaction removed
+    } else {
+      return null; // emoji changed on an existing reaction -> count unchanged
+    }
 
     try {
-      const reactionsSnapshot = await reactionsRef.get();
-      const count = reactionsSnapshot.size;
-
-      await announcementRef.update({ 
-        reactionsCount: count,
-        updatedAt: Date.now()  // epoch timestamp in ms
+      await db.collection("announcements").doc(announcementId).update({
+        reactionsCount: admin.firestore.FieldValue.increment(delta),
+        updatedAt: Date.now(),
       });
-
-      console.log(
-        `Updated reactionsCount for announcement ${announcementId} to ${count}`
-      );
     } catch (error) {
+      // Announcement may have been deleted; nothing to update.
       console.error("Error updating reactionsCount:", error);
     }
 
     return null;
   }
 );
-exports.onCommentCreated = functions.firestore.onDocumentCreated(
+
+exports.onCommentWritten = functions.firestore.onDocumentWritten(
   "announcements/{announcementId}/comments/{commentId}",
-  async (snap, context) => {
-    const { announcementId } = snap.params;
+  async (event) => {
+    const { announcementId } = event.params;
+    const existedBefore = event.data.before.exists;
+    const existsAfter = event.data.after.exists;
 
-    // if (!snap.exists) {
-    //   console.warn("No reaction data found.");
-    //   return null;
-    // }
-
-    const db = admin.firestore();
-    const commentsRef = db
-      .collection("announcements")
-      .doc(announcementId)
-      .collection("comments");
-
-    const announcementRef = db.collection("announcements").doc(announcementId);
+    let delta = 0;
+    if (!existedBefore && existsAfter) {
+      delta = 1; // comment added
+    } else if (existedBefore && !existsAfter) {
+      delta = -1; // comment removed
+    } else {
+      return null; // edited comment -> count unchanged
+    }
 
     try {
-      const reactionsSnapshot = await commentsRef.get();
-      const count = reactionsSnapshot.size;
-
-      await announcementRef.update({ commentsCount: count });
-
-      console.log(
-        `Updated reactionsCount for announcement ${announcementId} to ${count}`
-      );
+      await db.collection("announcements").doc(announcementId).update({
+        commentsCount: admin.firestore.FieldValue.increment(delta),
+        updatedAt: Date.now(),
+      });
     } catch (error) {
       console.error("Error updating commentsCount:", error);
     }
@@ -199,6 +154,10 @@ exports.onMessageCreated = functions.firestore.onDocumentCreated(
   }
 );
 
+// Give up on a recipient after this many failed sends (e.g. permanently
+// invalid FCM token) so a doc can be cleaned up instead of retried forever.
+const MAX_NOTIFICATION_ATTEMPTS = 3;
+
 exports.sendNotificationsEvery5Min = onSchedule(
   "every 5 minutes",
   async (event) => {
@@ -206,34 +165,39 @@ exports.sendNotificationsEvery5Min = onSchedule(
       const snapshot = await db.collection("Notifications").get();
 
       if (snapshot.empty) {
-        logger.info("No documents found.");
+        logger.info("No notification documents to process.");
         return;
       }
 
       for (const doc of snapshot.docs) {
         const data = doc.data();
-
         const clients = data.selectedClients;
         const title = data.notificationTitle;
         const body = data.notificationBody;
 
+        // Drop malformed docs so they don't accumulate and get re-scanned.
         if (!clients || !Array.isArray(clients)) {
-          logger.warn(`No valid selectedClients in doc: ${doc.id}`);
+          logger.warn(`Deleting malformed notification doc: ${doc.id}`);
+          await doc.ref.delete();
           continue;
         }
 
-        let updatedClients = [...clients];
+        const updatedClients = [...clients];
 
         for (let i = 0; i < clients.length; i++) {
           const client = clients[i];
+          if (client.is_sent === true) continue;
 
-          // ✅ Skip if already sent
-          if (client.is_sent === true) {
-            continue;
-          }
+          const attempts = client.attempts || 0;
+          if (attempts >= MAX_NOTIFICATION_ATTEMPTS) continue; // exhausted
 
           if (!client.fcmToken) {
-            logger.warn(`Missing fcmToken for client in doc: ${doc.id}`);
+            // No token can ever succeed; mark exhausted so the doc is cleanable.
+            updatedClients[i] = {
+              ...client,
+              attempts: MAX_NOTIFICATION_ATTEMPTS,
+              remark: "no fcmToken",
+            };
             continue;
           }
 
@@ -247,36 +211,44 @@ exports.sendNotificationsEvery5Min = onSchedule(
 
           try {
             const response = await messaging.send(message);
-            logger.info(`Notification sent to ${client.fcmToken}: ${response}`);
-
-            // Mark as sent
             updatedClients[i] = {
               ...client,
               is_sent: true,
-              notification_sent_at: new Date().getTime(),
-              remark: `Notification sent to ${client.fcmToken}: ${response}`,
+              notification_sent_at: Date.now(),
+              attempts: attempts + 1,
+              remark: `sent: ${response}`,
             };
           } catch (err) {
             logger.error(`Error sending to ${client.fcmToken}:`, err);
-
-            // Optionally mark failure too
             updatedClients[i] = {
               ...client,
               is_sent: false,
-              notification_sent_at: new Date().getTime(),
-              remark: `Error sending to ${client.fcmToken}: ${err}`,
+              notification_sent_at: Date.now(),
+              attempts: attempts + 1,
+              remark: `error: ${err}`,
             };
           }
         }
 
-        await db.collection("Notifications").doc(doc.id).update({
-          selectedClients: updatedClients,
-        });
+        // A recipient is resolved once sent or out of retries. When every
+        // recipient is resolved the doc has served its purpose -> delete it so
+        // the collection stays bounded (this was the unbounded-growth leak).
+        const allResolved = updatedClients.every(
+          (c) =>
+            c.is_sent === true ||
+            (c.attempts || 0) >= MAX_NOTIFICATION_ATTEMPTS
+        );
 
-        logger.info(`Updated selectedClients for doc: ${doc.id}`);
+        if (allResolved) {
+          await doc.ref.delete();
+          logger.info(`Notification ${doc.id} fully processed; deleted.`);
+        } else {
+          await doc.ref.update({ selectedClients: updatedClients });
+          logger.info(`Notification ${doc.id} updated; retries pending.`);
+        }
       }
     } catch (error) {
-      logger.error("Error reading documents or sending notifications:", error);
+      logger.error("Error processing notifications:", error);
     }
   }
 );

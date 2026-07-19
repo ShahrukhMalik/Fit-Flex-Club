@@ -53,7 +53,9 @@ class PostAnnouncementCubit extends Cubit<PostAnnouncementState> {
   Future<void> pickVideo() async {
     file = await _picker.pickVideo(source: ImageSource.gallery);
     if (file != null) {
-      emit(MediaPicked(await file!.readAsBytes(), MediaType.video));
+      // Carry the file path instead of the bytes: video is streamed to storage
+      // via putFile, so we never hold the whole file in memory.
+      emit(MediaPicked(null, MediaType.video, path: file!.path));
     } else {
       emit(MediaPickerInitial());
     }

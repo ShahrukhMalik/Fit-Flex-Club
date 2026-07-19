@@ -76,7 +76,7 @@ abstract class BroadcastLocalDatasource {
   );
 
   ///
-  Future<List<ReactionModel>> watchReactionsByAnnouncementId(
+  Future<Stream<List<ReactionModel>>> watchReactionsByAnnouncementId(
     String announcementId,
   );
 }
@@ -207,15 +207,16 @@ class BroadcastLocalDatasourceImpl extends BroadcastLocalDatasource {
   }
 
   @override
-  Future<List<ReactionModel>> watchReactionsByAnnouncementId(
+  Future<Stream<List<ReactionModel>>> watchReactionsByAnnouncementId(
       String announcementId) async {
     try {
-      final reactions = await broadcastDao.watchReactionsForAnnouncement(
+      final reactionsStream = broadcastDao.watchReactionsForAnnouncement(
         announcementId,
       );
-      return reactions
-          .map((chat) => ReactionModel.fromJson(chat.toJson()))
-          .toList();
+      return reactionsStream.map(
+        (list) =>
+            list.map((chat) => ReactionModel.fromJson(chat.toJson())).toList(),
+      );
     } catch (err) {
       throw CacheException(errorMessage: err.toString());
     }

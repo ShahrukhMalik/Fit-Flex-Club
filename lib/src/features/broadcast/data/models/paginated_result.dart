@@ -1,15 +1,21 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fit_flex_club/src/features/broadcast/data/models/announcement_model.dart';
 
-/// Result model for paginated announcements
+/// Result model for paginated announcements.
+///
+/// Uses a primitive `createdAt` (millis-since-epoch) cursor instead of a
+/// Firestore `DocumentSnapshot` so pagination state can cross the
+/// domain/presentation boundary without leaking `cloud_firestore` types.
 class PaginatedAnnouncementsResult {
   final List<AnnouncementModel> announcements;
-  final DocumentSnapshot? lastDocument;
+
+  /// `createdAt` of the last announcement in this page. Pass back as the
+  /// cursor to fetch the next (older) page. Null when the page is empty.
+  final int? lastCreatedAt;
   final bool hasMore;
 
   const PaginatedAnnouncementsResult({
     required this.announcements,
-    this.lastDocument,
+    this.lastCreatedAt,
     required this.hasMore,
   });
 
@@ -17,7 +23,7 @@ class PaginatedAnnouncementsResult {
   factory PaginatedAnnouncementsResult.empty() {
     return const PaginatedAnnouncementsResult(
       announcements: [],
-      lastDocument: null,
+      lastCreatedAt: null,
       hasMore: false,
     );
   }

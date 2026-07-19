@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_appbar.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_dialog.dart';
+import 'package:fit_flex_club/src/features/broadcast/domain/entities/announcement_entity.dart';
 import 'package:fit_flex_club/src/features/broadcast/domain/entities/emoji_entity.dart';
 import 'package:fit_flex_club/src/features/broadcast/domain/entities/reaction_entity.dart';
 import 'package:fit_flex_club/src/features/broadcast/presentation/cubit/getemojis/getemojis_cubit.dart';
@@ -33,6 +34,11 @@ class _FitFlexAnnouncementsPageState extends State<FitFlexAnnouncementsPage> {
   final ValueNotifier<List<EmojiEntity>> emojisNotifier = ValueNotifier([]);
   final ValueNotifier<Map<String, Reaction?>> reactionsNotifier =
       ValueNotifier<Map<String, Reaction?>>({});
+
+  // Announcement ids the user has reacted to in this session. For these, the
+  // optimistic local value is authoritative and must not be overwritten by the
+  // (possibly stale) server-enriched `myReaction` on later stream emissions.
+  final Set<String> _userReactedIds = {};
 
   // ScrollController for infinite scroll pagination
   late ScrollController _scrollController;
@@ -68,11 +74,30 @@ class _FitFlexAnnouncementsPageState extends State<FitFlexAnnouncementsPage> {
     return currentScroll >= (maxScroll * 0.8);
   }
 
+  /// User tapped a reaction: mark this announcement as user-owned and apply the
+  /// optimistic value.
   void updateReaction(String announcementId, Reaction? reaction) {
+    _userReactedIds.add(announcementId);
     final currentReactions =
         Map<String, Reaction?>.from(reactionsNotifier.value);
     currentReactions[announcementId] = reaction;
     reactionsNotifier.value = currentReactions;
+  }
+
+  /// Seed reactions from the server-enriched entities, but never override an
+  /// announcement the user has already reacted to this session.
+  void _seedReactionsFromServer(List<Announcement> announcements) {
+    final currentReactions =
+        Map<String, Reaction?>.from(reactionsNotifier.value);
+    var changed = false;
+    for (final announcement in announcements) {
+      if (_userReactedIds.contains(announcement.id)) continue;
+      if (currentReactions[announcement.id] != announcement.myReaction) {
+        currentReactions[announcement.id] = announcement.myReaction;
+        changed = true;
+      }
+    }
+    if (changed) reactionsNotifier.value = currentReactions;
   }
 
   String timeAgoSinceDate(DateTime postDate) {
@@ -164,29 +189,40 @@ class _FitFlexAnnouncementsPageState extends State<FitFlexAnnouncementsPage> {
                 final announcements = state.announcements;
 
                 if (announcements.isEmpty) {
-                  if (state.firstLoad) {
-                    return Center(
-                      child: CircularProgressIndicator(),
-                    );
-                  } else {
-                    return Center(
-                      child: Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.8),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Text(
-                          'No announcements done yet..',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w500,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
+                  return Center(
+                    child: Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.8),
+                        borderRadius: BorderRadius.circular(12),
                       ),
-                    );
-                  }
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            state.loadFailed
+                                ? "Couldn't load announcements.\nCheck your connection and try again."
+                                : 'No announcements done yet..',
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w500,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                          if (state.loadFailed) ...[
+                            const SizedBox(height: 12),
+                            TextButton.icon(
+                              onPressed: () => context
+                                  .read<WatchAnnouncementCubit>()
+                                  .refreshAnnouncements(),
+                              icon: const Icon(Icons.refresh),
+                              label: const Text('Retry'),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  );
                 }
 
                 // Extract pagination state for UI
@@ -217,23 +253,30 @@ class _FitFlexAnnouncementsPageState extends State<FitFlexAnnouncementsPage> {
                           );
                         }
                         final announcement = announcements[index];
-                        return ValueListenableBuilder(
-                          valueListenable: reactionsNotifier,
-                          builder: (context, reactions, _) {
-                            return ValueListenableBuilder(
-                              valueListenable: emojisNotifier,
-                              builder: (context, emojis, _) {
-                                return AnnouncementCard(
-                                  announcement: announcement,
-                                  isTrainer: widget.isTrainer,
-                                  emojis: emojis,
-                                  myReaction: reactions[announcement.id],
-                                  onReactionUpdate: updateReaction,
-                                  timeAgoFormatter: timeAgoSinceDate,
-                                );
-                              },
-                            );
-                          },
+                        // Stable per-item key: when items are prepended/merged,
+                        // Flutter matches existing cards by id and preserves
+                        // their state (video playback, scroll) instead of
+                        // rebuilding the whole list.
+                        return KeyedSubtree(
+                          key: ValueKey(announcement.id),
+                          child: ValueListenableBuilder(
+                            valueListenable: reactionsNotifier,
+                            builder: (context, reactions, _) {
+                              return ValueListenableBuilder(
+                                valueListenable: emojisNotifier,
+                                builder: (context, emojis, _) {
+                                  return AnnouncementCard(
+                                    announcement: announcement,
+                                    isTrainer: widget.isTrainer,
+                                    emojis: emojis,
+                                    myReaction: reactions[announcement.id],
+                                    onReactionUpdate: updateReaction,
+                                    timeAgoFormatter: timeAgoSinceDate,
+                                  );
+                                },
+                              );
+                            },
+                          ),
                         );
                       },
                     ),
@@ -259,13 +302,7 @@ class _FitFlexAnnouncementsPageState extends State<FitFlexAnnouncementsPage> {
             },
             listener: (context, state) {
               if (state is WatchAnnouncementComplete) {
-                final announcements = state.announcements;
-                for (final announcement in announcements) {
-                  updateReaction(
-                    announcement.id,
-                    announcement.myReaction,
-                  );
-                }
+                _seedReactionsFromServer(state.announcements);
               }
               if (state is WatchAnnouncementError) {
                 PlatformDialog.showAlertDialog(

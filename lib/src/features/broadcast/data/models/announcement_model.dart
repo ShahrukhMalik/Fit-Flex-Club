@@ -16,6 +16,7 @@ class AnnouncementModel extends Announcement {
     super.content,
     super.mediaUrl,
     super.mediaBytes,
+    super.mediaPath,
     super.commentsCount,
     super.myComment,
     super.reactionCount,
@@ -53,6 +54,7 @@ class AnnouncementModel extends Announcement {
       content: entity.content,
       mediaUrl: entity.mediaUrl,
       mediaBytes: entity.mediaBytes,
+      mediaPath: entity.mediaPath,
       postType: entity.postType,
       createdAt: entity.createdAt,
     );
@@ -95,8 +97,20 @@ class AnnouncementModel extends Announcement {
       'postType': postType.name,
       'postedFor': postedFor.name,
       'createdAt': createdAt.millisecondsSinceEpoch,
+      // Audience scope tokens for the single-query feed. A viewer sees a post
+      // when any of their scopes (trainer_<id> / gym_<id>) is in this array,
+      // which lets the feed be one `arrayContainsAny` + orderBy query instead of
+      // merging two independently-paginated queries client-side.
+      'audienceIds': audienceIds,
     };
   }
+
+  /// Derived scope tokens for the feed audience query. Kept in sync with
+  /// [trainerId]/[gymId] on every write via [toJson].
+  List<String> get audienceIds => [
+        if (trainerId != null) 'trainer_$trainerId',
+        if (gymId != null) 'gym_$gymId',
+      ];
 
   factory AnnouncementModel.fromDb(Map<String, dynamic> row) {
     return AnnouncementModel(
@@ -152,6 +166,7 @@ class AnnouncementModel extends Announcement {
     PostedFor? postedFor,
     DateTime? createdAt,
     Uint8List? mediaBytes,
+    String? mediaPath,
     int? commentsCount,
     int? reactionCount,
     ReactionModel? myReaction,
@@ -173,6 +188,7 @@ class AnnouncementModel extends Announcement {
       postType: postType ?? this.postType,
       createdAt: createdAt ?? this.createdAt,
       mediaBytes: mediaBytes ?? this.mediaBytes,
+      mediaPath: mediaPath ?? this.mediaPath,
     );
   }
 }

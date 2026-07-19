@@ -31,16 +31,22 @@ abstract class BroadcastRepository {
     Announcement announcement,
   );
 
-  ///
+  /// Local cache stream (single source of truth for cold-start seeding).
   Future<Either<Failures, Stream<List<Announcement>>>> watchAnnouncements();
+
+  /// Bounded real-time stream of announcements newer than [afterCreatedAt].
+  /// Emits only new posts so the feed can prepend them incrementally.
+  Future<Either<Failures, Stream<List<Announcement>>>> watchNewAnnouncements({
+    required int afterCreatedAt,
+  });
 
   ///
   Future<Either<Failures, Stream<List<Comment>>>> watchCommentsByAnnouncementId(
       String announcementId);
 
   ///
-  Future<Either<Failures, List<Reaction>>> watchReactionsByAnnouncementId(
-      String announcementId);
+  Future<Either<Failures, Stream<List<Reaction>>>>
+      watchReactionsByAnnouncementId(String announcementId);
 
   ///
   Future<Either<Failures, void>> addComment({
@@ -66,10 +72,10 @@ abstract class BroadcastRepository {
     required Reaction reaction,
   });
 
-  /// Fetch paginated announcements
+  /// Fetch paginated announcements using a `createdAt` millis cursor.
   Future<Either<Failures, PaginatedAnnouncementsResult>>
       fetchAnnouncementsPaginated({
-    String? lastDocumentId,
+    int? lastCreatedAt,
     int limit,
   });
 }

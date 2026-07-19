@@ -9,6 +9,11 @@ import 'package:fit_flex_club/src/features/chat/data/datasources/remote/chat_rem
 import 'package:fit_flex_club/src/features/chat/data/models/chat_model.dart';
 import 'package:fit_flex_club/src/features/chat/data/models/message_model.dart';
 import 'package:fit_flex_club/src/features/chat/data/repositories/chat_repository_impl.dart';
+import 'package:fit_flex_club/src/features/broadcast/data/datasources/broadcast_remote_datasource.dart';
+import 'package:fit_flex_club/src/features/broadcast/data/models/announcement_model.dart';
+import 'package:fit_flex_club/src/features/broadcast/data/models/comment_model.dart';
+import 'package:fit_flex_club/src/features/broadcast/data/models/reaction_model.dart';
+import 'package:fit_flex_club/src/features/broadcast/data/repositories/broadcast_repository_impl.dart';
 import 'package:fit_flex_club/src/features/client_management/data/models/client_weight_model.dart';
 import 'package:fit_flex_club/src/features/client_profile/data/datasources/remote/client_profile_remote_datasource.dart';
 import 'package:fit_flex_club/src/features/syncmanager/data/datasources/local/daos/sync_queue_dao.dart';
@@ -80,8 +85,69 @@ class SyncManagerRemoteDatasourceImpl extends SyncManagerRemoteDatasource {
   Future<void> syncData() async {
     try {
       final unSyncedData = await syncQueueDao.getUnsyncedData();
+      final broadcastRemote = getIt<BroadcastRemoteDatasource>();
 
       for (var dataRow in unSyncedData) {
+        // ----- Announcements feature -----
+        if (dataRow.event == AnnouncementsEvents.createEvent.name) {
+          final announcement =
+              AnnouncementModel.fromJson(jsonDecode(dataRow.data));
+          await broadcastRemote.createAnnouncement(announcement);
+          await syncQueueDao.markDataAsSynced(dataRow.id);
+          continue;
+        }
+        if (dataRow.event == AnnouncementsEvents.editEvent.name) {
+          final announcement =
+              AnnouncementModel.fromJson(jsonDecode(dataRow.data));
+          await broadcastRemote.editAnnouncement(announcement);
+          await syncQueueDao.markDataAsSynced(dataRow.id);
+          continue;
+        }
+        if (dataRow.event == AnnouncementsEvents.deleteEvent.name) {
+          final data = jsonDecode(dataRow.data);
+          await broadcastRemote.deleteAnnouncement(
+            announcementId: data['announcementId'],
+          );
+          await syncQueueDao.markDataAsSynced(dataRow.id);
+          continue;
+        }
+        if (dataRow.event == AnnouncementsEvents.addComment.name) {
+          final comment = CommentModel.fromJson(jsonDecode(dataRow.data));
+          await broadcastRemote.addComment(
+            announcementId: comment.announcementId,
+            comment: comment,
+          );
+          await syncQueueDao.markDataAsSynced(dataRow.id);
+          continue;
+        }
+        if (dataRow.event == AnnouncementsEvents.editComment.name) {
+          final comment = CommentModel.fromJson(jsonDecode(dataRow.data));
+          await broadcastRemote.updateComment(
+            announcementId: comment.announcementId,
+            comment: comment,
+          );
+          await syncQueueDao.markDataAsSynced(dataRow.id);
+          continue;
+        }
+        if (dataRow.event == AnnouncementsEvents.addReaction.name) {
+          final reaction = ReactionModel.fromJson(jsonDecode(dataRow.data));
+          await broadcastRemote.addReaction(
+            announcementId: reaction.announcementId,
+            reaction: reaction,
+          );
+          await syncQueueDao.markDataAsSynced(dataRow.id);
+          continue;
+        }
+        if (dataRow.event == AnnouncementsEvents.editReaction.name) {
+          final reaction = ReactionModel.fromJson(jsonDecode(dataRow.data));
+          await broadcastRemote.updateReaction(
+            announcementId: reaction.announcementId,
+            reaction: reaction,
+          );
+          await syncQueueDao.markDataAsSynced(dataRow.id);
+          continue;
+        }
+
         if (dataRow.event == ListenerEvents.addClientWeight.name) {
           final ClientWeightModel weight =
               ClientWeightModel.fromMap(jsonDecode(dataRow.data));

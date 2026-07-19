@@ -18,9 +18,13 @@ class WatchReactionsbyAnnouncmentIdCubit
       : super(WatchReactionsbyAnnouncmentIdInitial());
   StreamSubscription<List<Reaction>>? _reactionSubscription;
   Future<void> getReactionsByAnnouncementId(String announcementId) async {
+    await _reactionSubscription?.cancel();
+    _reactionSubscription = null;
+
     emit(WatchReactionsbyAnnouncmentIdLoading());
     final result = await watchReactionsByAnnouncementIdUsecase(
         Params(announcementId: announcementId));
+    if (isClosed) return;
 
     result?.fold(
       (l) {
@@ -30,29 +34,26 @@ class WatchReactionsbyAnnouncmentIdCubit
           ),
         );
       },
-      (reactions) {
-        emit(WatchReactionsbyAnnouncmentIdComplete(reactions: reactions));
+      (reactionsStream) {
+        _reactionSubscription = reactionsStream.listen(
+          (reactions) {
+            if (isClosed) return;
+            emit(
+              WatchReactionsbyAnnouncmentIdComplete(reactions: reactions),
+            );
+          },
+          onError: (error) {
+            if (isClosed) return;
+            emit(
+              WatchReactionsbyAnnouncmentIdError(
+                failure: CacheFailure(
+                  message: error.toString(),
+                ),
+              ),
+            );
+          },
+        );
       },
-      // (reactionsStream) {
-      //   _reactionSubscription = reactionsStream.listen(
-      //     (reactions) {
-      //       emit(
-      //         WatchReactionsbyAnnouncmentIdComplete(
-      //           reactions: reactions,
-      //         ),
-      //       );
-      //     },
-      //     onError: (error) {
-      //       emit(
-      //         WatchReactionsbyAnnouncmentIdError(
-      //           failure: CacheFailure(
-      //             message: error.toString(),
-      //           ),
-      //         ),
-      //       );
-      //     },
-      //   );
-      // },
     );
   }
 

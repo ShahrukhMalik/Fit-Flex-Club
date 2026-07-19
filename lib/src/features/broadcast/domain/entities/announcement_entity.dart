@@ -23,6 +23,11 @@ class Announcement extends Equatable {
   final String? content;
   final String? mediaUrl;
   final Uint8List? mediaBytes;
+
+  /// Local file path of picked media (transient; used to stream large media
+  /// such as video to storage via `putFile` without loading it into memory).
+  /// Not persisted to the local DB or Firestore.
+  final String? mediaPath;
   final PostType postType;
   final DateTime createdAt;
 
@@ -40,6 +45,7 @@ class Announcement extends Equatable {
     this.content,
     this.mediaUrl,
     this.mediaBytes,
+    this.mediaPath,
     required this.postType,
     required this.createdAt,
   });
@@ -58,6 +64,7 @@ class Announcement extends Equatable {
     String? content,
     String? mediaUrl,
     Uint8List? mediaBytes,
+    String? mediaPath,
     PostType? postType,
     DateTime? createdAt,
   }) {
@@ -75,6 +82,7 @@ class Announcement extends Equatable {
       content: content ?? this.content,
       mediaUrl: mediaUrl ?? this.mediaUrl,
       mediaBytes: mediaBytes ?? this.mediaBytes,
+      mediaPath: mediaPath ?? this.mediaPath,
       postType: postType ?? this.postType,
       createdAt: createdAt ?? this.createdAt,
     );
@@ -88,6 +96,7 @@ class Announcement extends Equatable {
         content,
         mediaUrl,
         mediaBytes,
+        mediaPath,
         postType,
         createdAt,
         trainerName,

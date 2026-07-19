@@ -323,7 +323,8 @@ class _FitFlexPostAnnouncmentsPageState
                             }
 
                             final hasText = controller.text.trim().isNotEmpty;
-                            final hasMedia = announcement.mediaBytes != null;
+                            final hasMedia = announcement.mediaBytes != null ||
+                                announcement.mediaPath != null;
 
                             if (!hasText && !hasMedia) {
                               PlatformDialog.showAlertDialog(
@@ -447,7 +448,7 @@ class _FitFlexPostAnnouncmentsPageState
                                     announcementNotifier.value =
                                         announcement.copyWith(
                                       postType: PostType.video,
-                                      mediaBytes: state.bytes,
+                                      mediaPath: state.path,
                                     );
                                   }
                                 }
@@ -472,7 +473,7 @@ class _FitFlexPostAnnouncmentsPageState
                                             borderRadius:
                                                 BorderRadius.circular(12),
                                             child: Image.memory(
-                                              state.bytes,
+                                              state.bytes!,
                                               width: double.infinity,
                                               height: 200,
                                               fit: BoxFit.cover,
@@ -506,7 +507,7 @@ class _FitFlexPostAnnouncmentsPageState
                                               borderRadius:
                                                   BorderRadius.circular(12),
                                               child: VideoPreview(
-                                                bytes: state.bytes,
+                                                filePath: state.path,
                                               ),
                                             ),
                                           ),

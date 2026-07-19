@@ -23,11 +23,17 @@ class WatchAnnouncementComplete extends WatchAnnouncementState {
   final bool hasMore;
   final bool isLoadingMore;
 
+  /// True when the most recent remote load failed (offline / transient error).
+  /// Lets the UI show a "couldn't load, retry" state instead of misreporting an
+  /// empty feed as "No announcements".
+  final bool loadFailed;
+
   const WatchAnnouncementComplete({
     required this.announcements,
     this.firstLoad = false,
     this.hasMore = true,
     this.isLoadingMore = false,
+    this.loadFailed = false,
   });
 
   WatchAnnouncementComplete copyWith({
@@ -35,15 +41,18 @@ class WatchAnnouncementComplete extends WatchAnnouncementState {
     bool? firstLoad,
     bool? hasMore,
     bool? isLoadingMore,
+    bool? loadFailed,
   }) {
     return WatchAnnouncementComplete(
       announcements: announcements ?? this.announcements,
       firstLoad: firstLoad ?? this.firstLoad,
       hasMore: hasMore ?? this.hasMore,
       isLoadingMore: isLoadingMore ?? this.isLoadingMore,
+      loadFailed: loadFailed ?? this.loadFailed,
     );
   }
 
   @override
-  List<Object> get props => [announcements, firstLoad, hasMore, isLoadingMore];
+  List<Object> get props =>
+      [announcements, firstLoad, hasMore, isLoadingMore, loadFailed];
 }

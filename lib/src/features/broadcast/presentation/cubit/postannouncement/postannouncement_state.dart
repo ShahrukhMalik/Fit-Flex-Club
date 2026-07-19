@@ -23,8 +23,14 @@ class PostAnnouncementError extends PostAnnouncementState {
 class MediaPickerInitial extends PostAnnouncementState {}
 
 class MediaPicked extends PostAnnouncementState {
-  final Uint8List bytes;
+  /// In-memory bytes (used for images). Null for video, which is streamed by
+  /// [path] to avoid loading the whole file into memory.
+  final Uint8List? bytes;
+  final String? path;
   final MediaType type;
 
-  const MediaPicked(this.bytes, this.type);
+  const MediaPicked(this.bytes, this.type, {this.path});
+
+  @override
+  List<Object> get props => [if (bytes != null) bytes!, if (path != null) path!, type];
 }

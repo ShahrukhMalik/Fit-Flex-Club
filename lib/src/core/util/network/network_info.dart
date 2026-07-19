@@ -13,8 +13,9 @@ class NetworkInfoImpl implements NetworkInfo {
 
   @override
   Future<bool> get isConnected async {
-    var result = await _connectivity.checkConnectivity();
-    return (result[0] != ConnectivityResult.wifi ||
-        result[0] != ConnectivityResult.mobile);
+    final result = await _connectivity.checkConnectivity();
+    // Connected if any active interface is not "none". The previous
+    // `!= wifi || != mobile` was a tautology that always returned true.
+    return result.any((r) => r != ConnectivityResult.none);
   }
 }

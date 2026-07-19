@@ -9,7 +9,7 @@ import 'package:fit_flex_club/src/features/broadcast/domain/usecases/broadcast_u
 import 'package:injectable/injectable.dart';
 
 abstract class WatchReactionsByAnnouncementIdUsecase extends BroadcastUsecase
-    implements UseCase<List<Reaction>, Params> {}
+    implements UseCase<Stream<List<Reaction>>, Params> {}
 
 class Params extends Equatable {
   final String announcementId;
@@ -25,7 +25,7 @@ class WatchReactionsByAnnouncementIdUsecaseImpl
   WatchReactionsByAnnouncementIdUsecaseImpl(
       {required this.broadcastRepository});
   @override
-  Future<Either<Failures, List<Reaction>>> call(Params params) {
+  Future<Either<Failures, Stream<List<Reaction>>>> call(Params params) {
     return broadcastRepository.watchReactionsByAnnouncementId(
       params.announcementId,
     );

@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dartz/dartz.dart';
 import 'package:equatable/equatable.dart';
 import 'package:fit_flex_club/src/core/util/error/failures.dart';
@@ -10,16 +9,17 @@ import 'package:injectable/injectable.dart';
 
 /// Parameters for fetching paginated announcements
 class FetchAnnouncementsPaginatedParams extends Equatable {
-  final DocumentSnapshot? lastDocument;
+  /// `createdAt` millis of the last item already loaded; null for the first page.
+  final int? lastCreatedAt;
   final int limit;
 
   const FetchAnnouncementsPaginatedParams({
-    this.lastDocument,
+    this.lastCreatedAt,
     this.limit = 10,
   });
 
   @override
-  List<Object?> get props => [lastDocument?.id, limit];
+  List<Object?> get props => [lastCreatedAt, limit];
 }
 
 /// Use case for fetching paginated announcements
@@ -40,7 +40,7 @@ class FetchAnnouncementsPaginatedUsecaseImpl
     FetchAnnouncementsPaginatedParams params,
   ) {
     return broadcastRepository.fetchAnnouncementsPaginated(
-      lastDocumentId: params.lastDocument?.id,
+      lastCreatedAt: params.lastCreatedAt,
       limit: params.limit,
     );
   }

@@ -44,9 +44,6 @@ class BroadcastRepositoryImpl extends BroadcastRepository {
   final SyncQueueDao syncQueue;
   final SharedPrefsUtil prefs;
 
-  // Stream subscriptions for proper lifecycle management
-  StreamSubscription<List<AnnouncementModel>>? _announcementSubscription;
-  StreamSubscription<List<CommentModel>>? _commentsSubscription;
 
   BroadcastRepositoryImpl({
     required this.networkInfo,
@@ -123,7 +120,7 @@ class BroadcastRepositoryImpl extends BroadcastRepository {
           await syncQueue.logSyncAction(
             AnnouncementsEvents.addComment.name,
             "Add Comment",
-            CommentModel.fromEntity(comment).toJson(),
+            model.toJson(),
           ),
         );
       }
@@ -210,28 +207,11 @@ class BroadcastRepositoryImpl extends BroadcastRepository {
   @override
   Future<Either<Failures, Stream<List<Announcement>>>>
       watchAnnouncements() async {
+    // Local cache stream. The feed cubit consumes only its first emission to
+    // seed the in-memory list on cold start (instant, offline-capable); it does
+    // NOT keep this subscription open, so a like/comment write no longer
+    // re-emits and re-materialises the entire feed.
     try {
-      final isConnected = await networkInfo.isConnected ?? false;
-
-      if (isConnected) {
-        final remoteAnnouncementStream =
-            await broadcastRemoteDatasource.watchAnnouncements();
-
-        // Cancel previous subscription to prevent memory leaks
-        await _announcementSubscription?.cancel();
-
-        // Store new subscription for proper lifecycle management
-        _announcementSubscription = remoteAnnouncementStream.listen(
-          (remoteAnnouncements) async {
-            await broadcastLocalDatasource
-                .insertAnnouncements(remoteAnnouncements);
-          },
-          onError: (e) {
-            // Handle remote stream errors
-          },
-          cancelOnError: false,
-        );
-      }
       return Right(broadcastLocalDatasource.watchAnnouncements());
     } on ServerException catch (error) {
       return Left(
@@ -246,6 +226,43 @@ class BroadcastRepositoryImpl extends BroadcastRepository {
           message: error.errorMessage,
           code: error.errorCode,
         ),
+      );
+    }
+  }
+
+  @override
+  Future<Either<Failures, Stream<List<Announcement>>>> watchNewAnnouncements({
+    required int afterCreatedAt,
+  }) async {
+    try {
+      final isConnected = await networkInfo.isConnected ?? false;
+      if (!isConnected) {
+        // Nothing to stream while offline; the cached feed already shows.
+        return Right(Stream<List<Announcement>>.empty());
+      }
+
+      final remoteStream = await broadcastRemoteDatasource.watchNewAnnouncements(
+        afterCreatedAt: afterCreatedAt,
+      );
+
+      // Write new posts through to the local cache before handing them to the
+      // cubit. The subscription is owned by the caller (cubit), so it is torn
+      // down with the screen — no lingering singleton subscription.
+      final synced = remoteStream.asyncMap((items) async {
+        if (items.isNotEmpty) {
+          await broadcastLocalDatasource.insertAnnouncements(items);
+        }
+        return items.cast<Announcement>();
+      });
+
+      return Right(synced);
+    } on ServerException catch (error) {
+      return Left(
+        ServerFailure(message: error.errorMessage, code: error.errorCode),
+      );
+    } on CacheException catch (error) {
+      return Left(
+        CacheFailure(message: error.errorMessage, code: error.errorCode),
       );
     }
   }
@@ -539,25 +556,41 @@ class BroadcastRepositoryImpl extends BroadcastRepository {
       final isConnected = await networkInfo.isConnected ?? false;
       final localCommentsStream = await broadcastLocalDatasource
           .watchCommentsByAnnouncementId(announcementId);
-      if (isConnected) {
-        final remoteCommentsStream = await broadcastRemoteDatasource
-            .watchCommentsByAnnouncementId(announcementId);
 
-        // Cancel previous subscription to prevent memory leaks
-        await _commentsSubscription?.cancel();
+      if (!isConnected) {
+        return Right(localCommentsStream);
+      }
 
-        // Store new subscription for proper lifecycle management
-        _commentsSubscription = remoteCommentsStream.listen(
+      // Bridge remote -> local for the lifetime of THIS subscription only.
+      // The subscriptions are owned by the returned stream (not by a shared
+      // field on this singleton), so multiple concurrent watchers no longer
+      // cancel each other's remote sync.
+      final remoteCommentsStream = await broadcastRemoteDatasource
+          .watchCommentsByAnnouncementId(announcementId);
+
+      final controller = StreamController<List<Comment>>();
+      StreamSubscription<List<Comment>>? localSub;
+      StreamSubscription<List<CommentModel>>? remoteSub;
+
+      controller.onListen = () {
+        localSub = localCommentsStream.listen(
+          controller.add,
+          onError: controller.addError,
+        );
+        remoteSub = remoteCommentsStream.listen(
           (remoteComments) async {
             await broadcastLocalDatasource.insertComments(remoteComments);
           },
-          onError: (e) {
-            // Handle remote stream errors
-          },
+          onError: (_) {},
           cancelOnError: false,
         );
-      }
-      return Right(localCommentsStream);
+      };
+      controller.onCancel = () async {
+        await localSub?.cancel();
+        await remoteSub?.cancel();
+      };
+
+      return Right(controller.stream);
     } on ServerException catch (error) {
       return Left(
         ServerFailure(
@@ -576,31 +609,48 @@ class BroadcastRepositoryImpl extends BroadcastRepository {
   }
 
   @override
-  Future<Either<Failures, List<Reaction>>> watchReactionsByAnnouncementId(
+  Future<Either<Failures, Stream<List<Reaction>>>>
+      watchReactionsByAnnouncementId(
     String announcementId,
   ) async {
     try {
       final isConnected = await networkInfo.isConnected ?? false;
       final localReactionsStream = await broadcastLocalDatasource
           .watchReactionsByAnnouncementId(announcementId);
-      if (isConnected) {
-        final remoteReactionsStream = await broadcastRemoteDatasource
-            .watchReactionsByAnnouncementId(announcementId);
-        await broadcastLocalDatasource.insertReactions(remoteReactionsStream);
-        return Right(remoteReactionsStream);
-        // Listen without awaiting the full stream
-        // remoteReactionsStream.listen(
-        //   (remoteReactions) async {
-        //     await broadcastLocalDatasource
-        //         .insertReactions(remoteReactions); // ✅ update local
-        //   },
-        //   onError: (e) {
-        //     // optional: handle remote stream errors
-        //   },
-        //   cancelOnError: false, // keep syncing even after recoverable errors
-        // );
+
+      if (!isConnected) {
+        return Right(localReactionsStream);
       }
-      return Right(localReactionsStream);
+
+      // Bridge remote -> local, scoped to this subscription's lifetime (see
+      // watchCommentsByAnnouncementId for the rationale). The UI reads from the
+      // local stream so it stays consistent with the cached feed.
+      final remoteReactionsStream = await broadcastRemoteDatasource
+          .watchReactionsByAnnouncementId(announcementId);
+
+      final controller = StreamController<List<Reaction>>();
+      StreamSubscription<List<Reaction>>? localSub;
+      StreamSubscription<List<ReactionModel>>? remoteSub;
+
+      controller.onListen = () {
+        localSub = localReactionsStream.listen(
+          controller.add,
+          onError: controller.addError,
+        );
+        remoteSub = remoteReactionsStream.listen(
+          (remoteReactions) async {
+            await broadcastLocalDatasource.insertReactions(remoteReactions);
+          },
+          onError: (_) {},
+          cancelOnError: false,
+        );
+      };
+      controller.onCancel = () async {
+        await localSub?.cancel();
+        await remoteSub?.cancel();
+      };
+
+      return Right(controller.stream);
     } on ServerException catch (error) {
       return Left(
         ServerFailure(
@@ -651,18 +701,16 @@ class BroadcastRepositoryImpl extends BroadcastRepository {
   @override
   Future<Either<Failures, PaginatedAnnouncementsResult>>
       fetchAnnouncementsPaginated({
-    String? lastDocumentId,
+    int? lastCreatedAt,
     int limit = 10,
   }) async {
     try {
       final isConnected = await networkInfo.isConnected ?? false;
 
       if (isConnected) {
-        // For now, we pass null for lastDocument since we need DocumentSnapshot
-        // The cubit will manage the actual DocumentSnapshot state
         final result =
             await broadcastRemoteDatasource.fetchAnnouncementsPaginated(
-          lastDocument: null, // TODO: Will be enhanced to pass actual document
+          lastCreatedAt: lastCreatedAt,
           limit: limit,
         );
 

@@ -1,5 +1,5 @@
-// dart format width=80
 // GENERATED CODE - DO NOT MODIFY BY HAND
+// dart format width=80
 
 // **************************************************************************
 // InjectableConfigGenerator
@@ -74,6 +74,8 @@ import '../../../features/broadcast/domain/usecases/watch_announcement_usecase.d
     as _i17;
 import '../../../features/broadcast/domain/usecases/watch_comments_by_announcement_id_usecase.dart'
     as _i732;
+import '../../../features/broadcast/domain/usecases/watch_new_announcements_usecase.dart'
+    as _i27;
 import '../../../features/broadcast/domain/usecases/watch_reactions_by_announcment_id_usecase.dart'
     as _i940;
 import '../../../features/broadcast/presentation/cubit/addcomment/addcomment_cubit.dart'
@@ -253,8 +255,8 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i59.FirebaseAuth>(() => registerModule.auth);
     gh.factory<_i974.FirebaseFirestore>(() => registerModule.db);
-    gh.singleton<_i987.AppDatabase>(() => registerModule.localDb);
     gh.singleton<_i769.PlatformButton>(() => _i769.PlatformButton());
+    gh.singleton<_i987.AppDatabase>(() => registerModule.localDb);
     gh.singleton<_i826.WorkoutPlanManagementRemotedatasource>(
         () => _i826.WorkoutPlanManagementRemotedatasourceImpl(
               auth: gh<_i59.FirebaseAuth>(),
@@ -268,13 +270,13 @@ extension GetItInjectableX on _i174.GetIt {
               db: gh<_i974.FirebaseFirestore>(),
               prefs: gh<_i878.SharedPrefsUtil>(),
             ));
-    gh.factory<_i729.ChatDao>(() => _i729.ChatDao(gh<_i987.AppDatabase>()));
-    gh.factory<_i593.WorkoutHistoryDao>(
-        () => _i593.WorkoutHistoryDao(gh<_i987.AppDatabase>()));
-    gh.factory<_i663.SyncQueueDao>(
-        () => _i663.SyncQueueDao(gh<_i987.AppDatabase>()));
     gh.factory<_i595.BroadcastDao>(
         () => _i595.BroadcastDao(gh<_i987.AppDatabase>()));
+    gh.factory<_i729.ChatDao>(() => _i729.ChatDao(gh<_i987.AppDatabase>()));
+    gh.factory<_i663.SyncQueueDao>(
+        () => _i663.SyncQueueDao(gh<_i987.AppDatabase>()));
+    gh.factory<_i593.WorkoutHistoryDao>(
+        () => _i593.WorkoutHistoryDao(gh<_i987.AppDatabase>()));
     gh.singleton<_i40.AuthRemoteDatasource>(() => _i40.AuthRemoteDatasourceImpl(
           gh<_i878.SharedPrefsUtil>(),
           gh<_i974.FirebaseFirestore>(),
@@ -475,6 +477,9 @@ extension GetItInjectableX on _i174.GetIt {
         _i1009.PostAnnouncementCubit(gh<_i671.PostAnnouncementUsecase>()));
     gh.singleton<_i447.LogOutUsecase>(() =>
         _i447.LogOutUsecaseImpl(authRepository: gh<_i20.AuthRepository>()));
+    gh.singleton<_i27.WatchNewAnnouncementsUsecase>(() =>
+        _i27.WatchNewAnnouncementsUsecaseImpl(
+            broadcastRepository: gh<_i196.BroadcastRepository>()));
     gh.singleton<_i732.WatchCommentsByAnnouncementIdUsecase>(() =>
         _i732.WatchCommentsByAnnouncementIdUsecaseImpl(
             broadcastRepository: gh<_i196.BroadcastRepository>()));
@@ -537,6 +542,11 @@ extension GetItInjectableX on _i174.GetIt {
     gh.singleton<_i798.CheckConnectivityUsecase>(() =>
         _i798.CheckConnectivityUsecaseImpl(
             syncManagerRepository: gh<_i273.SyncManagerRepository>()));
+    gh.factory<_i843.WatchAnnouncementCubit>(() => _i843.WatchAnnouncementCubit(
+          gh<_i17.WatchAnnouncementUsecase>(),
+          gh<_i995.FetchAnnouncementsPaginatedUsecase>(),
+          gh<_i27.WatchNewAnnouncementsUsecase>(),
+        ));
     gh.factory<_i812.TrainerProfileBloc>(
         () => _i812.TrainerProfileBloc(gh<_i781.GetClientsUsecaseUsecase>()));
     gh.singleton<_i208.LogWorkoutHistoryUsecase>(() =>
@@ -576,10 +586,6 @@ extension GetItInjectableX on _i174.GetIt {
         () => _i797.AddReactionCubit(gh<_i580.AddReactionUsecase>()));
     gh.factory<_i397.SendMessageCubit>(
         () => _i397.SendMessageCubit(gh<_i1019.SendMessageUsecase>()));
-    gh.factory<_i843.WatchAnnouncementCubit>(() => _i843.WatchAnnouncementCubit(
-          gh<_i17.WatchAnnouncementUsecase>(),
-          gh<_i995.FetchAnnouncementsPaginatedUsecase>(),
-        ));
     gh.factory<_i1041.SendNotificationCubit>(
         () => _i1041.SendNotificationCubit(gh<_i92.SendNotificationUsecase>()));
     gh.factory<_i219.SyncmanagerBloc>(() => _i219.SyncmanagerBloc(

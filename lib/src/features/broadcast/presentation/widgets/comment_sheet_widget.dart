@@ -43,12 +43,15 @@ class CommentsSheet extends StatelessWidget {
                       itemCount: comments.length,
                       itemBuilder: (context, index) {
                         final comment = comments[index];
+                        final displayName = comment.userName.trim().isEmpty
+                            ? 'Anonymous'
+                            : comment.userName.trim();
                         return ListTile(
                           leading: CircleAvatar(
-                            child: Text(comment.userName[0].toUpperCase()),
+                            child: Text(displayName[0].toUpperCase()),
                           ),
                           title: Text(
-                            comment.userName,
+                            displayName,
                             style: TextStyle(fontWeight: FontWeight.w600),
                           ),
                           subtitle: Column(
