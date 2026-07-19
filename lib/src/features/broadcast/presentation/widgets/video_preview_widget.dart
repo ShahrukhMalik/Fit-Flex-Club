@@ -43,6 +43,7 @@ class _VideoPreviewState extends State<VideoPreview> {
   bool _showControls = false;
   double _videoAspectRatio = 16 / 9;
   bool _isVisible = false; // Track visibility state
+  bool _wasManuallyPaused = false; // Track explicit pause intention
   final String _visibilityKey = UniqueKey().toString();
 
   // ValueNotifiers for localized rebuilds
@@ -141,7 +142,7 @@ class _VideoPreviewState extends State<VideoPreview> {
     if (info.visibleFraction >= 0.3 && !_isInitialized && !_isLoading) {
       _initializeController();
     } else if (info.visibleFraction >= 0.5) {
-      if (_isInitialized && !_isPlayingNotifier.value) {
+      if (_isInitialized && !_isPlayingNotifier.value && !_wasManuallyPaused) {
         _controller?.play();
       }
     } else if (info.visibleFraction < 0.2) {
@@ -157,8 +158,10 @@ class _VideoPreviewState extends State<VideoPreview> {
     if (_controller == null) return;
     if (_isPlayingNotifier.value) {
       _controller!.pause();
+      _wasManuallyPaused = true;
     } else {
       _controller!.play();
+      _wasManuallyPaused = false;
     }
   }
 
@@ -189,8 +192,9 @@ class _VideoPreviewState extends State<VideoPreview> {
     final h = d.inHours;
     final m = d.inMinutes.remainder(60);
     final s = d.inSeconds.remainder(60);
-    if (h > 0)
+    if (h > 0) {
       return '$h:${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
+    }
     return '$m:${s.toString().padLeft(2, '0')}';
   }
 
@@ -266,7 +270,7 @@ class _VideoPreviewState extends State<VideoPreview> {
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: Colors.black.withOpacity(0.5),
+          color: Colors.black.withValues(alpha: 0.5),
           shape: BoxShape.circle,
         ),
         child:
@@ -285,7 +289,7 @@ class _VideoPreviewState extends State<VideoPreview> {
           return Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
             decoration: BoxDecoration(
-              color: Colors.black.withOpacity(0.8),
+              color: Colors.black.withValues(alpha: 0.8),
               borderRadius: BorderRadius.circular(4),
             ),
             child: Text(
@@ -316,7 +320,7 @@ class _VideoPreviewState extends State<VideoPreview> {
               : 0.0;
           return Container(
             height: 3,
-            color: Colors.white.withOpacity(0.3),
+            color: Colors.white.withValues(alpha: 0.3),
             alignment: Alignment.centerLeft,
             child: FractionallySizedBox(
               widthFactor: progress.clamp(0.0, 1.0),
@@ -330,7 +334,7 @@ class _VideoPreviewState extends State<VideoPreview> {
 
   Widget _buildControlsOverlay() {
     return Container(
-      color: Colors.black.withOpacity(0.4),
+      color: Colors.black.withValues(alpha: 0.4),
       child: Column(
         children: [
           // Top bar with fullscreen
@@ -344,7 +348,7 @@ class _VideoPreviewState extends State<VideoPreview> {
                   child: Container(
                     padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.5),
+                      color: Colors.black.withValues(alpha: 0.5),
                       borderRadius: BorderRadius.circular(4),
                     ),
                     child: const Icon(Icons.fullscreen,
@@ -366,7 +370,7 @@ class _VideoPreviewState extends State<VideoPreview> {
                     child: Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: Colors.black.withOpacity(0.6),
+                        color: Colors.black.withValues(alpha: 0.6),
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
@@ -401,7 +405,7 @@ class _VideoPreviewState extends State<VideoPreview> {
                             const RoundSliderThumbShape(enabledThumbRadius: 6),
                         overlayShape: SliderComponentShape.noOverlay,
                         activeTrackColor: Colors.red,
-                        inactiveTrackColor: Colors.white.withOpacity(0.3),
+                        inactiveTrackColor: Colors.white.withValues(alpha: 0.3),
                         thumbColor: Colors.red,
                       ),
                       child: Slider(

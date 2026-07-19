@@ -87,9 +87,9 @@ class _FitFlexReactionsPageState extends State<FitFlexReactionsPage>
     return Scaffold(
       appBar: PlatformAppbar.basicAppBar(
         title: "Reactions",
-        foregroundColor: globalColorScheme.primary,
+        foregroundColor: globalColorScheme.onSurface,
         context: context,
-        backgroundColor: globalColorScheme.onPrimaryContainer,
+        backgroundColor: globalColorScheme.surface,
       ),
       body: BlocListener<WatchReactionsbyAnnouncmentIdCubit,
           WatchReactionsbyAnnouncmentIdState>(
@@ -117,9 +117,33 @@ class _FitFlexReactionsPageState extends State<FitFlexReactionsPage>
           valueListenable: emojiTabs,
           builder: (context, emojis, _) {
             if (emojis.isEmpty || _tabController == null) {
-              return const Center(
-                child: Text(
-                  "No reactions found",
+              return Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: globalColorScheme.primaryContainer
+                            .withValues(alpha: 0.2),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.emoji_emotions_outlined,
+                        size: 40,
+                        color: globalColorScheme.primary,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'No reactions yet',
+                      style: TextStyle(
+                        color: globalColorScheme.onSurfaceVariant,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
                 ),
               );
             }
@@ -130,9 +154,14 @@ class _FitFlexReactionsPageState extends State<FitFlexReactionsPage>
                   tabAlignment: TabAlignment.start,
                   controller: _tabController!,
                   isScrollable: true,
-                  labelColor: globalColorScheme.primary,
+                  labelColor: globalColorScheme.onSurface,
                   unselectedLabelColor: globalColorScheme.onSurfaceVariant,
                   indicatorColor: globalColorScheme.primary,
+                  indicatorSize: TabBarIndicatorSize.tab,
+                  dividerColor:
+                      globalColorScheme.outline.withValues(alpha: 0.3),
+                  labelPadding:
+                      const EdgeInsets.symmetric(horizontal: 12),
                   tabs: emojis.map((emoji) {
                     if (emoji.emoji.emojiTitle == "All") {
                       return const Tab(
@@ -176,37 +205,97 @@ class _FitFlexReactionsPageState extends State<FitFlexReactionsPage>
                                   .toList();
 
                           if (filtered.isEmpty) {
-                            return const Center(child: Text('No reactions'));
+                            return Center(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(16),
+                                    decoration: BoxDecoration(
+                                      color: globalColorScheme
+                                          .primaryContainer
+                                          .withValues(alpha: 0.2),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Icon(
+                                      Icons.emoji_emotions_outlined,
+                                      size: 40,
+                                      color: globalColorScheme.primary,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Text(
+                                    'No reactions yet',
+                                    style: TextStyle(
+                                      color:
+                                          globalColorScheme.onSurfaceVariant,
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
                           }
 
                           return ListView.builder(
                             itemCount: filtered.length,
-                            itemBuilder: (_, i) => ListTile(
-                              dense: true,
-                              leading: CircleAvatar(
-                                backgroundColor:
-                                    globalColorScheme.primaryContainer,
-                                child: Text(
-                                  filtered[i].userName.isNotEmpty
-                                      ? filtered[i].userName[0]
-                                      : '?',
+                            itemBuilder: (_, i) => Container(
+                              margin: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: ListTile(
+                                dense: true,
+                                leading: CircleAvatar(
+                                  backgroundColor: Colors.transparent,
+                                  child: Container(
+                                    width: 40,
+                                    height: 40,
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        colors: [
+                                          globalColorScheme.primary,
+                                          globalColorScheme.secondary,
+                                        ],
+                                        begin: Alignment.topLeft,
+                                        end: Alignment.bottomRight,
+                                      ),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Center(
+                                      child: Text(
+                                        filtered[i].userName.isNotEmpty
+                                            ? filtered[i].userName[0]
+                                            : '?',
+                                        style: TextStyle(
+                                          color:
+                                              globalColorScheme.onPrimary,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                title: Text(
+                                  filtered[i].userName,
                                   style: TextStyle(
-                                      color:
-                                          globalColorScheme.onPrimaryContainer),
+                                    color: globalColorScheme.onSurface,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
-                              ),
-                              title: Text(
-                                filtered[i].userName,
-                                style: TextStyle(
-                                    color: globalColorScheme.onSurface),
-                              ),
-                              subtitle: Text(
-                                timeAgoSinceDate(
-                                  filtered[i].timestamp,
-                                ),
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: globalColorScheme.onSurfaceVariant,
+                                subtitle: Text(
+                                  timeAgoSinceDate(
+                                    filtered[i].timestamp,
+                                  ),
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color:
+                                        globalColorScheme.onSurfaceVariant,
+                                  ),
                                 ),
                               ),
                             ),
@@ -224,121 +313,3 @@ class _FitFlexReactionsPageState extends State<FitFlexReactionsPage>
     );
   }
 }
-
-// class _FitFlexReactionsPageState extends State<FitFlexReactionsPage>
-//     with SingleTickerProviderStateMixin {
-//   final ValueNotifier<List<Reaction>> originalReactionsNotifier =
-//       ValueNotifier([]);
-//   late TabController _tabController;
-//   final ValueNotifier<List<String>> emojiTabs = ValueNotifier([]);
-
-//   @override
-//   void initState() {
-//     super.initState();
-//     context
-//         .read<WatchReactionsbyAnnouncmentIdCubit>()
-//         .getReactionsByAnnouncementId(widget.announcementId);
-//     _tabController = TabController(
-//       length: emojiTabs.value.length,
-//       vsync: this,
-//     );
-//   }
-
-//   @override
-//   void dispose() {
-//     _tabController.dispose();
-//     super.dispose();
-//   }
-
-//   void _updateEmojiTabs(List<Reaction> reactions) {
-//     final uniqueEmojis =
-//         reactions.map((r) => r.emoji.emojiUrl).toSet().toList();
-//     emojiTabs.value = uniqueEmojis;
-
-//     _tabController = TabController(length: uniqueEmojis.length, vsync: this);
-//   }
-
-//   @override
-//   Widget build(BuildContext context) {
-//     return Scaffold(
-//       appBar: PlatformAppbar.basicAppBar(
-//         title: "Reactions",
-//         foregroundColor: globalColorScheme.primary,
-//         context: context,
-//         backgroundColor: globalColorScheme.onPrimaryContainer,
-//       ),
-//       body: BlocListener<WatchReactionsbyAnnouncmentIdCubit,
-//           WatchReactionsbyAnnouncmentIdState>(
-//         listener: (context, state) {
-//           if (state is WatchReactionsbyAnnouncmentIdComplete) {
-//             originalReactionsNotifier.value = state.reactions;
-//             _updateEmojiTabs(state.reactions);
-//           }
-//         },
-//         child: ValueListenableBuilder<List<Reaction>>(
-//           valueListenable: originalReactionsNotifier,
-//           builder: (context, reactions, _) {
-//             return ValueListenableBuilder<List<String>>(
-//               valueListenable: emojiTabs,
-//               builder: (context, tabs, _) {
-//                 if (tabs.isEmpty) {
-//                   return const Center(child: Text("No reactions yet"));
-//                 }
-
-//                 return Column(
-//                   children: [
-//                     TabBar(
-//                       controller: _tabController,
-//                       tabs: tabs
-//                           .map(
-//                             (emoji) => Tab(
-//                               child: Text(
-//                                 emoji,
-//                                 style: const TextStyle(
-//                                   fontSize: 24,
-//                                 ),
-//                               ),
-//                             ),
-//                           )
-//                           .toList(),
-//                       isScrollable: true,
-//                     ),
-//                     Expanded(
-//                       child: TabBarView(
-//                         controller: _tabController,
-//                         children: tabs.map(
-//                           (emoji) {
-//                             final filtered = reactions
-//                                 .where((r) => r.emoji.emojiUrl == emoji)
-//                                 .toList();
-//                             return ListView.builder(
-//                               itemCount: filtered.length,
-//                               itemBuilder: (context, index) {
-//                                 final r = filtered[index];
-//                                 return ListTile(
-//                                   leading: CircleAvatar(
-//                                     child: Text(
-//                                       r.userName[0],
-//                                     ),
-//                                   ),
-//                                   title: Text(r.userName),
-//                                   subtitle: Text(
-//                                     r.timestamp.toLocal().toString(),
-//                                   ),
-//                                 );
-//                               },
-//                             );
-//                           },
-//                         ).toList(),
-//                       ),
-//                     ),
-//                   ],
-//                 );
-//               },
-//             );
-//           },
-//         ),
-//       ),
-//     );
-//   }
-// }

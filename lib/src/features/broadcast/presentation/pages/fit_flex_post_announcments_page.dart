@@ -32,6 +32,35 @@ class _FitFlexPostAnnouncmentsPageState
   );
   final ValueNotifier<Announcement?> announcementNotifier = ValueNotifier(null);
 
+  @override
+  void dispose() {
+    controller.dispose();
+    postByNotifier.dispose();
+    announcementNotifier.dispose();
+    super.dispose();
+  }
+
+  void _clearMedia() {
+    final announcement = announcementNotifier.value;
+    if (announcement != null) {
+      // Entity.copyWith intentionally treats null as "keep the old value".
+      // Build a clean draft here so removing an attachment cannot accidentally
+      // publish the previously picked image or video.
+      announcementNotifier.value = Announcement(
+        id: announcement.id,
+        trainerId: announcement.trainerId,
+        gymId: announcement.gymId,
+        gymName: announcement.gymName,
+        trainerName: announcement.trainerName,
+        postedFor: announcement.postedFor,
+        content: announcement.content,
+        postType: PostType.text,
+        createdAt: announcement.createdAt,
+      );
+    }
+    context.read<PostAnnouncementCubit>().removeMedia();
+  }
+
   Future<void> showCustomPostAsSheet({
     required BuildContext context,
     required String selectedOption,
@@ -85,7 +114,7 @@ class _FitFlexPostAnnouncmentsPageState
         builder: (context) => Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: globalColorScheme.surface,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           ),
           child: SafeArea(
@@ -97,7 +126,7 @@ class _FitFlexPostAnnouncmentsPageState
                   style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
-                    color: Colors.black87,
+                    color: globalColorScheme.onSurface,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -112,7 +141,7 @@ class _FitFlexPostAnnouncmentsPageState
                       }
                     },
                     title: Text(option.name),
-                    activeColor: Theme.of(context).colorScheme.primary,
+                    activeColor: globalColorScheme.primary,
                   ),
                 ),
               ],
@@ -226,162 +255,202 @@ class _FitFlexPostAnnouncmentsPageState
           }
         },
         child: Scaffold(
-          floatingActionButton: FloatingActionButton(
+          backgroundColor: globalColorScheme.surfaceContainerHighest,
+          floatingActionButton: FloatingActionButton.extended(
             onPressed: () => _showMediaPickerSheet(context),
-            child: const Icon(Icons.photo_library),
+            backgroundColor: globalColorScheme.primary,
+            foregroundColor: globalColorScheme.onPrimary,
+            elevation: 4,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            icon: const Icon(Icons.add_photo_alternate_rounded),
+            label: Text(
+              'Add media',
+              style: TextStyle(fontWeight: FontWeight.w600),
+            ),
           ),
           body: Padding(
-            padding: const EdgeInsets.all(10),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
             child: Column(
               children: [
                 // Top Row
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    IconButton.filledTonal(
-                      color: globalColorScheme.onPrimaryContainer,
-                      onPressed: context.pop,
-                      icon: const Icon(Icons.close),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: globalColorScheme.surface,
+                    borderRadius: BorderRadius.circular(22),
+                    border: Border.all(
+                      color: globalColorScheme.outline.withValues(alpha: 0.3),
                     ),
-                    ValueListenableBuilder(
-                      valueListenable: postByNotifier,
-                      builder: (context, value, child) {
-                        return Row(
-                          spacing: 10,
-                          children: [
-                            // if (value != null) Icon(Icons.fitness_center),
-                            TextButton.icon(
-                              style: TextButton.styleFrom(
-                                backgroundColor: globalColorScheme
-                                    .onPrimaryContainer
-                                    .withOpacity(0.1),
-                                foregroundColor:
-                                    globalColorScheme.onPrimaryContainer,
-                                iconColor: globalColorScheme.onPrimaryContainer,
+                    boxShadow: [
+                      BoxShadow(
+                        color: globalColorScheme.primary.withValues(alpha: 0.06),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      IconButton.filledTonal(
+                        style: IconButton.styleFrom(
+                          backgroundColor: globalColorScheme.primaryContainer.withValues(alpha: 0.3),
+                        ),
+                        color: globalColorScheme.onPrimaryContainer,
+                        onPressed: context.pop,
+                        icon: const Icon(Icons.close),
+                      ),
+                      ValueListenableBuilder(
+                        valueListenable: postByNotifier,
+                        builder: (context, value, child) {
+                          return Row(
+                            spacing: 10,
+                            children: [
+                              // if (value != null) Icon(Icons.fitness_center),
+                              TextButton.icon(
+                                style: TextButton.styleFrom(
+                                  backgroundColor: globalColorScheme
+                                      .onPrimaryContainer
+                                      .withValues(alpha: 0.1),
+                                  foregroundColor:
+                                      globalColorScheme.onPrimaryContainer,
+                                  iconColor:
+                                      globalColorScheme.onPrimaryContainer,
+                                ),
+                                icon: Icon(Icons.arrow_drop_down_rounded),
+                                iconAlignment: IconAlignment.end,
+                                onPressed: () {
+                                  showCustomPostAsSheet(
+                                    context: context,
+                                    selectedOption: "Trainer: You",
+                                    onSelected: (value) {
+                                      postByNotifier.value = value;
+                                      final announcement =
+                                          announcementNotifier.value ??
+                                              Announcement(
+                                                id: '',
+                                                postType: PostType.text,
+                                                postedFor:
+                                                    postByNotifier.value ??
+                                                        PostedFor.Gym,
+                                                createdAt: DateTime.now(),
+                                              );
+                                      announcementNotifier.value =
+                                          announcement.copyWith(
+                                        postedFor: value,
+                                      );
+                                    },
+                                  );
+                                },
+                                label: Text(
+                                  value == null ? "Choose Post By" : value.name,
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
                               ),
-                              icon: Icon(Icons.arrow_drop_down_rounded),
-                              iconAlignment: IconAlignment.end,
-                              onPressed: () {
-                                showCustomPostAsSheet(
-                                  context: context,
-                                  selectedOption: "Trainer: You",
-                                  onSelected: (value) {
-                                    postByNotifier.value = value;
-                                    final announcement =
-                                        announcementNotifier.value ??
-                                            Announcement(
-                                              id: '',
-                                              postType: PostType.text,
-                                              postedFor: postByNotifier.value ??
-                                                  PostedFor.Gym,
-                                              createdAt: DateTime.now(),
-                                            );
-                                    announcementNotifier.value =
-                                        announcement.copyWith(
-                                      postedFor: value,
-                                    );
-                                  },
-                                );
-                              },
-                              label: Text(
-                                value == null ? "Choose Post By" : value.name,
-                              ),
+                            ],
+                          );
+                        },
+                      ),
+                      ValueListenableBuilder(
+                        valueListenable: postByNotifier,
+                        builder: (context, postBy, _) {
+                          return TextButton(
+                            style: TextButton.styleFrom(
+                              backgroundColor: globalColorScheme.primary,
+                              foregroundColor: globalColorScheme.onPrimary,
+                              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                             ),
-                          ],
-                        );
-                      },
-                    ),
-                    ValueListenableBuilder(
-                      valueListenable: postByNotifier,
-                      builder: (context, postBy, _) {
-                        return TextButton(
-                          style: TextButton.styleFrom(
-                            backgroundColor: globalColorScheme.primaryContainer
-                                .withOpacity(0.1),
-                          ),
-                          onPressed: () {
-                            if (postBy == null) {
-                              PlatformDialog.showAlertDialog(
-                                context: context,
-                                title: "Announcement",
-                                message:
-                                    "Choose wheather you are posting for Gym or Self as trainer,",
-                              );
-                              return;
-                            }
+                            onPressed: () {
+                              if (postBy == null) {
+                                PlatformDialog.showAlertDialog(
+                                  context: context,
+                                  title: "Announcement",
+                                  message:
+                                      "Choose wheather you are posting for Gym or Self as trainer,",
+                                );
+                                return;
+                              }
 
-                            final announcement = announcementNotifier.value;
+                              final announcement = announcementNotifier.value;
 
-                            if (announcement == null) {
-                              PlatformDialog.showAlertDialog(
-                                context: context,
-                                title: "Announcement",
-                                message:
-                                    "Add text or atleast one media image or video to proceed.",
-                              );
-                              return;
-                            }
+                              if (announcement == null) {
+                                PlatformDialog.showAlertDialog(
+                                  context: context,
+                                  title: "Announcement",
+                                  message:
+                                      "Add text or atleast one media image or video to proceed.",
+                                );
+                                return;
+                              }
 
-                            final hasText = controller.text.trim().isNotEmpty;
-                            final hasMedia = announcement.mediaBytes != null ||
-                                announcement.mediaPath != null;
+                              final hasText = controller.text.trim().isNotEmpty;
+                              final hasMedia =
+                                  announcement.mediaBytes != null ||
+                                      announcement.mediaPath != null;
 
-                            if (!hasText && !hasMedia) {
-                              PlatformDialog.showAlertDialog(
-                                context: context,
-                                title: "Announcement",
-                                message:
-                                    "Add text or at least one media image or video to proceed.",
-                              );
-                              return;
-                            }
+                              if (!hasText && !hasMedia) {
+                                PlatformDialog.showAlertDialog(
+                                  context: context,
+                                  title: "Announcement",
+                                  message:
+                                      "Add text or at least one media image or video to proceed.",
+                                );
+                                return;
+                              }
 
-                            if (!hasText && hasMedia) {
-                              PlatformDialog.showAlertDialog(
-                                context: context,
-                                title: "Announcement",
-                                message:
-                                    "Continue without message, only with image or video?",
-                                cancelText: 'Cancel',
-                                confirmText: 'Confirm',
-                                onCancel: () => context.pop(),
-                                onConfirm: () => context
+                              if (!hasText && hasMedia) {
+                                PlatformDialog.showAlertDialog(
+                                  context: context,
+                                  title: "Announcement",
+                                  message:
+                                      "Continue without message, only with image or video?",
+                                  cancelText: 'Cancel',
+                                  confirmText: 'Confirm',
+                                  onCancel: () => context.pop(),
+                                  onConfirm: () => context
+                                      .read<PostAnnouncementCubit>()
+                                      .postAnnouncement(announcement),
+                                );
+                                return;
+                              }
+
+                              if (hasText && !hasMedia) {
+                                context
                                     .read<PostAnnouncementCubit>()
-                                    .postAnnouncement(announcement),
-                              );
-                              return;
-                            }
+                                    .postAnnouncement(
+                                      announcement.copyWith(
+                                        postType: PostType.text,
+                                      ),
+                                    );
+                                return;
+                              }
 
-                            if (hasText && !hasMedia) {
+                              // If both text and media are present
                               context
                                   .read<PostAnnouncementCubit>()
-                                  .postAnnouncement(
-                                    announcement.copyWith(
-                                      postType: PostType.text,
-                                    ),
-                                  );
-                              return;
-                            }
-
-                            // If both text and media are present
-                            context
-                                .read<PostAnnouncementCubit>()
-                                .postAnnouncement(announcement);
-                          },
-                          child: Text(
-                            "Post",
-                            style: TextStyle(
-                              color: globalColorScheme.onPrimaryContainer,
-                              fontWeight: FontWeight.w700,
+                                  .postAnnouncement(announcement);
+                            },
+                            child: Text(
+                              "Post",
+                              style: TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 15,
+                              ),
                             ),
-                          ),
-                        );
-                      },
-                    ),
-                  ],
+                          );
+                        },
+                      ),
+                    ],
+                  ),
                 ),
 
-                const SizedBox(height: 10),
+                const SizedBox(height: 18),
 
                 // TextField and Media Preview
                 Expanded(
@@ -398,29 +467,45 @@ class _FitFlexPostAnnouncmentsPageState
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             // Auto-growing TextFormField
-                            TextFormField(
-                              controller: controller,
-                              maxLines: null,
-                              onChanged: (value) {
-                                final announcement =
-                                    announcementNotifier.value ??
-                                        Announcement(
-                                          id: '',
-                                          postType: PostType.text,
-                                          postedFor: postByNotifier.value ??
-                                              PostedFor.Gym,
-                                          createdAt: DateTime.now(),
-                                        );
-                                announcementNotifier.value =
-                                    announcement.copyWith(
-                                  content: value,
-                                );
-                              },
-                              keyboardType: TextInputType.multiline,
-                              decoration: const InputDecoration(
-                                hintText: 'Share your thoughts...',
-                                border: InputBorder.none,
-                                contentPadding: EdgeInsets.all(20),
+                            Container(
+                              decoration: BoxDecoration(
+                                color: globalColorScheme.surface,
+                                borderRadius: BorderRadius.circular(24),
+                                border: Border.all(
+                                  color: globalColorScheme.outline.withValues(alpha: 0.4),
+                                ),
+                              ),
+                              child: TextFormField(
+                                controller: controller,
+                                minLines: 7,
+                                maxLines: 12,
+                                onChanged: (value) {
+                                  final announcement =
+                                      announcementNotifier.value ??
+                                          Announcement(
+                                            id: '',
+                                            postType: PostType.text,
+                                            postedFor: postByNotifier.value ??
+                                                PostedFor.Gym,
+                                            createdAt: DateTime.now(),
+                                          );
+                                  announcementNotifier.value =
+                                      announcement.copyWith(
+                                    content: value,
+                                  );
+                                },
+                                keyboardType: TextInputType.multiline,
+                                textCapitalization:
+                                    TextCapitalization.sentences,
+                                decoration: InputDecoration(
+                                  hintText:
+                                      'Share an update with your members…',
+                                  hintStyle: TextStyle(
+                                    color: globalColorScheme.onSurfaceVariant,
+                                  ),
+                                  border: InputBorder.none,
+                                  contentPadding: const EdgeInsets.all(20),
+                                ),
                               ),
                             ),
 
@@ -472,24 +557,36 @@ class _FitFlexPostAnnouncmentsPageState
                                           child: ClipRRect(
                                             borderRadius:
                                                 BorderRadius.circular(12),
-                                            child: Image.memory(
-                                              state.bytes!,
-                                              width: double.infinity,
-                                              height: 200,
-                                              fit: BoxFit.cover,
-                                            ),
+                                            child: state.path != null
+                                                ? Image.file(
+                                                    File(state.path!),
+                                                    width: double.infinity,
+                                                    height: 240,
+                                                    fit: BoxFit.cover,
+                                                    filterQuality:
+                                                        FilterQuality.high,
+                                                  )
+                                                : Image.memory(
+                                                    state.bytes!,
+                                                    width: double.infinity,
+                                                    height: 240,
+                                                    fit: BoxFit.cover,
+                                                    filterQuality:
+                                                        FilterQuality.high,
+                                                  ),
                                           ),
                                         ),
                                         Positioned(
                                           top: 20,
                                           right: 10,
                                           child: IconButton.filledTonal(
-                                            color: Colors.black,
-                                            onPressed: () => context
-                                                .read<PostAnnouncementCubit>()
-                                                .removeMedia(),
+                                            style: IconButton.styleFrom(
+                                              backgroundColor: globalColorScheme.surface.withValues(alpha: 0.9),
+                                            ),
+                                            onPressed: _clearMedia,
                                             icon: Icon(
                                               Icons.close,
+                                              color: globalColorScheme.onSurface,
                                             ),
                                           ),
                                         )
@@ -516,12 +613,13 @@ class _FitFlexPostAnnouncmentsPageState
                                           top: 20,
                                           right: 10,
                                           child: IconButton.filledTonal(
-                                            color: Colors.black,
-                                            onPressed: () => context
-                                                .read<PostAnnouncementCubit>()
-                                                .removeMedia(),
+                                            style: IconButton.styleFrom(
+                                              backgroundColor: globalColorScheme.surface.withValues(alpha: 0.9),
+                                            ),
+                                            onPressed: _clearMedia,
                                             icon: Icon(
                                               Icons.close,
+                                              color: globalColorScheme.onSurface,
                                             ),
                                           ),
                                         )

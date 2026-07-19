@@ -432,9 +432,13 @@ class FeaturesPage extends StatelessWidget {
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 16),
                         child: Card(
-                          elevation: 2,
+                          elevation: 0,
+                          color: globalColorScheme.surface,
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
+                            borderRadius: BorderRadius.circular(20),
+                            side: BorderSide(
+                              color: globalColorScheme.outline.withValues(alpha: 0.3),
+                            ),
                           ),
                           child: Padding(
                             padding: const EdgeInsets.all(16),
@@ -447,17 +451,14 @@ class FeaturesPage extends StatelessWidget {
                                     Container(
                                       padding: const EdgeInsets.all(12),
                                       decoration: BoxDecoration(
-                                        color: feature.isPremium
-                                            ? Colors.amber.withOpacity(0.2)
-                                            : Colors.blue.withOpacity(0.2),
+                                        color: globalColorScheme.primaryContainer
+                                            .withValues(alpha: 0.3),
                                         borderRadius: BorderRadius.circular(12),
                                       ),
                                       child: Icon(
                                         feature.icon,
                                         size: 28,
-                                        color: feature.isPremium
-                                            ? Colors.amber
-                                            : Colors.blue,
+                                        color: globalColorScheme.primary,
                                       ),
                                     ),
                                     const SizedBox(width: 16),
@@ -471,9 +472,10 @@ class FeaturesPage extends StatelessWidget {
                                               Expanded(
                                                 child: Text(
                                                   feature.title,
-                                                  style: const TextStyle(
+                                                  style: TextStyle(
                                                     fontSize: 16,
                                                     fontWeight: FontWeight.bold,
+                                                    color: globalColorScheme.onSurface,
                                                   ),
                                                 ),
                                               ),
@@ -484,26 +486,26 @@ class FeaturesPage extends StatelessWidget {
                                                       horizontal: 8,
                                                       vertical: 4),
                                                   decoration: BoxDecoration(
-                                                    color: Colors.amber,
+                                                    color: globalColorScheme.primary,
                                                     borderRadius:
                                                         BorderRadius.circular(
                                                             12),
                                                   ),
-                                                  child: const Row(
+                                                  child: Row(
                                                     mainAxisSize:
                                                         MainAxisSize.min,
                                                     children: [
                                                       Icon(Icons.star,
                                                           size: 12,
-                                                          color: Colors.white),
-                                                      SizedBox(width: 4),
+                                                          color: globalColorScheme.onPrimary),
+                                                      const SizedBox(width: 4),
                                                       Text(
                                                         'Premium',
                                                         style: TextStyle(
                                                           fontSize: 12,
                                                           fontWeight:
                                                               FontWeight.bold,
-                                                          color: Colors.white,
+                                                          color: globalColorScheme.onPrimary,
                                                         ),
                                                       ),
                                                     ],
@@ -516,18 +518,18 @@ class FeaturesPage extends StatelessWidget {
                                                       horizontal: 8,
                                                       vertical: 4),
                                                   decoration: BoxDecoration(
-                                                    color: Colors.grey,
+                                                    color: globalColorScheme.onSurfaceVariant,
                                                     borderRadius:
                                                         BorderRadius.circular(
                                                             12),
                                                   ),
                                                   child: Text(
                                                     feature.comingSoon,
-                                                    style: const TextStyle(
+                                                    style: TextStyle(
                                                       fontSize: 12,
                                                       fontWeight:
                                                           FontWeight.bold,
-                                                      color: Colors.white,
+                                                      color: globalColorScheme.onPrimary,
                                                     ),
                                                   ),
                                                 ),
@@ -538,7 +540,7 @@ class FeaturesPage extends StatelessWidget {
                                             feature.description,
                                             style: TextStyle(
                                               fontSize: 14,
-                                              color: Colors.grey[700],
+                                              color: globalColorScheme.onSurfaceVariant,
                                             ),
                                           ),
                                         ],
@@ -559,11 +561,11 @@ class FeaturesPage extends StatelessWidget {
                                           },
                                         ),
                                         style: ElevatedButton.styleFrom(
-                                          backgroundColor: Colors.amber,
-                                          foregroundColor: Colors.white,
+                                          backgroundColor: globalColorScheme.primary,
+                                          foregroundColor: globalColorScheme.onPrimary,
                                           shape: RoundedRectangleBorder(
                                             borderRadius:
-                                                BorderRadius.circular(8),
+                                                BorderRadius.circular(14),
                                           ),
                                         ),
                                         child: const Text('Explore Feature'),
@@ -571,10 +573,13 @@ class FeaturesPage extends StatelessWidget {
                                     : OutlinedButton(
                                         onPressed: () {},
                                         style: OutlinedButton.styleFrom(
-                                          foregroundColor: Colors.blue,
+                                          foregroundColor: globalColorScheme.primary,
+                                          side: BorderSide(
+                                            color: globalColorScheme.primary,
+                                          ),
                                           shape: RoundedRectangleBorder(
                                             borderRadius:
-                                                BorderRadius.circular(8),
+                                                BorderRadius.circular(14),
                                           ),
                                         ),
                                         child: const Text('Explore Feature'),

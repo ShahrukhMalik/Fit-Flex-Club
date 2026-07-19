@@ -1,3 +1,4 @@
+import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
 import 'package:fit_flex_club/src/features/broadcast/domain/entities/comment_entity.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -23,24 +24,63 @@ class CommentsSheet extends StatelessWidget {
       child: Container(
         height: mediaQuery.size.height * 0.75,
         padding: const EdgeInsets.all(16),
-        margin: EdgeInsets.only(bottom: 100),
+        margin: const EdgeInsets.only(bottom: 100),
+        decoration: BoxDecoration(
+          color: globalColorScheme.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        ),
         child: Column(
           children: [
+            // Drag handle
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: 12),
+                decoration: BoxDecoration(
+                  color: globalColorScheme.outline,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            // Close button
             Align(
               alignment: Alignment.centerRight,
-              child: IconButton.filled(
-                onPressed: context.pop,
-                icon: Icon(
-                  Icons.close,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: globalColorScheme.primaryContainer
+                      .withValues(alpha: 0.3),
+                  shape: BoxShape.circle,
+                ),
+                child: IconButton(
+                  onPressed: context.pop,
+                  icon: Icon(
+                    Icons.close,
+                    color: globalColorScheme.onPrimaryContainer,
+                    size: 20,
+                  ),
                 ),
               ),
             ),
             // List of comments
             Expanded(
               child: comments.isEmpty
-                  ? Center(child: Text("No comments yet."))
-                  : ListView.builder(
+                  ? Center(
+                      child: Text(
+                        "No comments yet.",
+                        style: TextStyle(
+                          color: globalColorScheme.onSurfaceVariant,
+                          fontSize: 15,
+                        ),
+                      ),
+                    )
+                  : ListView.separated(
                       itemCount: comments.length,
+                      separatorBuilder: (context, index) => Divider(
+                        color:
+                            globalColorScheme.outline.withValues(alpha: 0.3),
+                        height: 1,
+                      ),
                       itemBuilder: (context, index) {
                         final comment = comments[index];
                         final displayName = comment.userName.trim().isEmpty
@@ -48,22 +88,57 @@ class CommentsSheet extends StatelessWidget {
                             : comment.userName.trim();
                         return ListTile(
                           leading: CircleAvatar(
-                            child: Text(displayName[0].toUpperCase()),
+                            backgroundColor: Colors.transparent,
+                            child: Container(
+                              width: 40,
+                              height: 40,
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: [
+                                    globalColorScheme.primary,
+                                    globalColorScheme.secondary,
+                                  ],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                ),
+                                shape: BoxShape.circle,
+                              ),
+                              child: Center(
+                                child: Text(
+                                  displayName[0].toUpperCase(),
+                                  style: TextStyle(
+                                    color: globalColorScheme.onPrimary,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ),
                           ),
                           title: Text(
                             displayName,
-                            style: TextStyle(fontWeight: FontWeight.w600),
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: globalColorScheme.onSurface,
+                            ),
                           ),
                           subtitle: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(comment.content),
+                              Text(
+                                comment.content,
+                                style: TextStyle(
+                                  color: globalColorScheme.onSurface,
+                                  height: 1.4,
+                                ),
+                              ),
                               const SizedBox(height: 4),
                               Text(
                                 DateFormat('hh:mm a • MMM dd')
                                     .format(comment.timestamp),
-                                style:
-                                    TextStyle(fontSize: 12, color: Colors.grey),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: globalColorScheme.onSurfaceVariant,
+                                ),
                               ),
                             ],
                           ),
@@ -73,40 +148,68 @@ class CommentsSheet extends StatelessWidget {
                       },
                     ),
             ),
-            // const SizedBox(height: 16),
             // TextField to add comment
             Row(
               children: [
                 Expanded(
-                  child: TextField(
-                    controller: _commentController,
-                    onSubmitted: (value) {
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: globalColorScheme.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(
+                        color: globalColorScheme.outline
+                            .withValues(alpha: 0.5),
+                      ),
+                    ),
+                    child: TextField(
+                      controller: _commentController,
+                      onSubmitted: (value) {
+                        final content = _commentController.text.trim();
+                        if (content.isNotEmpty) {
+                          onSend(content);
+                          _commentController.clear();
+                        }
+                      },
+                      decoration: InputDecoration(
+                        hintText: 'Add a comment...',
+                        hintStyle: TextStyle(
+                          color: globalColorScheme.onSurfaceVariant,
+                        ),
+                        border: InputBorder.none,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Container(
+                  margin: const EdgeInsets.only(left: 8),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        globalColorScheme.primary,
+                        globalColorScheme.primaryContainer,
+                      ],
+                    ),
+                    shape: BoxShape.circle,
+                  ),
+                  child: IconButton(
+                    icon: Icon(
+                      Icons.send_rounded,
+                      color: globalColorScheme.onPrimary,
+                      size: 20,
+                    ),
+                    onPressed: () {
                       final content = _commentController.text.trim();
                       if (content.isNotEmpty) {
                         onSend(content);
                         _commentController.clear();
                       }
                     },
-                    decoration: InputDecoration(
-                      hintText: 'Add a comment...',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      contentPadding:
-                          const EdgeInsets.symmetric(horizontal: 12),
-                    ),
                   ),
                 ),
-                IconButton(
-                  icon: Icon(Icons.send),
-                  onPressed: () {
-                    final content = _commentController.text.trim();
-                    if (content.isNotEmpty) {
-                      onSend(content);
-                      _commentController.clear();
-                    }
-                  },
-                )
               ],
             ),
           ],

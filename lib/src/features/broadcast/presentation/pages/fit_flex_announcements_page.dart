@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_appbar.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_dialog.dart';
@@ -13,6 +11,7 @@ import 'package:fit_flex_club/src/features/broadcast/presentation/pages/fit_flex
 import 'package:fit_flex_club/src/features/broadcast/presentation/widgets/announcement_card_widget.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
@@ -125,11 +124,12 @@ class _FitFlexAnnouncementsPageState extends State<FitFlexAnnouncementsPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       resizeToAvoidBottomInset: false,
+      backgroundColor: globalColorScheme.surfaceContainerHighest,
       appBar: PlatformAppbar.basicAppBar(
         title: "Announcements",
         foregroundColor: globalColorScheme.primary,
         context: context,
-        backgroundColor: globalColorScheme.onPrimaryContainer,
+        backgroundColor: globalColorScheme.surface,
         automaticallyImplyLeading: widget.isTrainer,
         onLeadingPressed: widget.isTrainer
             ? () {
@@ -147,14 +147,22 @@ class _FitFlexAnnouncementsPageState extends State<FitFlexAnnouncementsPage> {
               onPressed: () => context.go(
                 '${FitFlexTrainerHubPage.route}/${FitFlexAnnouncementsPage.route}/${FitFlexPostAnnouncmentsPage.route}',
               ),
-              icon: IconButton.filled(
-                onPressed: null,
-                icon: Icon(
-                  Icons.add,
-                ),
+              backgroundColor: globalColorScheme.primary,
+              foregroundColor: globalColorScheme.onPrimary,
+              elevation: 4,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
               ),
-              label: Text(
-                'Post',
+              extendedPadding:
+                  const EdgeInsets.symmetric(horizontal: 20),
+              icon: const Icon(Icons.edit_note_rounded),
+              label: const Text(
+                'New Post',
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 15,
+                  letterSpacing: 0.5,
+                ),
               ),
             )
           : null,
@@ -181,142 +189,312 @@ class _FitFlexAnnouncementsPageState extends State<FitFlexAnnouncementsPage> {
             );
           }
         },
-        child: Container(
-          color: globalColorScheme.surfaceContainerHighest, // Warm background
-          child: BlocConsumer<WatchAnnouncementCubit, WatchAnnouncementState>(
-            builder: (context, state) {
-              if (state is WatchAnnouncementComplete) {
-                final announcements = state.announcements;
+        child: BlocConsumer<WatchAnnouncementCubit, WatchAnnouncementState>(
+          builder: (context, state) {
+            if (state is WatchAnnouncementComplete) {
+              final announcements = state.announcements;
 
-                if (announcements.isEmpty) {
-                  return Center(
-                    child: Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.8),
-                        borderRadius: BorderRadius.circular(12),
+              if (announcements.isEmpty) {
+                return Center(
+                  child: Container(
+                    width: 320,
+                    padding: const EdgeInsets.all(24),
+                    decoration: BoxDecoration(
+                      color: globalColorScheme.surface,
+                      borderRadius: BorderRadius.circular(28),
+                      border: Border.all(
+                        color:
+                            globalColorScheme.outline.withValues(alpha: 0.3),
                       ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
+                      boxShadow: [
+                        BoxShadow(
+                          color: globalColorScheme.primary
+                              .withValues(alpha: 0.1),
+                          blurRadius: 20,
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 56,
+                          height: 56,
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [
+                                globalColorScheme.primary,
+                                globalColorScheme.secondary,
+                              ],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            ),
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                          child: Icon(
                             state.loadFailed
-                                ? "Couldn't load announcements.\nCheck your connection and try again."
-                                : 'No announcements done yet..',
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w500,
+                                ? Icons.cloud_off_outlined
+                                : Icons.campaign_outlined,
+                            color: globalColorScheme.onPrimary,
+                            size: 26,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          state.loadFailed
+                              ? "Couldn't load announcements.\nCheck your connection and try again."
+                              : 'No announcements yet',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.2,
+                            color: globalColorScheme.onSurface,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                        if (!state.loadFailed) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            'Updates from your trainer and gym will appear here.',
+                            style: TextStyle(
+                              color: globalColorScheme.onSurfaceVariant,
+                              fontSize: 13.5,
                             ),
                             textAlign: TextAlign.center,
                           ),
-                          if (state.loadFailed) ...[
-                            const SizedBox(height: 12),
-                            TextButton.icon(
-                              onPressed: () => context
-                                  .read<WatchAnnouncementCubit>()
-                                  .refreshAnnouncements(),
-                              icon: const Icon(Icons.refresh),
-                              label: const Text('Retry'),
-                            ),
-                          ],
                         ],
-                      ),
-                    ),
-                  );
-                }
-
-                // Extract pagination state for UI
-                final isLoadingMore = state.isLoadingMore;
-
-                return RefreshIndicator(
-                  onRefresh: () async {
-                    await context
-                        .read<WatchAnnouncementCubit>()
-                        .refreshAnnouncements();
-                  },
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: 110),
-                    child: ListView.builder(
-                      controller: _scrollController,
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      cacheExtent: MediaQuery.of(context).size.height * 2,
-                      // Add 1 for loading indicator when there's more to load
-                      itemCount: announcements.length + (isLoadingMore ? 1 : 0),
-                      itemBuilder: (context, index) {
-                        // Show loading indicator at the end
-                        if (index == announcements.length) {
-                          return Padding(
-                            padding: const EdgeInsets.all(16.0),
-                            child: Center(
-                              child: CupertinoActivityIndicator(),
+                        if (state.loadFailed) ...[
+                          const SizedBox(height: 12),
+                          TextButton.icon(
+                            onPressed: () => context
+                                .read<WatchAnnouncementCubit>()
+                                .refreshAnnouncements(),
+                            style: TextButton.styleFrom(
+                              foregroundColor: globalColorScheme.primary,
                             ),
-                          );
-                        }
-                        final announcement = announcements[index];
-                        // Stable per-item key: when items are prepended/merged,
-                        // Flutter matches existing cards by id and preserves
-                        // their state (video playback, scroll) instead of
-                        // rebuilding the whole list.
-                        return KeyedSubtree(
-                          key: ValueKey(announcement.id),
-                          child: ValueListenableBuilder(
-                            valueListenable: reactionsNotifier,
-                            builder: (context, reactions, _) {
-                              return ValueListenableBuilder(
-                                valueListenable: emojisNotifier,
-                                builder: (context, emojis, _) {
-                                  return AnnouncementCard(
-                                    announcement: announcement,
-                                    isTrainer: widget.isTrainer,
-                                    emojis: emojis,
-                                    myReaction: reactions[announcement.id],
-                                    onReactionUpdate: updateReaction,
-                                    timeAgoFormatter: timeAgoSinceDate,
-                                  );
-                                },
-                              );
-                            },
+                            icon: Icon(
+                              Icons.refresh,
+                              size: 20,
+                              color: globalColorScheme.primary,
+                            ),
+                            label: Text(
+                              'Retry',
+                              style: TextStyle(
+                                color: globalColorScheme.primary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                );
+              }
+
+              // Extract pagination state for UI
+              final isLoadingMore = state.isLoadingMore;
+
+              return RefreshIndicator(
+                color: globalColorScheme.primary,
+                onRefresh: () async {
+                  await context
+                      .read<WatchAnnouncementCubit>()
+                      .refreshAnnouncements();
+                },
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 104),
+                  child: ListView.builder(
+                    scrollCacheExtent: ScrollCacheExtent.pixels(
+                        MediaQuery.of(context).size.height * 2),
+                    controller: _scrollController,
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    // Header + optional footer loader.
+                    itemCount:
+                        announcements.length + (isLoadingMore ? 1 : 0) + 1,
+                    itemBuilder: (context, index) {
+                      if (index == 0) {
+                        return Padding(
+                          padding: const EdgeInsets.fromLTRB(0, 8, 0, 16),
+                          child: Container(
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [
+                                  globalColorScheme.primaryContainer
+                                      .withValues(alpha: 0.3),
+                                  globalColorScheme.primary
+                                      .withValues(alpha: 0.1),
+                                ],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              ),
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                color: globalColorScheme.primary
+                                    .withValues(alpha: 0.2),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 48,
+                                  height: 48,
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      colors: [
+                                        globalColorScheme.primary,
+                                        globalColorScheme.secondary,
+                                      ],
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
+                                    ),
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
+                                  child: Icon(
+                                    Icons.campaign_rounded,
+                                    color: globalColorScheme.onPrimary,
+                                    size: 24,
+                                  ),
+                                ),
+                                const SizedBox(width: 14),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Community Updates',
+                                        style: TextStyle(
+                                          color: globalColorScheme.onSurface,
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 19,
+                                          letterSpacing: -0.3,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 3),
+                                      Text(
+                                        'News from your trainer and gym',
+                                        style: TextStyle(
+                                          color: globalColorScheme
+                                              .onSurfaceVariant,
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         );
-                      },
+                      }
+                      index -= 1;
+                      // Show loading indicator at the end
+                      if (index == announcements.length) {
+                        return Padding(
+                          padding: const EdgeInsets.all(20),
+                          child: Center(
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                                vertical: 10,
+                              ),
+                              decoration: BoxDecoration(
+                                color: globalColorScheme.primaryContainer
+                                    .withValues(alpha: 0.2),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: CupertinoActivityIndicator(
+                                color: globalColorScheme.primary,
+                              ),
+                            ),
+                          ),
+                        );
+                      }
+                      final announcement = announcements[index];
+                      // Stable per-item key: when items are prepended/merged,
+                      // Flutter matches existing cards by id and preserves
+                      // their state (video playback, scroll) instead of
+                      // rebuilding the whole list.
+                      return KeyedSubtree(
+                        key: ValueKey(announcement.id),
+                        child: ValueListenableBuilder(
+                          valueListenable: reactionsNotifier,
+                          builder: (context, reactions, _) {
+                            return ValueListenableBuilder(
+                              valueListenable: emojisNotifier,
+                              builder: (context, emojis, _) {
+                                return AnnouncementCard(
+                                  announcement: announcement,
+                                  isTrainer: widget.isTrainer,
+                                  emojis: emojis,
+                                  myReaction: reactions[announcement.id],
+                                  onReactionUpdate: updateReaction,
+                                  timeAgoFormatter: timeAgoSinceDate,
+                                );
+                              },
+                            );
+                          },
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              );
+            }
+            if (state is WatchAnnouncementError) {
+              return Center(
+                child: Text(
+                  textAlign: TextAlign.justify,
+                  state.failure.message ?? "Something went wrong",
+                ),
+              );
+              // PlatformDialog.showAlertDialog(
+              //   context: context,
+              //   title: "Announcements",
+              //   message: state.failure.message ?? "Something went wrong",
+              // );
+            }
+            return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  SizedBox(
+                    width: 40,
+                    height: 40,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 3,
+                      color: globalColorScheme.primary,
                     ),
                   ),
-                );
-              }
-              if (state is WatchAnnouncementError) {
-                return Center(
-                  child: Text(
-                    textAlign: TextAlign.justify,
-                    state.failure.message ?? "Something went wrong",
+                  const SizedBox(height: 16),
+                  Text(
+                    'Loading updates...',
+                    style: TextStyle(
+                      color: globalColorScheme.onSurfaceVariant,
+                      fontSize: 14,
+                    ),
                   ),
-                );
-                // PlatformDialog.showAlertDialog(
-                //   context: context,
-                //   title: "Announcements",
-                //   message: state.failure.message ?? "Something went wrong",
-                // );
-              }
-              return Center(
-                child: CircularProgressIndicator(),
+                ],
+              ),
+            );
+          },
+          listener: (context, state) {
+            if (state is WatchAnnouncementComplete) {
+              _seedReactionsFromServer(state.announcements);
+            }
+            if (state is WatchAnnouncementError) {
+              PlatformDialog.showAlertDialog(
+                onConfirm: () {
+                  // context.pop();
+                  context.go('/');
+                },
+                context: context,
+                title: "Announcements",
+                message: state.failure.message ?? "Something went wrong",
               );
-            },
-            listener: (context, state) {
-              if (state is WatchAnnouncementComplete) {
-                _seedReactionsFromServer(state.announcements);
-              }
-              if (state is WatchAnnouncementError) {
-                PlatformDialog.showAlertDialog(
-                  onConfirm: () {
-                    // context.pop();
-                    context.go('/');
-                  },
-                  context: context,
-                  title: "Announcements",
-                  message: state.failure.message ?? "Something went wrong",
-                );
-              }
-            },
-          ),
+            }
+          },
         ),
       ),
     );

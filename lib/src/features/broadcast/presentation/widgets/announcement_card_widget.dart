@@ -46,19 +46,19 @@ class AnnouncementCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 8),
+      margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: globalColorScheme.surface, // Warm cream instead of white
-        borderRadius: BorderRadius.circular(12),
+        color: globalColorScheme.surface,
+        borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+            color: globalColorScheme.primary.withValues(alpha: 0.08),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
           ),
         ],
         border: Border.all(
-          color: globalColorScheme.outline.withOpacity(0.3),
+          color: globalColorScheme.outline.withValues(alpha: 0.2),
           width: 1,
         ),
       ),
@@ -78,9 +78,18 @@ class AnnouncementCard extends StatelessWidget {
           _buildEngagementStats(context),
 
           // Divider
-          Divider(
+          Container(
             height: 1,
-            color: globalColorScheme.outline.withOpacity(0.3),
+            margin: const EdgeInsets.symmetric(horizontal: 16),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  globalColorScheme.outline.withValues(alpha: 0.0),
+                  globalColorScheme.outline.withValues(alpha: 0.4),
+                  globalColorScheme.outline.withValues(alpha: 0.0),
+                ],
+              ),
+            ),
           ),
 
           // Actions
@@ -101,15 +110,19 @@ class AnnouncementCard extends StatelessWidget {
         children: [
           // Avatar
           Container(
-            width: 40,
-            height: 40,
+            width: 42,
+            height: 42,
             decoration: BoxDecoration(
-              color: globalColorScheme.primary.withOpacity(0.1),
+              gradient: LinearGradient(
+                colors: [globalColorScheme.primary, globalColorScheme.secondary],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
               shape: BoxShape.circle,
             ),
             child: Icon(
               Icons.fitness_center,
-              color: globalColorScheme.primary,
+              color: globalColorScheme.onPrimary,
               size: 20,
             ),
           ),
@@ -122,18 +135,17 @@ class AnnouncementCard extends StatelessWidget {
                 Text(
                   name,
                   style: TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 15,
-                    color: globalColorScheme.onSurface, // Main text color
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15.5,
+                    color: globalColorScheme.onSurface,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  timeAgoFormatter(announcement.createdAt),
+                  '· ${timeAgoFormatter(announcement.createdAt)}',
                   style: TextStyle(
                     fontSize: 12,
-                    color: globalColorScheme
-                        .onSurfaceVariant, // Secondary text color
+                    color: globalColorScheme.onSurfaceVariant,
                   ),
                 ),
               ],
@@ -149,10 +161,11 @@ class AnnouncementCard extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       child: Text(
         announcement.content ?? '',
-        style: const TextStyle(
-          fontSize: 14,
-          color: Color(0xFF333333),
-          height: 1.4,
+        style: TextStyle(
+          fontSize: 14.5,
+          color: globalColorScheme.onSurface,
+          height: 1.5,
+          letterSpacing: 0.1,
         ),
       ),
     );
@@ -209,29 +222,68 @@ class AnnouncementCard extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-      child: Row(
+      child: Column(
         children: [
-          if (hasReactions)
-            GestureDetector(
-              onTap: () => _openReactions(context),
-              child: Text(
-                '${announcement.reactionCount} reactions',
-                style: TextStyle(
-                    fontSize: 13, color: globalColorScheme.onSurfaceVariant),
-              ),
-            ),
-          if (hasReactions && hasComments)
-            Text(' • ',
-                style: TextStyle(color: globalColorScheme.onSurfaceVariant)),
-          if (hasComments)
-            GestureDetector(
-              onTap: () => _openComments(context),
-              child: Text(
-                '${announcement.commentsCount} comments',
-                style: TextStyle(
-                    fontSize: 13, color: globalColorScheme.onSurfaceVariant),
-              ),
-            ),
+          Row(
+            children: [
+              if (hasReactions)
+                GestureDetector(
+                  onTap: () => _openReactions(context),
+                  child: Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: '${announcement.reactionCount}',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: globalColorScheme.primary,
+                          ),
+                        ),
+                        TextSpan(
+                          text: ' reactions',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: globalColorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              if (hasReactions && hasComments)
+                Text(
+                  ' • ',
+                  style: TextStyle(color: globalColorScheme.onSurfaceVariant),
+                ),
+              if (hasComments)
+                GestureDetector(
+                  onTap: () => _openComments(context),
+                  child: Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: '${announcement.commentsCount}',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: globalColorScheme.primary,
+                          ),
+                        ),
+                        TextSpan(
+                          text: ' comments',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: globalColorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 4),
         ],
       ),
     );
@@ -262,7 +314,7 @@ class AnnouncementCard extends StatelessWidget {
 
   Widget _buildActions(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       child: Row(
         children: [
           // Like button
@@ -271,22 +323,23 @@ class AnnouncementCard extends StatelessWidget {
               icon: myReaction != null
                   ? Image.network(myReaction!.emoji.emojiUrl,
                       width: 24, height: 24)
-                  : Image.asset('assets/emojis/like.png',
-                      width: 24, height: 24),
+                  : Icon(Icons.thumb_up_outlined,
+                      size: 22, color: globalColorScheme.onSurfaceVariant),
               label: myReaction?.emoji.emojiTitle ?? 'Like',
               onTap: () => _handleLike(context),
               onLongPress: () => _showReactionPicker(context),
             ),
           ),
           Container(
-              width: 1,
-              height: 24,
-              color: globalColorScheme.outline.withOpacity(0.5)),
+            width: 1,
+            height: 24,
+            color: globalColorScheme.outline.withValues(alpha: 0.3),
+          ),
           // Comment button
           Expanded(
             child: _ActionButton(
-              icon: Image.asset('assets/emojis/comments.png',
-                  width: 24, height: 24),
+              icon: Icon(Icons.chat_bubble_outline,
+                  size: 22, color: globalColorScheme.onSurfaceVariant),
               label: 'Comment',
               onTap: () => _openComments(context),
             ),
@@ -320,47 +373,71 @@ class AnnouncementCard extends StatelessWidget {
     showDialog(
       context: context,
       barrierColor: Colors.transparent,
-      builder: (dialogContext) => Center(
-        child: Container(
-          margin: const EdgeInsets.symmetric(horizontal: 32),
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(32),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.15),
-                blurRadius: 16,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: emojis.map((emoji) {
-              return GestureDetector(
-                onTap: () {
-                  Navigator.pop(dialogContext);
-                  final reaction = Reaction(
-                    userId: '',
-                    id: '',
-                    announcementId: announcement.id,
-                    userName: '',
-                    emoji: emoji,
-                    timestamp: DateTime.now(),
-                  );
-                  onReactionUpdate(announcement.id, reaction);
-                  context.read<AddReactionCubit>().addReaction(
-                        reaction: reaction,
-                        announcementId: announcement.id,
-                      );
-                },
-                child: Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: Image.network(emoji.emojiUrl, width: 32, height: 32),
+      builder: (dialogContext) => Align(
+        alignment: const Alignment(0, 0.4),
+        child: Material(
+          color: Colors.transparent,
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 32),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+            decoration: BoxDecoration(
+              color: globalColorScheme.surface,
+              borderRadius: BorderRadius.circular(28),
+              boxShadow: [
+                BoxShadow(
+                  color: globalColorScheme.primary.withValues(alpha: 0.15),
+                  blurRadius: 16,
+                  offset: const Offset(0, 4),
                 ),
-              );
-            }).toList(),
+              ],
+              border: Border.all(
+                color: globalColorScheme.outline,
+                width: 1,
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: emojis.asMap().entries.map((entry) {
+                final index = entry.key;
+                final emoji = entry.value;
+                return TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0.0, end: 1.0),
+                  duration: Duration(milliseconds: 300 + (index * 80)),
+                  curve: Curves.elasticOut,
+                  builder: (context, value, child) {
+                    return Transform.scale(scale: value, child: child);
+                  },
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(20),
+                    splashColor:
+                        globalColorScheme.primaryContainer.withValues(alpha: 0.3),
+                    highlightColor:
+                        globalColorScheme.primaryContainer.withValues(alpha: 0.1),
+                    onTap: () {
+                      Navigator.pop(dialogContext);
+                      final reaction = Reaction(
+                        userId: '',
+                        id: '',
+                        announcementId: announcement.id,
+                        userName: '',
+                        emoji: emoji,
+                        timestamp: DateTime.now(),
+                      );
+                      onReactionUpdate(announcement.id, reaction);
+                      context.read<AddReactionCubit>().addReaction(
+                            reaction: reaction,
+                            announcementId: announcement.id,
+                          );
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.all(10),
+                      child:
+                          Image.network(emoji.emojiUrl, width: 32, height: 32),
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
           ),
         ),
       ),
@@ -383,7 +460,10 @@ class _ActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      splashColor: globalColorScheme.primaryContainer.withValues(alpha: 0.3),
+      highlightColor: globalColorScheme.primaryContainer.withValues(alpha: 0.1),
       onTap: onTap,
       onLongPress: onLongPress,
       child: Container(
@@ -397,8 +477,8 @@ class _ActionButton extends StatelessWidget {
               label,
               style: TextStyle(
                 fontSize: 13,
-                fontWeight: FontWeight.w500,
-                color: globalColorScheme.onSurface,
+                fontWeight: FontWeight.w600,
+                color: globalColorScheme.onSurfaceVariant,
               ),
             ),
           ],
