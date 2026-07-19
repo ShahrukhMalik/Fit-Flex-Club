@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:fit_flex_club/src/features/broadcast/data/models/comment_model.dart';
@@ -125,9 +124,10 @@ class AnnouncementModel extends Announcement {
       mediaBytes: row['mediaBytes'],
       commentsCount: row['commentsCount'],
       reactionCount: row['reactionsCount'],
-      myReaction: row['myReaction'] != null
-          ? ReactionModel.fromDb(jsonDecode(row['myReaction']))
-          : null,
+      // This value belongs to the signed-in user, but the database is shared
+      // across sign-ins on the device. Never restore it from disk or one user
+      // can briefly see another user's reaction before the remote refresh.
+      myReaction: null,
       postType: PostType.values.firstWhere((e) => e.name == row['postType']),
       createdAt: DateTime.fromMillisecondsSinceEpoch(row['createdAt']),
     );
@@ -145,9 +145,8 @@ class AnnouncementModel extends Announcement {
       'mediaBytes': mediaBytes,
       'reactionsCount': reactionCount ?? 0,
       'commentsCount': commentsCount ?? 0,
-      'myReaction': myReaction != null
-          ? jsonEncode(ReactionModel.fromEntity(myReaction!).toDb())
-          : null,
+      // Do not persist account-specific reaction state; see [fromDb].
+      'myReaction': null,
       'postType': postType.name,
       'postedFor': postedFor.name,
       'createdAt': createdAt.millisecondsSinceEpoch,

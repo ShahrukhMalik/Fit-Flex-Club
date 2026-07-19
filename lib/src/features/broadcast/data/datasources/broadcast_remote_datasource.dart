@@ -30,7 +30,7 @@ abstract class BroadcastRemoteDatasource {
   );
 
   ///
-  Future<void> createAnnouncement(
+  Future<AnnouncementModel> createAnnouncement(
     AnnouncementModel announcement,
   );
 
@@ -86,6 +86,7 @@ abstract class BroadcastRemoteDatasource {
   /// Fetch paginated announcements using a `createdAt` millis cursor.
   Future<PaginatedAnnouncementsResult> fetchAnnouncementsPaginated({
     int? lastCreatedAt,
+    String? lastAnnouncementId,
     int limit,
   });
 }
@@ -176,7 +177,8 @@ class BroadcastRemoteDatasourceImpl extends BroadcastRemoteDatasource {
   }
 
   @override
-  Future<void> createAnnouncement(AnnouncementModel announcement) async {
+  Future<AnnouncementModel> createAnnouncement(
+      AnnouncementModel announcement) async {
     try {
       final authId = auth.currentUser?.uid;
 
@@ -216,6 +218,13 @@ class BroadcastRemoteDatasourceImpl extends BroadcastRemoteDatasource {
       await announcementsRef
           .doc(announcement.id)
           .set(announcement.toJson(mediaUrl));
+      // Return the server-ready representation so the local cache gets the
+      // Storage URL immediately instead of rendering a media-less optimistic
+      // card until the next full refresh.
+      return AnnouncementModel.fromFirestore(
+        json: announcement.toJson(mediaUrl),
+        docId: announcement.id,
+      );
     } on FirebaseException catch (err) {
       throw ServerException(
         errorMessage: err.message ?? "Something went wrong!",
@@ -382,11 +391,12 @@ class BroadcastRemoteDatasourceImpl extends BroadcastRemoteDatasource {
         return Stream<List<AnnouncementModel>>.value(<AnnouncementModel>[]);
       }
 
-      // Single bounded listener over the viewer's audience, newer than the
-      // newest loaded post — no client-side union of two separate queries.
+      // Include the boundary timestamp. Several posts can be created in the
+      // same millisecond, and the cubit de-duplicates the known boundary item
+      // by id so a new same-millisecond post is never missed.
       final stream = announcementsRef
           .where('audienceIds', arrayContainsAny: scopes)
-          .where('createdAt', isGreaterThan: afterCreatedAt)
+          .where('createdAt', isGreaterThanOrEqualTo: afterCreatedAt)
           .orderBy('createdAt', descending: true)
           .snapshots();
 
@@ -489,6 +499,7 @@ class BroadcastRemoteDatasourceImpl extends BroadcastRemoteDatasource {
   @override
   Future<PaginatedAnnouncementsResult> fetchAnnouncementsPaginated({
     int? lastCreatedAt,
+    String? lastAnnouncementId,
     int limit = 10,
   }) async {
     try {
@@ -519,6 +530,7 @@ class BroadcastRemoteDatasourceImpl extends BroadcastRemoteDatasource {
         return const PaginatedAnnouncementsResult(
           announcements: [],
           lastCreatedAt: null,
+          lastAnnouncementId: null,
           hasMore: false,
         );
       }
@@ -529,9 +541,10 @@ class BroadcastRemoteDatasourceImpl extends BroadcastRemoteDatasource {
       // boundaries.
       Query query = announcementsRef
           .where('audienceIds', arrayContainsAny: scopes)
-          .orderBy('createdAt', descending: true);
-      if (lastCreatedAt != null) {
-        query = query.startAfter([lastCreatedAt]);
+          .orderBy('createdAt', descending: true)
+          .orderBy(FieldPath.documentId, descending: true);
+      if (lastCreatedAt != null && lastAnnouncementId != null) {
+        query = query.startAfter([lastCreatedAt, lastAnnouncementId]);
       }
       query = query.limit(limit + 1);
 
@@ -551,6 +564,8 @@ class BroadcastRemoteDatasourceImpl extends BroadcastRemoteDatasource {
         lastCreatedAt: announcements.isNotEmpty
             ? announcements.last.createdAt.millisecondsSinceEpoch
             : null,
+        lastAnnouncementId:
+            announcements.isNotEmpty ? announcements.last.id : null,
         hasMore: hasMore,
       );
     } on FirebaseException catch (err) {

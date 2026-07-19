@@ -9,17 +9,20 @@ import 'package:injectable/injectable.dart';
 
 /// Parameters for fetching paginated announcements
 class FetchAnnouncementsPaginatedParams extends Equatable {
-  /// `createdAt` millis of the last item already loaded; null for the first page.
+  /// Stable cursor for the last item already loaded; both values are null for
+  /// the first page.
   final int? lastCreatedAt;
+  final String? lastAnnouncementId;
   final int limit;
 
   const FetchAnnouncementsPaginatedParams({
     this.lastCreatedAt,
+    this.lastAnnouncementId,
     this.limit = 10,
   });
 
   @override
-  List<Object?> get props => [lastCreatedAt, limit];
+  List<Object?> get props => [lastCreatedAt, lastAnnouncementId, limit];
 }
 
 /// Use case for fetching paginated announcements
@@ -41,6 +44,7 @@ class FetchAnnouncementsPaginatedUsecaseImpl
   ) {
     return broadcastRepository.fetchAnnouncementsPaginated(
       lastCreatedAt: params.lastCreatedAt,
+      lastAnnouncementId: params.lastAnnouncementId,
       limit: params.limit,
     );
   }

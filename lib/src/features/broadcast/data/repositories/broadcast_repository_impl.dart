@@ -44,7 +44,6 @@ class BroadcastRepositoryImpl extends BroadcastRepository {
   final SyncQueueDao syncQueue;
   final SharedPrefsUtil prefs;
 
-
   BroadcastRepositoryImpl({
     required this.networkInfo,
     required this.broadcastRemoteDatasource,
@@ -157,6 +156,18 @@ class BroadcastRepositoryImpl extends BroadcastRepository {
         );
       }
 
+      // Media bytes and the picked file path are intentionally not serialized
+      // into the sync queue. Accepting this offline would create a text-only
+      // announcement later while telling the trainer their attachment posted.
+      if (!isConnected &&
+          (announcement.mediaBytes != null || announcement.mediaPath != null)) {
+        return const Left(
+          NetworkFailure(
+            message: 'Media announcements require an internet connection.',
+          ),
+        );
+      }
+
       final gymId = getIt<SharedPrefsUtil>().getGymId();
 
       final announcementId =
@@ -174,9 +185,11 @@ class BroadcastRepositoryImpl extends BroadcastRepository {
       );
 
       if (isConnected) {
-        await broadcastRemoteDatasource.createAnnouncement(
+        final uploadedAnnouncement =
+            await broadcastRemoteDatasource.createAnnouncement(
           model,
         );
+        await broadcastLocalDatasource.editAnnouncement(uploadedAnnouncement);
         return Right(null);
       } else {
         return Right(
@@ -212,7 +225,33 @@ class BroadcastRepositoryImpl extends BroadcastRepository {
     // NOT keep this subscription open, so a like/comment write no longer
     // re-emits and re-materialises the entire feed.
     try {
-      return Right(broadcastLocalDatasource.watchAnnouncements());
+      final authId = getIt<FirebaseAuth>().currentUser?.uid;
+      final gymId = prefs.getGymId();
+      final trainerId = prefs.getTrainerId();
+      final role = prefs.getAuthRole();
+      if (authId == null || role == null) {
+        return const Right(Stream<List<Announcement>>.empty());
+      }
+
+      // The local database survives sign-out. Filter its cold-start cache by
+      // the same audience rules as Firestore so a newly signed-in member never
+      // sees another gym's posts, even for a single frame before remote data
+      // arrives.
+      final cached = broadcastLocalDatasource.watchAnnouncements().map(
+            (announcements) => announcements
+                .where(
+                  (announcement) => _canViewAnnouncement(
+                    announcement,
+                    authId: authId,
+                    role: role,
+                    trainerId: trainerId,
+                    gymId: gymId,
+                  ),
+                )
+                .cast<Announcement>()
+                .toList(),
+          );
+      return Right(cached);
     } on ServerException catch (error) {
       return Left(
         ServerFailure(
@@ -230,6 +269,22 @@ class BroadcastRepositoryImpl extends BroadcastRepository {
     }
   }
 
+  static bool _canViewAnnouncement(
+    Announcement announcement, {
+    required String authId,
+    required String role,
+    required String? trainerId,
+    required String? gymId,
+  }) {
+    final trainerScope = role == 'client' ? trainerId : authId;
+    // Match the remote query's fail-closed behaviour. Without this guard,
+    // `null == null` would expose every cached gym announcement to a client
+    // whose trainer id has not been restored yet.
+    if (trainerScope == null) return false;
+    return announcement.trainerId == trainerScope ||
+        (gymId != null && announcement.gymId == gymId);
+  }
+
   @override
   Future<Either<Failures, Stream<List<Announcement>>>> watchNewAnnouncements({
     required int afterCreatedAt,
@@ -241,7 +296,8 @@ class BroadcastRepositoryImpl extends BroadcastRepository {
         return Right(Stream<List<Announcement>>.empty());
       }
 
-      final remoteStream = await broadcastRemoteDatasource.watchNewAnnouncements(
+      final remoteStream =
+          await broadcastRemoteDatasource.watchNewAnnouncements(
         afterCreatedAt: afterCreatedAt,
       );
 
@@ -702,6 +758,7 @@ class BroadcastRepositoryImpl extends BroadcastRepository {
   Future<Either<Failures, PaginatedAnnouncementsResult>>
       fetchAnnouncementsPaginated({
     int? lastCreatedAt,
+    String? lastAnnouncementId,
     int limit = 10,
   }) async {
     try {
@@ -711,6 +768,7 @@ class BroadcastRepositoryImpl extends BroadcastRepository {
         final result =
             await broadcastRemoteDatasource.fetchAnnouncementsPaginated(
           lastCreatedAt: lastCreatedAt,
+          lastAnnouncementId: lastAnnouncementId,
           limit: limit,
         );
 

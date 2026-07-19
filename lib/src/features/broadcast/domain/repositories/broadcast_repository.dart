@@ -72,10 +72,13 @@ abstract class BroadcastRepository {
     required Reaction reaction,
   });
 
-  /// Fetch paginated announcements using a `createdAt` millis cursor.
+  /// Fetch announcements using a stable `(createdAt, document id)` cursor.
+  /// Both values are required after the first page so same-millisecond posts
+  /// cannot be skipped.
   Future<Either<Failures, PaginatedAnnouncementsResult>>
       fetchAnnouncementsPaginated({
     int? lastCreatedAt,
+    String? lastAnnouncementId,
     int limit,
   });
 }

@@ -43,6 +43,7 @@ class WatchAnnouncementCubit extends Cubit<WatchAnnouncementState> {
 
   // Pagination + real-time cursors (createdAt millis).
   int? _oldestCreatedAt; // cursor for the next (older) page
+  String? _oldestAnnouncementId;
   int? _newestCreatedAt; // cursor for the head listener
   bool _hasMore = true;
   bool _isLoadingMore = false;
@@ -60,6 +61,7 @@ class WatchAnnouncementCubit extends Cubit<WatchAnnouncementState> {
     _newPostsSubscription = null;
     _items.clear();
     _oldestCreatedAt = null;
+    _oldestAnnouncementId = null;
     _newestCreatedAt = null;
     _hasMore = true;
     _isLoadingMore = false;
@@ -84,6 +86,7 @@ class WatchAnnouncementCubit extends Cubit<WatchAnnouncementState> {
   /// Pull-to-refresh: re-fetch the head page, merge in place, re-arm listener.
   Future<void> refreshAnnouncements() async {
     _oldestCreatedAt = null;
+    _oldestAnnouncementId = null;
     _hasMore = true;
     await _fetchPage(reset: true);
     await _armNewPostsListener();
@@ -119,6 +122,7 @@ class WatchAnnouncementCubit extends Cubit<WatchAnnouncementState> {
     final result = await fetchAnnouncementsPaginatedUsecase(
       FetchAnnouncementsPaginatedParams(
         lastCreatedAt: reset ? null : _oldestCreatedAt,
+        lastAnnouncementId: reset ? null : _oldestAnnouncementId,
         limit: _pageSize,
       ),
     );
@@ -135,7 +139,20 @@ class WatchAnnouncementCubit extends Cubit<WatchAnnouncementState> {
       (page) {
         _upsertAll(page.announcements);
         _hasMore = page.hasMore;
-        _oldestCreatedAt = page.lastCreatedAt ?? _oldestCreatedAt;
+        if (reset) {
+          // Cache entries are only for immediate display. They must never
+          // define a server pagination cursor because they can be stale, from
+          // an older app session, or far beyond the first server page.
+          _oldestCreatedAt = page.lastCreatedAt;
+          _oldestAnnouncementId = page.lastAnnouncementId;
+          _newestCreatedAt = page.announcements.isNotEmpty
+              ? page.announcements.first.createdAt.millisecondsSinceEpoch
+              : null;
+        } else {
+          _oldestCreatedAt = page.lastCreatedAt ?? _oldestCreatedAt;
+          _oldestAnnouncementId =
+              page.lastAnnouncementId ?? _oldestAnnouncementId;
+        }
         _emitComplete();
       },
     );
@@ -157,6 +174,13 @@ class WatchAnnouncementCubit extends Cubit<WatchAnnouncementState> {
           (newItems) {
             if (isClosed || newItems.isEmpty) return;
             _upsertAll(newItems);
+            final newestIncoming = newItems
+                .map((item) => item.createdAt.millisecondsSinceEpoch)
+                .reduce((a, b) => a > b ? a : b);
+            _newestCreatedAt =
+                _newestCreatedAt == null || newestIncoming > _newestCreatedAt!
+                    ? newestIncoming
+                    : _newestCreatedAt;
             _emitComplete();
           },
           onError: (_) {},
@@ -175,12 +199,10 @@ class WatchAnnouncementCubit extends Cubit<WatchAnnouncementState> {
     _items
       ..clear()
       ..addAll(byId.values);
-    _items.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-
-    if (_items.isNotEmpty) {
-      _newestCreatedAt = _items.first.createdAt.millisecondsSinceEpoch;
-      _oldestCreatedAt ??= _items.last.createdAt.millisecondsSinceEpoch;
-    }
+    _items.sort((a, b) {
+      final createdAtOrder = b.createdAt.compareTo(a.createdAt);
+      return createdAtOrder != 0 ? createdAtOrder : b.id.compareTo(a.id);
+    });
   }
 
   void _emitComplete({bool? hasMoreOverride, bool loadFailed = false}) {

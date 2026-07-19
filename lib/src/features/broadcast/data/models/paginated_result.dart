@@ -8,14 +8,18 @@ import 'package:fit_flex_club/src/features/broadcast/data/models/announcement_mo
 class PaginatedAnnouncementsResult {
   final List<AnnouncementModel> announcements;
 
-  /// `createdAt` of the last announcement in this page. Pass back as the
-  /// cursor to fetch the next (older) page. Null when the page is empty.
+  /// `createdAt` of the last announcement in this page. It must be paired with
+  /// [lastAnnouncementId] because several posts can share a millisecond.
   final int? lastCreatedAt;
+
+  /// Firestore document id of the final item in this page.
+  final String? lastAnnouncementId;
   final bool hasMore;
 
   const PaginatedAnnouncementsResult({
     required this.announcements,
     this.lastCreatedAt,
+    this.lastAnnouncementId,
     required this.hasMore,
   });
 
@@ -24,6 +28,7 @@ class PaginatedAnnouncementsResult {
     return const PaginatedAnnouncementsResult(
       announcements: [],
       lastCreatedAt: null,
+      lastAnnouncementId: null,
       hasMore: false,
     );
   }
