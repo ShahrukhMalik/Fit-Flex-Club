@@ -598,7 +598,7 @@ class _WeightTrackerScreenState extends State<WeightTrackerScreen> {
                           ],
                           content: SingleChildScrollView(
                             child: SizedBox(
-                              height: 120,
+                              height: 150,
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
@@ -621,39 +621,65 @@ class _WeightTrackerScreenState extends State<WeightTrackerScreen> {
                                   ValueListenableBuilder(
                                     valueListenable: isWeightConfirmed,
                                     builder: (context, weightConfirmed, _) {
-                                      return Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.start,
-                                        children: [
-                                          GestureDetector(
-                                            onTap: () =>
-                                                isWeightConfirmed.value =
-                                                    !isWeightConfirmed.value,
-                                            child: Container(
-                                              height: 20,
-                                              width: 20,
-                                              margin: EdgeInsets.symmetric(
-                                                  horizontal: 10),
-                                              decoration: BoxDecoration(
-                                                borderRadius:
-                                                    BorderRadius.circular(100),
-                                                color: weightConfirmed
-                                                    ? FitFlexTokens.peachDeep
-                                                    : FitFlexTokens.surface,
-                                                border: Border.all(
-                                                  color: FitFlexTokens.peachDeep,
-                                                  width: 1,
-                                                ),
-                                              ),
+                                      return GestureDetector(
+                                        onTap: () => isWeightConfirmed.value =
+                                            !isWeightConfirmed.value,
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 12, vertical: 10),
+                                          decoration: BoxDecoration(
+                                            color: weightConfirmed
+                                                ? FitFlexTokens.peachTint
+                                                : FitFlexTokens.card,
+                                            borderRadius:
+                                                BorderRadius.circular(12),
+                                            border: Border.all(
+                                              color: weightConfirmed
+                                                  ? FitFlexTokens.peachTintBorder
+                                                  : FitFlexTokens.cardBorder,
                                             ),
                                           ),
-                                          Expanded(
-                                            child: Text(
-                                              'Confirm the weight added to submit.',
-                                              textAlign: TextAlign.start,
-                                            ),
-                                          )
-                                        ],
+                                          child: Row(
+                                            children: [
+                                              Container(
+                                                height: 22,
+                                                width: 22,
+                                                alignment: Alignment.center,
+                                                decoration: BoxDecoration(
+                                                  borderRadius:
+                                                      BorderRadius.circular(7),
+                                                  color: weightConfirmed
+                                                      ? FitFlexTokens.peach
+                                                      : Colors.transparent,
+                                                  border: Border.all(
+                                                    color: weightConfirmed
+                                                        ? FitFlexTokens.peach
+                                                        : FitFlexTokens.outline,
+                                                    width: 1.5,
+                                                  ),
+                                                ),
+                                                child: weightConfirmed
+                                                    ? const Icon(
+                                                        Icons.check_rounded,
+                                                        size: 15,
+                                                        color:
+                                                            FitFlexTokens.ink,
+                                                      )
+                                                    : null,
+                                              ),
+                                              const SizedBox(width: 10),
+                                              const Expanded(
+                                                child: Text(
+                                                  'Confirm the weight to submit.',
+                                                  style: TextStyle(
+                                                    fontSize: 13,
+                                                    color: FitFlexTokens.ink,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
                                       );
                                     },
                                   ),
