@@ -40,8 +40,7 @@ class _WorkoutProgramsOverviewState extends State<WorkoutProgramsOverview> {
     return Card(
       elevation: 1, // Subtle shadow for a cleaner look
       margin: const EdgeInsets.only(bottom: 12),
-      color: globalColorScheme
-          .inversePrimary, // Surface color for a professional look
+      color: FitFlexTokens.peachSoft, // Surface color for a professional look
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16), // Slightly rounded corners
         side: BorderSide(
@@ -61,8 +60,7 @@ class _WorkoutProgramsOverviewState extends State<WorkoutProgramsOverview> {
                   FitFlexTokens.peachDeep, // Subtle background
               child: Icon(
                 Icons.fitness_center,
-                color: globalColorScheme
-                    .onPrimaryContainer, // Contrasting icon color
+                color: FitFlexTokens.ink, // Contrasting icon color
                 size: 24,
               ),
             ),
@@ -112,8 +110,7 @@ class _WorkoutProgramsOverviewState extends State<WorkoutProgramsOverview> {
                             },
                             icon: Icon(
                               Icons.edit,
-                              color: globalColorScheme
-                                  .secondaryContainer, // Primary color for edit
+                              color: FitFlexTokens.coralDeep, // Primary color for edit
                               size: 20,
                             ),
                           ),
@@ -128,8 +125,7 @@ class _WorkoutProgramsOverviewState extends State<WorkoutProgramsOverview> {
                             },
                             icon: Icon(
                               Icons.delete,
-                              color: globalColorScheme
-                                  .error, // Error color for delete
+                              color: FitFlexTokens.error, // Error color for delete
                               size: 20,
                             ),
                           ),

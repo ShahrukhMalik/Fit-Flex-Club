@@ -307,16 +307,14 @@ class _FitFlexClientWorkoutHistoryPageState
                                                   style: TextStyle(
                                                     fontSize: 16,
                                                     fontWeight: FontWeight.bold,
-                                                    color: globalColorScheme
-                                                        .tertiaryContainer,
+                                                    color: FitFlexTokens.redDeep,
                                                   ),
                                                 ),
                                                 Text(
                                                   exercise?.muscleGroup ?? "",
                                                   style: TextStyle(
                                                     fontSize: 12,
-                                                    color: globalColorScheme
-                                                        .tertiary,
+                                                    color: FitFlexTokens.red,
                                                   ),
                                                 ),
                                               ],
@@ -331,8 +329,7 @@ class _FitFlexClientWorkoutHistoryPageState
                                                 vertical: 4.0,
                                               ),
                                               decoration: BoxDecoration(
-                                                color: globalColorScheme
-                                                    .onPrimaryContainer,
+                                                color: FitFlexTokens.ink,
                                                 borderRadius:
                                                     BorderRadius.circular(16),
                                               ),
@@ -442,8 +439,7 @@ class _FitFlexClientWorkoutHistoryPageState
                                                 : "0",
                                             style: TextStyle(
                                                 fontWeight: FontWeight.bold,
-                                                color: globalColorScheme
-                                                    .secondaryContainer),
+                                                color: FitFlexTokens.coralDeep),
                                           ),
                                         ),
                                         Center(
@@ -479,8 +475,7 @@ class _FitFlexClientWorkoutHistoryPageState
                                                 : "0",
                                             style: TextStyle(
                                                 fontWeight: FontWeight.bold,
-                                                color: globalColorScheme
-                                                    .secondaryContainer),
+                                                color: FitFlexTokens.coralDeep),
                                           ),
                                         ),
                                         Center(
@@ -518,8 +513,7 @@ class _FitFlexClientWorkoutHistoryPageState
                                                 .toString(),
                                             style: TextStyle(
                                               fontWeight: FontWeight.bold,
-                                              color: globalColorScheme
-                                                  .secondaryContainer,
+                                              color: FitFlexTokens.coralDeep,
                                             ),
                                           ),
                                         ),

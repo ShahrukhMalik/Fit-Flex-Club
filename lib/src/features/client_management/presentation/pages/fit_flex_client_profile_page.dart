@@ -460,8 +460,7 @@ class _WeightTrackerScreenState extends State<WeightTrackerScreen> {
                                             ? '${weight['difference'] ?? ''} (${weight['percentage'] ?? ''} %)'
                                             : '',
                                         style: TextStyle(
-                                          color: globalColorScheme
-                                              .onErrorContainer,
+                                          color: FitFlexTokens.errorTextDeep,
                                           fontSize: 14,
                                         ),
                                       ),
@@ -526,8 +525,7 @@ class _WeightTrackerScreenState extends State<WeightTrackerScreen> {
                                         backgroundColor:
                                             FitFlexTokens.peach,
                                         textStyle: TextStyle(
-                                          color: globalColorScheme
-                                              .onPrimaryContainer,
+                                          color: FitFlexTokens.ink,
                                           fontWeight: FontWeight.bold,
                                         ),
                                         text: 'Submit',
@@ -601,8 +599,7 @@ class _WeightTrackerScreenState extends State<WeightTrackerScreen> {
                                             TextInputType.numberWithOptions(
                                                 decimal: true),
                                         style: TextStyle(
-                                          color: globalColorScheme
-                                              .onPrimaryContainer,
+                                          color: FitFlexTokens.ink,
                                         ),
                                       ),
                                     ),
@@ -627,12 +624,10 @@ class _WeightTrackerScreenState extends State<WeightTrackerScreen> {
                                                 borderRadius:
                                                     BorderRadius.circular(100),
                                                 color: weightConfirmed
-                                                    ? globalColorScheme
-                                                        .primaryContainer
+                                                    ? FitFlexTokens.peachDeep
                                                     : FitFlexTokens.surface,
                                                 border: Border.all(
-                                                  color: globalColorScheme
-                                                      .primaryContainer,
+                                                  color: FitFlexTokens.peachDeep,
                                                   width: 1,
                                                 ),
                                               ),

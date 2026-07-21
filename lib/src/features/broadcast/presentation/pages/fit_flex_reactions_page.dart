@@ -213,8 +213,7 @@ class _FitFlexReactionsPageState extends State<FitFlexReactionsPage>
                                   Container(
                                     padding: const EdgeInsets.all(16),
                                     decoration: BoxDecoration(
-                                      color: globalColorScheme
-                                          .primaryContainer
+                                      color: FitFlexTokens.peachDeep
                                           .withValues(alpha: 0.2),
                                       shape: BoxShape.circle,
                                     ),

@@ -376,8 +376,7 @@ class _FitFlexAnnouncementsPageState extends State<FitFlexAnnouncementsPage> {
                                       Text(
                                         'News from your trainer and gym',
                                         style: TextStyle(
-                                          color: globalColorScheme
-                                              .onSurfaceVariant,
+                                          color: FitFlexTokens.inkSoft,
                                           fontSize: 13,
                                         ),
                                       ),

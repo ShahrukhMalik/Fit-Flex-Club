@@ -289,8 +289,7 @@ class _FitFlexClientChatWindowPageState
                                         padding: const EdgeInsets.symmetric(
                                             vertical: 4, horizontal: 12),
                                         decoration: BoxDecoration(
-                                          color: globalColorScheme
-                                              .onPrimaryContainer
+                                          color: FitFlexTokens.ink
                                               .withValues(alpha: 0.3),
                                           borderRadius:
                                               BorderRadius.circular(12),

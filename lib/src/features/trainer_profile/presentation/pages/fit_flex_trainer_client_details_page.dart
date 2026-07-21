@@ -45,8 +45,7 @@ class _WorkoutPlanPickerWidgetState extends State<WorkoutPlanPickerWidget> {
       child: Card(
         elevation: 1, // Subtle shadow for a cleaner look
         margin: const EdgeInsets.only(bottom: 12),
-        color: globalColorScheme
-            .inversePrimary, // Surface color for a professional look
+        color: FitFlexTokens.peachSoft, // Surface color for a professional look
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16), // Slightly rounded corners
           side: BorderSide(
@@ -66,8 +65,7 @@ class _WorkoutPlanPickerWidgetState extends State<WorkoutPlanPickerWidget> {
                     FitFlexTokens.peachDeep, // Subtle background
                 child: Icon(
                   Icons.fitness_center,
-                  color: globalColorScheme
-                      .onPrimaryContainer, // Contrasting icon color
+                  color: FitFlexTokens.ink, // Contrasting icon color
                   size: 24,
                 ),
               ),
@@ -121,8 +119,7 @@ class _WorkoutPlanPickerWidgetState extends State<WorkoutPlanPickerWidget> {
                               },
                               icon: Icon(
                                 Icons.edit,
-                                color: globalColorScheme
-                                    .secondaryContainer, // Primary color for edit
+                                color: FitFlexTokens.coralDeep, // Primary color for edit
                                 size: 20,
                               ),
                             ),
@@ -767,8 +764,7 @@ class _ClientEntityCompactWidgetState extends State<ClientEntityCompactWidget> {
                     return Card(
                       elevation: 4, // Subtle shadow for a cleaner look
                       margin: const EdgeInsets.all(10),
-                      color: globalColorScheme
-                          .inversePrimary, // Surface color for a professional look
+                      color: FitFlexTokens.peachSoft, // Surface color for a professional look
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(
                             16), // Slightly rounded corners
@@ -797,12 +793,10 @@ class _ClientEntityCompactWidgetState extends State<ClientEntityCompactWidget> {
                                 // Leading Icon
                                 CircleAvatar(
                                   radius: 20,
-                                  backgroundColor: globalColorScheme
-                                      .primaryContainer, // Subtle background
+                                  backgroundColor: FitFlexTokens.peachDeep, // Subtle background
                                   child: Icon(
                                     Icons.fitness_center,
-                                    color: globalColorScheme
-                                        .onPrimaryContainer, // Contrasting icon color
+                                    color: FitFlexTokens.ink, // Contrasting icon color
                                     size: 24,
                                   ),
                                 ),
@@ -834,10 +828,8 @@ class _ClientEntityCompactWidgetState extends State<ClientEntityCompactWidget> {
                                                     "Not Assigned",
                                                 style: TextStyle(
                                                   color: workoutPlan == null
-                                                      ? globalColorScheme
-                                                          .secondary
-                                                      : globalColorScheme
-                                                          .onPrimary,
+                                                      ? FitFlexTokens.coral
+                                                      : FitFlexTokens.ink,
                                                   fontWeight: FontWeight.w500,
                                                 ),
                                               ),
@@ -917,8 +909,7 @@ class _ClientEntityCompactWidgetState extends State<ClientEntityCompactWidget> {
                                             context: context,
                                             type: ButtonType.icon,
                                             icon: Icons.edit_document,
-                                            foregroundColor: globalColorScheme
-                                                .onPrimaryContainer,
+                                            foregroundColor: FitFlexTokens.ink,
                                             text: '',
                                             onPressed: () async {
                                               widget.fetchClients.value = true;
@@ -939,8 +930,7 @@ class _ClientEntityCompactWidgetState extends State<ClientEntityCompactWidget> {
                                           context: context,
                                           type: ButtonType.icon,
                                           icon: Icons.delete,
-                                          foregroundColor: globalColorScheme
-                                              .tertiaryContainer,
+                                          foregroundColor: FitFlexTokens.redDeep,
                                           text: '',
                                           onPressed: () {
                                             widget.fetchClients.value = true;

@@ -313,8 +313,7 @@ class _FitFlexPostAnnouncmentsPageState
                               // if (value != null) Icon(Icons.fitness_center),
                               TextButton.icon(
                                 style: TextButton.styleFrom(
-                                  backgroundColor: globalColorScheme
-                                      .onPrimaryContainer
+                                  backgroundColor: FitFlexTokens.ink
                                       .withValues(alpha: 0.1),
                                   foregroundColor:
                                       FitFlexTokens.ink,

@@ -184,13 +184,11 @@ class _FitFlexClientWorkoutHistoryPageState
                                         // Index Circle
                                         CircleAvatar(
                                           radius: 16,
-                                          backgroundColor: globalColorScheme
-                                              .onPrimaryContainer,
+                                          backgroundColor: FitFlexTokens.ink,
                                           child: Text(
                                             '${index + 1}',
                                             style: TextStyle(
-                                              color: globalColorScheme
-                                                  .primaryContainer,
+                                              color: FitFlexTokens.peachDeep,
                                             ),
                                           ),
                                         ),
@@ -219,8 +217,7 @@ class _FitFlexClientWorkoutHistoryPageState
                                                             fontSize: 16,
                                                             fontWeight:
                                                                 FontWeight.bold,
-                                                            color: globalColorScheme
-                                                                .tertiaryContainer,
+                                                            color: FitFlexTokens.redDeep,
                                                           ),
                                                         ),
                                                         Text(
@@ -229,8 +226,7 @@ class _FitFlexClientWorkoutHistoryPageState
                                                           style: TextStyle(
                                                             fontSize: 12,
                                                             color:
-                                                                globalColorScheme
-                                                                    .tertiary,
+                                                                FitFlexTokens.red,
                                                           ),
                                                         ),
                                                       ],
@@ -246,8 +242,7 @@ class _FitFlexClientWorkoutHistoryPageState
                                                         vertical: 4.0,
                                                       ),
                                                       decoration: BoxDecoration(
-                                                        color: globalColorScheme
-                                                            .onPrimaryContainer,
+                                                        color: FitFlexTokens.ink,
                                                         borderRadius:
                                                             BorderRadius
                                                                 .circular(16),
@@ -257,8 +252,7 @@ class _FitFlexClientWorkoutHistoryPageState
                                                             "",
                                                         style: TextStyle(
                                                           color:
-                                                              globalColorScheme
-                                                                  .primary,
+                                                              FitFlexTokens.peach,
                                                           fontSize: 12,
                                                         ),
                                                       ),
@@ -372,8 +366,7 @@ class _FitFlexClientWorkoutHistoryPageState
                                                     style: TextStyle(
                                                         fontWeight:
                                                             FontWeight.bold,
-                                                        color: globalColorScheme
-                                                            .secondaryContainer),
+                                                        color: FitFlexTokens.coralDeep),
                                                   ),
                                                 ),
                                                 Center(
@@ -382,8 +375,7 @@ class _FitFlexClientWorkoutHistoryPageState
                                                     style: TextStyle(
                                                         fontWeight:
                                                             FontWeight.bold,
-                                                        color: globalColorScheme
-                                                            .tertiary),
+                                                        color: FitFlexTokens.red),
                                                   ),
                                                 ),
                                               ],
@@ -414,8 +406,7 @@ class _FitFlexClientWorkoutHistoryPageState
                                                     style: TextStyle(
                                                       fontWeight:
                                                           FontWeight.bold,
-                                                      color: globalColorScheme
-                                                          .secondaryContainer,
+                                                      color: FitFlexTokens.coralDeep,
                                                     ),
                                                   ),
                                                 ),
@@ -425,8 +416,7 @@ class _FitFlexClientWorkoutHistoryPageState
                                                     style: TextStyle(
                                                         fontWeight:
                                                             FontWeight.bold,
-                                                        color: globalColorScheme
-                                                            .tertiary),
+                                                        color: FitFlexTokens.red),
                                                   ),
                                                 ),
                                               ],
@@ -461,8 +451,7 @@ class _FitFlexClientWorkoutHistoryPageState
                                                     style: TextStyle(
                                                       fontWeight:
                                                           FontWeight.bold,
-                                                      color: globalColorScheme
-                                                          .secondaryContainer,
+                                                      color: FitFlexTokens.coralDeep,
                                                     ),
                                                   ),
                                                 ),
@@ -472,8 +461,7 @@ class _FitFlexClientWorkoutHistoryPageState
                                                     style: TextStyle(
                                                         fontWeight:
                                                             FontWeight.bold,
-                                                        color: globalColorScheme
-                                                            .tertiary),
+                                                        color: FitFlexTokens.red),
                                                   ),
                                                 ),
                                               ],

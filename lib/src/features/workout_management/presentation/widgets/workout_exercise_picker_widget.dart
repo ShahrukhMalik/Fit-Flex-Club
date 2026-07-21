@@ -475,8 +475,7 @@ class _ExercisePickerBottomSheetState extends State<ExercisePickerBottomSheet> {
                                                   vertical: 4.0,
                                                 ),
                                                 decoration: BoxDecoration(
-                                                  color: globalColorScheme
-                                                      .secondary
+                                                  color: FitFlexTokens.coral
                                                       .withValues(alpha: 0.5),
                                                   borderRadius:
                                                       BorderRadius.circular(16),
@@ -484,8 +483,7 @@ class _ExercisePickerBottomSheetState extends State<ExercisePickerBottomSheet> {
                                                 child: Text(
                                                   exercise.category ?? "",
                                                   style: TextStyle(
-                                                    color: globalColorScheme
-                                                        .onErrorContainer,
+                                                    color: FitFlexTokens.errorTextDeep,
                                                     fontSize: 12,
                                                   ),
                                                 ),
