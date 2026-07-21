@@ -1006,36 +1006,51 @@ class _WorkoutActionButtonState extends State<WorkoutActionButton>
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: widget.onTap,
-      child: AnimatedBuilder(
-        animation: _glowAnimation,
-        builder: (context, child) {
-          return Stack(
-            alignment: Alignment.center,
-            children: [
-              // Animated background effect
-              Transform.scale(
-                  scale: _glowAnimation.value,
-                  child: Transform.rotate(
-                    angle: 35,
-                    child: Icon(
-                      Icons.bolt,
-                      color: FitFlexTokens.ink
-                          .withValues(alpha: 0.3),
-                      size: 150,
-                    ),
-                  )),
-              // Icon
-              Transform.rotate(
-                angle: 60,
-                child: Icon(
-                  Icons.bolt,
-                  color: FitFlexTokens.peachDeep,
-                  size: 100,
-                ),
+      child: SizedBox(
+        width: 84,
+        height: 84,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            // Soft breathing pulse ring (the "flash" animation, refined).
+            AnimatedBuilder(
+              animation: _glowAnimation,
+              builder: (context, child) {
+                final t = (_glowAnimation.value - 0.5).clamp(0.0, 1.0);
+                return Container(
+                  width: 60 + t * 24,
+                  height: 60 + t * 24,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: FitFlexTokens.peach.withValues(alpha: 0.28 * (1 - t)),
+                  ),
+                );
+              },
+            ),
+            // The start button itself.
+            Container(
+              width: 60,
+              height: 60,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: FitFlexTokens.peach,
+                border: Border.all(color: FitFlexTokens.surface, width: 3),
+                boxShadow: [
+                  BoxShadow(
+                    color: FitFlexTokens.peach.withValues(alpha: 0.45),
+                    blurRadius: 16,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
               ),
-            ],
-          );
-        },
+              child: const Icon(
+                Icons.bolt,
+                color: FitFlexTokens.ink,
+                size: 28,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1080,151 +1095,185 @@ class _FitFlexClientProfilePageState extends State<FitFlexClientProfilePage> {
           children: [
             // Header Section
             Stack(
+              clipBehavior: Clip.none,
               children: [
+                // Coach photo fills the header (the main component).
                 SizedBox(
                   height: height * 0.3,
+                  width: double.infinity,
                   child: ClipRRect(
                     borderRadius: const BorderRadius.only(
-                      bottomLeft: Radius.circular(50),
-                      bottomRight: Radius.circular(50),
+                      bottomLeft: Radius.circular(32),
+                      bottomRight: Radius.circular(32),
                     ),
                     child: BlocBuilder<ClientProfileBloc, ClientProfileState>(
                       builder: (context, state) {
-                        if (state is ClientProfileError) {
-                          return Image.asset(
-                            'assets/images/fit_flex_logo.png',
-                            fit: BoxFit.fitHeight,
-                          );
-                        }
                         if (state is GetProfileComplete) {
-                          final mediaUrl = state.entity.trainerImageUrl;
                           return TrainerImageWidget(
-                            mediaUrl: mediaUrl,
-                            fit: BoxFit
-                                .fitHeight, // <-- key change for header section
+                            mediaUrl: state.entity.trainerImageUrl,
+                            fit: BoxFit.cover,
                           );
                         }
-                        return Stack(
-                          children: [
-                            Image.asset(
-                              'assets/images/fit_flex_logo.png',
-                              fit: BoxFit.cover,
-                            ),
-                            BackdropFilter(
-                              filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-                              child: Container(
-                                color: Colors.black.withValues(alpha: 0.3),
-                                alignment: Alignment.centerLeft,
-                                child: SizedBox(),
-                              ),
-                            ),
-                          ],
+                        return Image.asset(
+                          'assets/images/fit_flex_logo.png',
+                          fit: BoxFit.cover,
                         );
                       },
                     ),
                   ),
                 ),
+                // Legibility scrim over the photo.
                 Container(
                   height: height * 0.3,
-                  padding: const EdgeInsets.fromLTRB(24, 0, 20, 0),
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      stops: const [0.0, 0.5, 1.0],
+                      stops: const [0.0, 0.22, 0.5, 1.0],
                       colors: [
+                        FitFlexTokens.ink.withValues(alpha: 0.35),
                         Colors.transparent,
-                        FitFlexTokens.ink.withValues(alpha: 0.28),
-                        FitFlexTokens.ink.withValues(alpha: 0.86),
+                        Colors.transparent,
+                        FitFlexTokens.ink.withValues(alpha: 0.92),
                       ],
                     ),
                     borderRadius: const BorderRadius.only(
-                      bottomLeft: Radius.circular(50),
-                      bottomRight: Radius.circular(50),
+                      bottomLeft: Radius.circular(32),
+                      bottomRight: Radius.circular(32),
                     ),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SizedBox(height: height * .05),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          PlatformButton().buildButton(
-                            context: context,
-                            type: ButtonType.icon,
-                            icon: Icons.settings,
-                            foregroundColor: FitFlexTokens.peachSoft,
-                            text: "",
-                            onPressed: () =>
-                                showAccountOptionsBottomSheet(context),
-                          )!,
-                        ],
-                      ),
-                      const Spacer(),
-                      Padding(
-                        padding: const EdgeInsets.only(right: 80, bottom: 22),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                ),
+                // Content layered over the photo.
+                SizedBox(
+                  height: height * 0.3,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 0, 16, 0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(height: height * .045),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
                           children: [
-                            Text(
-                              _greeting(),
-                              style: const TextStyle(
-                                color: FitFlexTokens.peach,
-                                fontSize: 14,
-                                fontWeight: FontWeight.w500,
+                            Container(
+                              decoration: BoxDecoration(
+                                color: FitFlexTokens.ink.withValues(alpha: 0.45),
+                                shape: BoxShape.circle,
                               ),
-                            ),
-                            const SizedBox(height: 2),
-                            BlocConsumer<ClientProfileBloc,
-                                ClientProfileState>(
-                              listener: (context, state) {
-                                if (state is GetProfileComplete) {
-                                  clientValue.value = state.entity;
-                                  context
-                                      .read<GetclientweightsCubit>()
-                                      .getClientWeights(getIt<FirebaseAuth>()
-                                          .currentUser
-                                          ?.uid);
-                                }
-                              },
-                              builder: (context, state) {
-                                if (state is GetProfileComplete) {
-                                  return Text(
-                                    state.entity.username ?? "User",
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: FitFlexTokens.onInk,
-                                      fontSize: 26,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  );
-                                }
-                                return const SizedBox(height: 32);
-                              },
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              intl.DateFormat.MMMEd().format(DateTime.now()),
-                              style: const TextStyle(
-                                color: FitFlexTokens.onInkMuted,
-                                fontSize: 13,
-                              ),
+                              child: PlatformButton().buildButton(
+                                context: context,
+                                type: ButtonType.icon,
+                                icon: Icons.settings,
+                                foregroundColor: FitFlexTokens.peachSoft,
+                                text: "",
+                                onPressed: () =>
+                                    showAccountOptionsBottomSheet(context),
+                              )!,
                             ),
                           ],
                         ),
-                      ),
-                    ],
+                        const Spacer(),
+                        Padding(
+                          padding: const EdgeInsets.only(right: 80, bottom: 20),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Container(
+                                margin: const EdgeInsets.only(bottom: 10),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 10, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color:
+                                      FitFlexTokens.peach.withValues(alpha: 0.18),
+                                  borderRadius: BorderRadius.circular(20),
+                                  border: Border.all(
+                                    color: FitFlexTokens.peach
+                                        .withValues(alpha: 0.35),
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Container(
+                                      width: 6,
+                                      height: 6,
+                                      decoration: const BoxDecoration(
+                                        color: FitFlexTokens.peach,
+                                        shape: BoxShape.circle,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    const Text(
+                                      'Your coach',
+                                      style: TextStyle(
+                                        color: FitFlexTokens.peachSoft,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Text(
+                                _greeting(),
+                                style: const TextStyle(
+                                  color: FitFlexTokens.peach,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              BlocConsumer<ClientProfileBloc,
+                                  ClientProfileState>(
+                                listener: (context, state) {
+                                  if (state is GetProfileComplete) {
+                                    clientValue.value = state.entity;
+                                    context
+                                        .read<GetclientweightsCubit>()
+                                        .getClientWeights(getIt<FirebaseAuth>()
+                                            .currentUser
+                                            ?.uid);
+                                  }
+                                },
+                                builder: (context, state) {
+                                  if (state is GetProfileComplete) {
+                                    return Text(
+                                      state.entity.username ?? "User",
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: FitFlexTokens.onInk,
+                                        fontSize: 26,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    );
+                                  }
+                                  return const SizedBox(height: 32);
+                                },
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                intl.DateFormat.MMMEd().format(DateTime.now()),
+                                style: const TextStyle(
+                                  color: FitFlexTokens.onInkMuted,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
+                // Refined flash / start button on the seam.
                 Positioned(
-                  right: 10,
-                  bottom: 10,
+                  right: 22,
+                  bottom: -28,
                   child: WorkoutActionButton(
                     onTap: () {},
                   ),
-                )
+                ),
               ],
             ),
             // Workout Plan Tile
