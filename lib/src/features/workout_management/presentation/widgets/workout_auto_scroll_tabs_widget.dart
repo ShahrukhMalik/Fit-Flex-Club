@@ -1,4 +1,5 @@
 import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
+import 'package:fit_flex_club/src/core/common/theme/workout_theme.dart';
 import 'package:fit_flex_club/src/features/client_management/presentation/pages/fit_flex_client_assigned_workout_plan_page.dart';
 import 'package:fit_flex_club/src/features/client_management/presentation/pages/fit_flex_client_profile_page.dart';
 import 'package:fit_flex_club/src/features/workout_management/data/models/day_model.dart';
@@ -84,10 +85,11 @@ class _AutoScrollTabsWidgetState extends State<AutoScrollTabsWidget> {
           children: [
             SizedBox(
               key: tabsRowWidthKey,
-              height: 50,
+              height: 44,
               child: ListView.builder(
                 controller: horizontalScrollController,
                 scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
                 itemCount: tabKeys.length,
                 itemBuilder: (context, index) {
                   return GestureDetector(
@@ -99,28 +101,53 @@ class _AutoScrollTabsWidgetState extends State<AutoScrollTabsWidget> {
                     child: ValueListenableBuilder(
                       valueListenable: widget.currentDay,
                       builder: (context, currentDay, _) {
+                        final isSelected = currentDay?.dayNumber == (index + 1);
+                        final days = widget.days.value;
+                        final day = index < days.length ? days[index] : null;
+                        final dayCompleted = day != null &&
+                            day.exercises.isNotEmpty &&
+                            day.exercises.every((e) => e.completed ?? false);
                         return Container(
-                          width: 100, // Example tab width
                           alignment: Alignment.center,
+                          padding:
+                              const EdgeInsets.symmetric(horizontal: 16),
                           decoration: BoxDecoration(
-                            borderRadius: BorderRadius.all(Radius.circular(10)),
-                            color: currentDay?.dayNumber == (index + 1)
-                                ? globalColorScheme.tertiary
-                                : globalColorScheme.surface,
+                            borderRadius: BorderRadius.circular(22),
+                            color: isSelected
+                                ? FitFlexWorkoutTokens.ink
+                                : FitFlexWorkoutTokens.card,
                             border: Border.all(
                               width: 1,
-                              color: globalColorScheme.primaryContainer,
+                              color: isSelected
+                                  ? FitFlexWorkoutTokens.ink
+                                  : FitFlexWorkoutTokens.cardBorder,
                             ),
                           ),
-                          margin: const EdgeInsets.symmetric(horizontal: 8),
-                          // color: Colors.blue,
-                          child: Text(
-                            'Day ${index + 1}',
-                            style: TextStyle(
-                              color: currentDay?.dayNumber == (index + 1)
-                                  ? globalColorScheme.primary
-                                  : globalColorScheme.primaryContainer,
-                            ),
+                          margin: const EdgeInsets.symmetric(horizontal: 5),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (dayCompleted && !isSelected) ...[
+                                const Icon(
+                                  Icons.check_circle_rounded,
+                                  size: 15,
+                                  color: FitFlexWorkoutTokens.peachDeep,
+                                ),
+                                const SizedBox(width: 5),
+                              ],
+                              Text(
+                                'Day ${index + 1}',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: isSelected
+                                      ? FontWeight.w600
+                                      : FontWeight.w500,
+                                  color: isSelected
+                                      ? FitFlexWorkoutTokens.onInk
+                                      : FitFlexWorkoutTokens.inkSoft,
+                                ),
+                              ),
+                            ],
                           ),
                         );
                       },
@@ -137,28 +164,51 @@ class _AutoScrollTabsWidgetState extends State<AutoScrollTabsWidget> {
                   builder: (context, exercises, _) {
                     if (exercises.isEmpty) {
                       return Center(
-                        child: Container(
-                          decoration: BoxDecoration(
-                            border: Border.all(
-                              width: 1,
-                              color: globalColorScheme.onErrorContainer,
-                            ),
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.all(10),
-                            child: Text(
-                              'No Exercises Added!',
-                              style: TextStyle(
-                                fontSize: 18,
-                                color: globalColorScheme.onErrorContainer,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 64,
+                              height: 64,
+                              decoration: BoxDecoration(
+                                color: FitFlexWorkoutTokens.peachTint,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                widget.isClientSideView
+                                    ? Icons.self_improvement_rounded
+                                    : Icons.add_circle_outline_rounded,
+                                size: 32,
+                                color: FitFlexWorkoutTokens.peachDeep,
                               ),
                             ),
-                          ),
+                            const SizedBox(height: 14),
+                            Text(
+                              widget.isClientSideView
+                                  ? 'Rest day'
+                                  : 'No exercises yet',
+                              style: const TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w600,
+                                color: FitFlexWorkoutTokens.ink,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              widget.isClientSideView
+                                  ? 'No exercises scheduled for this day.'
+                                  : 'Add exercises to build this day.',
+                              style: const TextStyle(
+                                fontSize: 13,
+                                color: FitFlexWorkoutTokens.inkSoft,
+                              ),
+                            ),
+                          ],
                         ),
                       );
                     } else {
                       return Padding(
-                        padding: const EdgeInsets.all(10),
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
                         child: ListView.builder(
                           itemCount: exercises.length,
                           itemBuilder: (context, index) {

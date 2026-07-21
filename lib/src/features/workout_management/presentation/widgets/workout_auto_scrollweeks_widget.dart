@@ -59,7 +59,7 @@ class _AutoScrollWeeksWidgetState extends State<AutoScrollWeeksWidget> {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 140,
+      height: 92,
       child: ValueListenableBuilder(
         valueListenable: widget.weeks,
         builder: (context, weeks, _) {
@@ -68,12 +68,13 @@ class _AutoScrollWeeksWidgetState extends State<AutoScrollWeeksWidget> {
             controller: horizontalScrollController,
             scrollDirection: Axis.horizontal,
             itemCount: weeks.length, // Number of weeks
-            padding: EdgeInsets.symmetric(vertical: 10),
+            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
             itemBuilder: (context, index) {
               return SizedBox(
                 key: weeksKeys[index],
                 child: WeekTile(
                   weekNumber: index + 1,
+                  week: weeks[index],
                   currentWeek: widget.currentWeek,
                   onWeekTap: (indexFromWeek) {
                     scrollToTab(index);
