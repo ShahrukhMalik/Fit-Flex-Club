@@ -1,6 +1,8 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:fit_flex_club/src/core/common/services/service_locator.dart';
 import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
+import 'package:fit_flex_club/src/core/common/theme/workout_theme.dart';
+import 'package:fit_flex_club/src/features/workout_management/presentation/widgets/workout_progress_header_widget.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platfom_loader.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_appbar.dart';
 import 'package:fit_flex_club/src/features/client_management/presentation/pages/fit_flex_client_profile_page.dart';
@@ -209,6 +211,7 @@ class _FitFlexClientAssignedWorkoutPlanPageState
         bottom: true,
         top: false,
         child: Scaffold(
+          backgroundColor: FitFlexWorkoutTokens.canvas,
           resizeToAvoidBottomInset: true,
           floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
           appBar: PlatformAppbar.basicAppBar(
@@ -305,39 +308,37 @@ class _FitFlexClientAssignedWorkoutPlanPageState
                 Expanded(
                   child: Column(
                     children: [
-                      // Workout Program Header
-                      ValueListenableBuilder(
-                        valueListenable: _workoutPlanBp,
-                        builder: (context, workoutPlan, _) {
-                          return workoutPlan!.name.isEmpty
-                              ? SizedBox()
-                              : Container(
-                                  padding: const EdgeInsets.all(10),
-                                  margin: const EdgeInsets.only(top: 10),
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.all(
-                                      Radius.circular(
-                                        10,
-                                      ),
-                                    ),
-                                    border: Border.all(
-                                      width: 2,
-                                      color: globalColorScheme.primary,
-                                    ),
-                                  ),
-                                  child: Text(
-                                    workoutPlan.name,
-                                    textAlign: TextAlign.center,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleLarge
-                                        ?.copyWith(
-                                          fontWeight: FontWeight.bold,
-                                          color: globalColorScheme
-                                              .onPrimaryContainer,
-                                        ),
-                                  ),
-                                );
+                      // Momentum header — progress ring + week/day context
+                      ListenableBuilder(
+                        listenable: Listenable.merge([
+                          _workoutPlanBp,
+                          _weeks,
+                          _currentWeek,
+                          _currentDay,
+                          _exercises,
+                        ]),
+                        builder: (context, _) {
+                          final plan = _workoutPlanBp.value;
+                          if (plan == null) return const SizedBox.shrink();
+                          final allExercises = _weeks.value
+                              .expand((w) => w.days.expand((d) => d.exercises))
+                              .toList();
+                          final today = _exercises.value;
+                          return WorkoutProgressHeader(
+                            planName: plan.name,
+                            currentWeekNumber:
+                                _currentWeek.value?.weekNumber ?? 1,
+                            totalWeeks: _weeks.value.length,
+                            currentDayNumber: _currentDay.value?.dayNumber ?? 1,
+                            exercisesDoneToday: today
+                                .where((e) => e.completed ?? false)
+                                .length,
+                            exercisesTotalToday: today.length,
+                            overallCompleted: allExercises
+                                .where((e) => e.completed ?? false)
+                                .length,
+                            overallTotal: allExercises.length,
+                          );
                         },
                       ),
 
