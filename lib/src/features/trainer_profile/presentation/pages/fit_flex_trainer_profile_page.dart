@@ -156,191 +156,7 @@ class _GymClientsDashboardState extends State<GymClientsDashboard> {
                                 itemCount: clients?.length,
                                 itemBuilder: (context, index) {
                                   final client = clients?[index];
-                                  return InkWell(
-                                    onTap: () => context.push(
-                                      '${FitFlexTrainerProfilePage.route}/${FitFlexTrainerClientDetailsPage.route}',
-                                      extra: {
-                                        'client': client,
-                                      },
-                                    ),
-                                    child: Card(
-                                      elevation: 2,
-                                      margin: const EdgeInsets.only(bottom: 12),
-                                      color: widget.colorScheme.inversePrimary,
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(30),
-                                        side: BorderSide(
-                                            color: widget.colorScheme.outline),
-                                      ),
-                                      child: Padding(
-                                        padding: const EdgeInsets.all(16.0),
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            // Client Name and Gender
-                                            Row(
-                                              children: [
-                                                Expanded(
-                                                  child: Text(
-                                                    client?.username ?? "",
-                                                    style: TextStyle(
-                                                      fontSize: 18,
-                                                      fontWeight:
-                                                          FontWeight.bold,
-                                                      color: widget.colorScheme
-                                                          .onSurface,
-                                                    ),
-                                                  ),
-                                                ),
-                                                Container(
-                                                  padding: const EdgeInsets
-                                                      .symmetric(
-                                                    horizontal: 12,
-                                                    vertical: 4,
-                                                  ),
-                                                  decoration: BoxDecoration(
-                                                    color:
-                                                        client?.gender == 'Male'
-                                                            ? widget.colorScheme
-                                                                .tertiary
-                                                                .withValues(
-                                                                    alpha: 0.1)
-                                                            : widget.colorScheme
-                                                                .secondary
-                                                                .withValues(
-                                                                    alpha: 0.1),
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                            50),
-                                                  ),
-                                                  child: Row(
-                                                    mainAxisSize:
-                                                        MainAxisSize.min,
-                                                    children: [
-                                                      Icon(
-                                                        client?.gender == 'Male'
-                                                            ? Icons.male
-                                                            : Icons.female,
-                                                        size: 16,
-                                                        color: client?.gender ==
-                                                                'Male'
-                                                            ? widget.colorScheme
-                                                                .tertiary
-                                                            : widget.colorScheme
-                                                                .secondary,
-                                                      ),
-                                                      const SizedBox(width: 4),
-                                                      Text(
-                                                        client?.gender ?? "",
-                                                        style: TextStyle(
-                                                          color: client
-                                                                      ?.gender ==
-                                                                  'Male'
-                                                              ? widget
-                                                                  .colorScheme
-                                                                  .tertiary
-                                                              : widget
-                                                                  .colorScheme
-                                                                  .secondary,
-                                                          fontWeight:
-                                                              FontWeight.w500,
-                                                        ),
-                                                      ),
-                                                    ],
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                            const SizedBox(height: 12),
-
-                                            // Client Details Row
-                                            Row(
-                                              children: [
-                                                _buildDetailItem(
-                                                  icon: Icons.calendar_today,
-                                                  label: 'Age',
-                                                  value: '${client?.age} years',
-                                                  colorScheme:
-                                                      widget.colorScheme,
-                                                ),
-                                                const SizedBox(width: 16),
-                                                _buildDetailItem(
-                                                  icon: Icons.monitor_weight,
-                                                  label: 'Weight',
-                                                  value:
-                                                      '${client?.weightInKg} kg',
-                                                  colorScheme:
-                                                      widget.colorScheme,
-                                                ),
-                                              ],
-                                            ),
-                                            const SizedBox(height: 12),
-
-                                            // Program Status
-                                            Row(
-                                              children: [
-                                                Icon(
-                                                  Icons.fitness_center,
-                                                  size: 20,
-                                                  color: widget.colorScheme
-                                                      .onSurfaceVariant,
-                                                ),
-                                                const SizedBox(width: 8),
-                                                Text(
-                                                  'Program:',
-                                                  style: TextStyle(
-                                                    color: widget.colorScheme
-                                                        .onSurfaceVariant,
-                                                  ),
-                                                ),
-                                                const SizedBox(width: 8),
-                                                Container(
-                                                  padding: const EdgeInsets
-                                                      .symmetric(
-                                                    horizontal: 12,
-                                                    vertical: 6,
-                                                  ),
-                                                  decoration: BoxDecoration(
-                                                    color:
-                                                        client?.currentWorkoutPlanName !=
-                                                                null
-                                                            ? widget.colorScheme
-                                                                .primary
-                                                            : widget.colorScheme
-                                                                .secondary,
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                            20),
-                                                  ),
-                                                  child: Text(
-                                                    client?.currentWorkoutPlanName !=
-                                                            null
-                                                        ? client!
-                                                            .currentWorkoutPlanName!
-                                                        : 'Not Assigned',
-                                                    style: TextStyle(
-                                                      color:
-                                                          client?.currentWorkoutPlanName !=
-                                                                  null
-                                                              ? widget
-                                                                  .colorScheme
-                                                                  .onPrimary
-                                                              : widget
-                                                                  .colorScheme
-                                                                  .onSecondary,
-                                                      fontWeight:
-                                                          FontWeight.w500,
-                                                    ),
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                  );
+                                  return _buildClientCard(context, client);
                                 },
                               );
                             }),
@@ -379,41 +195,143 @@ class _GymClientsDashboardState extends State<GymClientsDashboard> {
     );
   }
 
-  Widget _buildDetailItem({
-    required IconData icon,
-    required String label,
-    required String value,
-    required ColorScheme colorScheme,
-  }) {
-    return Expanded(
-      child: Row(
-        children: [
-          Icon(
-            icon,
-            size: 20,
-            color: colorScheme.onSurfaceVariant,
-          ),
-          const SizedBox(width: 8),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                style: TextStyle(
-                  color: colorScheme.onSurfaceVariant,
-                  fontSize: 12,
+  String _initials(String? name) {
+    if (name == null || name.trim().isEmpty) return '?';
+    final parts = name.trim().split(RegExp(r'\s+'));
+    if (parts.length == 1) return parts.first.characters.first.toUpperCase();
+    return (parts.first.characters.first + parts[1].characters.first)
+        .toUpperCase();
+  }
+
+  Widget _metaChip(IconData icon, String label) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 13, color: FitFlexTokens.inkSoft),
+        const SizedBox(width: 3),
+        Text(
+          label,
+          style: const TextStyle(fontSize: 12, color: FitFlexTokens.inkSoft),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildClientCard(BuildContext context, ClientEntity? client) {
+    final isMale = client?.gender == 'Male';
+    final hasPlan = client?.currentWorkoutPlanName != null;
+    return GestureDetector(
+      onTap: () => context.push(
+        '${FitFlexTrainerProfilePage.route}/${FitFlexTrainerClientDetailsPage.route}',
+        extra: {'client': client},
+      ),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: FitFlexTokens.card,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: FitFlexTokens.cardBorder, width: 1),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 46,
+                  height: 46,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: isMale
+                        ? FitFlexTokens.peachTint
+                        : FitFlexTokens.coralTint,
+                  ),
+                  child: Text(
+                    _initials(client?.username),
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: isMale
+                          ? FitFlexTokens.peachTextDeep
+                          : FitFlexTokens.coralTextDeep,
+                    ),
+                  ),
                 ),
-              ),
-              Text(
-                value,
-                style: TextStyle(
-                  color: colorScheme.onSurface,
-                  fontWeight: FontWeight.w500,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        client?.username ?? "",
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: FitFlexTokens.ink,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Wrap(
+                        spacing: 14,
+                        runSpacing: 4,
+                        children: [
+                          _metaChip(Icons.cake_outlined, '${client?.age} yrs'),
+                          _metaChip(Icons.monitor_weight_outlined,
+                              '${client?.weightInKg} kg'),
+                          _metaChip(
+                            isMale ? Icons.male_rounded : Icons.female_rounded,
+                            client?.gender ?? '',
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
-          ),
-        ],
+                const Icon(Icons.chevron_right,
+                    color: FitFlexTokens.peachTextSoft, size: 22),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Container(height: 1, color: FitFlexTokens.cardBorder),
+            ),
+            Row(
+              children: [
+                const Icon(Icons.fitness_center_rounded,
+                    size: 16, color: FitFlexTokens.inkSoft),
+                const SizedBox(width: 8),
+                const Text('Program',
+                    style:
+                        TextStyle(fontSize: 13, color: FitFlexTokens.inkSoft)),
+                const Spacer(),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 11, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: hasPlan
+                        ? FitFlexTokens.peachTint
+                        : FitFlexTokens.coralTint,
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                  child: Text(
+                    hasPlan
+                        ? client!.currentWorkoutPlanName!
+                        : 'Not assigned',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: hasPlan
+                          ? FitFlexTokens.peachTextDeep
+                          : FitFlexTokens.coralTextDeep,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
