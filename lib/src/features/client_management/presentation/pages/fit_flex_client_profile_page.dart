@@ -237,119 +237,108 @@ class WeightGraphPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (entries.isEmpty) return;
 
-    final paint = Paint()
-      ..color = lineColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.0;
+    const topInset = 34.0;
+    const bottomInset = 16.0;
+    const sideInset = 10.0;
+    final chartH = size.height - topInset - bottomInset;
+    final chartW = size.width - sideInset * 2;
+    final n = entries.length;
 
-    final dotPaint = Paint()
-      ..color = pointColor
-      ..style = PaintingStyle.fill;
-
-    // Text painter for weight labels
-    final textPainter = TextPainter(
-      textDirection: TextDirection.ltr,
-      textAlign: TextAlign.center,
-    );
-
-    final path = Path();
-
-    // Find min and max weights for scaling
     double minWeight =
         entries.map((e) => e.weightInKg).reduce((a, b) => math.min(a, b));
     double maxWeight =
         entries.map((e) => e.weightInKg).reduce((a, b) => math.max(a, b));
-
-    // Ensure there's a valid range
     if (maxWeight == minWeight) {
       minWeight -= 1.0;
       maxWeight += 1.0;
     }
+    final pad = (maxWeight - minWeight) * 0.15;
+    minWeight -= pad;
+    maxWeight += pad;
 
-    // Add padding for better visualization
-    final padding = (maxWeight - minWeight) * 0.1;
-    minWeight -= padding;
-    maxWeight += padding;
-
-    void drawWeightLabel(double x, double y, double weight, bool isAbove) {
-      if (x.isNaN || y.isNaN) return; // Ensure valid coordinates
-      textPainter.text = TextSpan(
-        text: '${weight.toStringAsFixed(1)} Kg',
-        style: TextStyle(
-            color: FitFlexTokens.coralDeep, fontSize: 12),
-      );
-      textPainter.layout();
-
-      // Position the text above or below the point
-      final yOffset = isAbove ? -30.0 : 20.0;
-      final xOffset = textPainter.width / 2;
-
-      textPainter.paint(
-        canvas,
-        Offset(x - xOffset, y + yOffset),
-      );
+    Offset pointAt(int i) {
+      final x = sideInset + (n == 1 ? chartW / 2 : i * chartW / (n - 1));
+      final t = (entries[i].weightInKg - minWeight) / (maxWeight - minWeight);
+      final y = topInset + (1 - t) * chartH;
+      return Offset(x, y);
     }
 
-    void addPoint(double x, double y, Path path, int index) {
-      if (x.isNaN || y.isNaN) return; // Ensure valid coordinates
-      if (index == 0) {
-        path.moveTo(x, y);
+    // Smooth curve through the points.
+    final path = Path();
+    for (int i = 0; i < n; i++) {
+      final p = pointAt(i);
+      if (i == 0) {
+        path.moveTo(p.dx, p.dy);
       } else {
-        final double previousX =
-            (index - 1) * size.width / (entries.length - 1);
-        final double previousY = size.height -
-            ((entries[index - 1].weightInKg - minWeight) /
-                    (maxWeight - minWeight)) *
-                size.height;
-
-        // Calculate control points for smooth curves
-        final double controlX1 = previousX + (x - previousX) / 2;
-        final double controlX2 = x - (x - previousX) / 2;
-
-        path.cubicTo(controlX1, previousY, controlX2, y, x, y);
-      }
-
-      // Draw the point
-      canvas.drawCircle(Offset(x, y), 4, dotPaint);
-
-      // Draw weight label (alternating above/below)
-      bool isAbove = index % 2 == 0;
-      drawWeightLabel(x, y, entries[index].weightInKg, isAbove);
-    }
-
-    for (int i = 0; i < entries.length; i++) {
-      final double x = i * size.width / (entries.length - 1);
-      final double scaleFactor = (maxWeight - minWeight) > 0
-          ? (entries[i].weightInKg - minWeight) / (maxWeight - minWeight)
-          : 0.0;
-      final double y = size.height - scaleFactor * size.height;
-
-      if (!x.isNaN && !y.isNaN) {
-        addPoint(x, y, path, i);
+        final prev = pointAt(i - 1);
+        final cx1 = prev.dx + (p.dx - prev.dx) / 2;
+        final cx2 = p.dx - (p.dx - prev.dx) / 2;
+        path.cubicTo(cx1, prev.dy, cx2, p.dy, p.dx, p.dy);
       }
     }
 
-    canvas.drawPath(path, paint);
-
+    // Warm area fill under the curve.
     final fillPath = Path.from(path)
-      ..lineTo(size.width, size.height)
-      ..lineTo(0, size.height)
+      ..lineTo(pointAt(n - 1).dx, size.height)
+      ..lineTo(pointAt(0).dx, size.height)
       ..close();
-
-    final gradient = ui.Gradient.linear(
-      Offset(size.width / 2, 0),
-      Offset(size.width / 2, size.height),
-      [
-        lineColor.withValues(alpha: 0.2),
-        lineColor.withValues(alpha: 0.05),
-      ],
-    );
-
     final fillPaint = Paint()
       ..style = PaintingStyle.fill
-      ..shader = gradient;
-
+      ..shader = ui.Gradient.linear(
+        Offset(0, topInset),
+        Offset(0, size.height),
+        [
+          FitFlexTokens.peach.withValues(alpha: 0.30),
+          FitFlexTokens.peach.withValues(alpha: 0.02),
+        ],
+      );
     canvas.drawPath(fillPath, fillPaint);
+
+    // The line.
+    final linePaint = Paint()
+      ..color = lineColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawPath(path, linePaint);
+
+    // Faint markers on every point.
+    final dotFaint = Paint()..color = lineColor.withValues(alpha: 0.25);
+    for (int i = 0; i < n - 1; i++) {
+      canvas.drawCircle(pointAt(i), 2.5, dotFaint);
+    }
+
+    // Highlight the latest point with a haloed dot.
+    final last = pointAt(n - 1);
+    canvas.drawCircle(last, 7, Paint()..color = FitFlexTokens.surface);
+    canvas.drawCircle(last, 4.5, Paint()..color = pointColor);
+
+    // Value pill above the latest point.
+    final tp = TextPainter(
+      textDirection: TextDirection.ltr,
+      textAlign: TextAlign.center,
+      text: TextSpan(
+        text: '${entries[n - 1].weightInKg.toStringAsFixed(1)} kg',
+        style: const TextStyle(
+          color: FitFlexTokens.onInk,
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    )..layout();
+    final pillW = tp.width + 18;
+    final pillH = tp.height + 10;
+    double pillX = (last.dx - pillW / 2).clamp(0.0, size.width - pillW);
+    final pillTop = (last.dy - 14 - pillH).clamp(0.0, size.height);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(pillX, pillTop, pillW, pillH),
+        const Radius.circular(9),
+      ),
+      Paint()..color = FitFlexTokens.ink,
+    );
+    tp.paint(canvas, Offset(pillX + 9, pillTop + 5));
   }
 
   @override
