@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
-import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
+import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platfom_loader.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_appbar.dart';
 import 'package:flutter/material.dart';
@@ -52,12 +52,12 @@ class _FitFlexDietPlanPageState extends State<FitFlexDietPlanPage> {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = globalColorScheme;
     return Scaffold(
+      backgroundColor: FitFlexTokens.surface,
       appBar: PlatformAppbar.basicAppBar(
         title: "Diet Plan",
         context: context,
-        backgroundColor: colorScheme.onPrimaryContainer,
+        backgroundColor: FitFlexTokens.ink,
         onLeadingPressed: () => context.pop(),
       ),
       body: ValueListenableBuilder(
@@ -103,24 +103,51 @@ class _FitFlexDietPlanPageState extends State<FitFlexDietPlanPage> {
                     },
                   ),
                 ),
-                Row(
-                  spacing: 10,
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    IconButton(
-                      icon: const Icon(Icons.arrow_back),
-                      onPressed: () {
-                        _pdfController.setPage(_currentPage - 1);
-                      },
+                SafeArea(
+                  top: false,
+                  child: Container(
+                    margin: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 8, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: FitFlexTokens.card,
+                      borderRadius: BorderRadius.circular(30),
+                      border:
+                          Border.all(color: FitFlexTokens.cardBorder, width: 1),
                     ),
-                    Text("${_currentPage + 1}/$_totalPages"),
-                    IconButton(
-                      icon: const Icon(Icons.arrow_forward),
-                      onPressed: () {
-                        _pdfController.setPage(_currentPage + 1);
-                      },
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        IconButton(
+                          style: IconButton.styleFrom(
+                            backgroundColor: FitFlexTokens.peachTint,
+                            foregroundColor: FitFlexTokens.ink,
+                          ),
+                          icon: const Icon(Icons.arrow_back_rounded, size: 20),
+                          onPressed: () =>
+                              _pdfController.setPage(_currentPage - 1),
+                        ),
+                        Text(
+                          "Page ${_currentPage + 1} of $_totalPages",
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                            color: FitFlexTokens.ink,
+                          ),
+                        ),
+                        IconButton(
+                          style: IconButton.styleFrom(
+                            backgroundColor: FitFlexTokens.peachTint,
+                            foregroundColor: FitFlexTokens.ink,
+                          ),
+                          icon:
+                              const Icon(Icons.arrow_forward_rounded, size: 20),
+                          onPressed: () =>
+                              _pdfController.setPage(_currentPage + 1),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 )
               ],
             );
