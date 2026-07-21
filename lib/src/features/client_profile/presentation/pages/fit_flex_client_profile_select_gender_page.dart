@@ -18,10 +18,106 @@ class FitFlexClientProfileSelectGenderPage extends StatefulWidget {
 class _FitFlexClientProfileSelectGenderPageState
     extends State<FitFlexClientProfileSelectGenderPage> {
   final ValueNotifier<String> selectedButton = ValueNotifier("");
+
+  Widget _stepBar(int step, int total) {
+    return Row(
+      children: List.generate(
+        total,
+        (i) => Expanded(
+          child: Container(
+            height: 5,
+            margin: EdgeInsets.only(right: i < total - 1 ? 6 : 0),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(3),
+              color: i < step
+                  ? FitFlexTokens.peach
+                  : FitFlexTokens.peachTintBorder,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _optionCard(String value, IconData icon) {
+    return ValueListenableBuilder(
+      valueListenable: selectedButton,
+      builder: (context, sel, _) {
+        final selected = sel == value;
+        return GestureDetector(
+          onTap: () => selectedButton.value = value,
+          child: Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: selected ? FitFlexTokens.ink : FitFlexTokens.card,
+              borderRadius: BorderRadius.circular(18),
+              border: selected
+                  ? null
+                  : Border.all(color: FitFlexTokens.cardBorder, width: 1),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(
+                    color: selected
+                        ? FitFlexTokens.peach.withValues(alpha: 0.18)
+                        : FitFlexTokens.peachTint,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(
+                    icon,
+                    color: selected
+                        ? FitFlexTokens.peach
+                        : FitFlexTokens.peachDeep,
+                    size: 26,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Text(
+                    value,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                      color: selected
+                          ? FitFlexTokens.onInk
+                          : FitFlexTokens.ink,
+                    ),
+                  ),
+                ),
+                selected
+                    ? Container(
+                        width: 24,
+                        height: 24,
+                        decoration: const BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: FitFlexTokens.peach,
+                        ),
+                        child: const Icon(Icons.check,
+                            size: 15, color: FitFlexTokens.ink),
+                      )
+                    : Container(
+                        width: 24,
+                        height: 24,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                              color: FitFlexTokens.outline, width: 1.5),
+                        ),
+                      ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final double width = MediaQuery.of(context).size.width;
-    final double height = MediaQuery.of(context).size.height;
     return PopScope(
       onPopInvokedWithResult: (didPop, result) {
         if (didPop) {
@@ -37,91 +133,40 @@ class _FitFlexClientProfileSelectGenderPageState
                 Expanded(
                   child: Column(
                     children: [
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 10),
+                      const SizedBox(height: 4),
+                      _stepBar(1, 4),
+                      const SizedBox(height: 24),
+                      const Text(
+                        "Step 1 of 4",
+                        style: TextStyle(
+                          color: FitFlexTokens.peachTextSoft,
+                          fontSize: 12,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      const Text(
+                        "How do you identify?",
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 23,
+                          fontWeight: FontWeight.w600,
+                          color: FitFlexTokens.ink,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      const Padding(
+                        padding: EdgeInsets.only(bottom: 26),
                         child: Text(
-                          "How do you identify?",
+                          "This helps us tailor your plan and targets.",
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            fontSize: 25,
-                            fontWeight: FontWeight.bold,
+                            fontSize: 13,
+                            color: FitFlexTokens.inkSoft,
                           ),
                         ),
                       ),
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 25),
-                        child: Text(
-                          "To give you a better experience we need to know your gender",
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            // fontSize: 25,
-                            fontWeight: FontWeight.w300,
-                          ),
-                        ),
-                      ),
-                      ValueListenableBuilder(
-                        valueListenable: selectedButton,
-                        builder: (context, button, _) {
-                          final Color bgColor = button == "Male"
-                              ? Color.fromRGBO(255, 161, 29, 1)
-                              : Color.fromARGB(255, 255, 193, 106);
-                          final Color fgColor = button == "Male"
-                              ? Color(0xFFF2F2F7)
-                              : Color.fromRGBO(255, 161, 29, 1);
-                          return PlatformButton().buildButton(
-                            width: width,
-                            context: context,
-                            height: 50,
-                            border: BorderSide(
-                              width: 1.5,
-                              color: Color.fromRGBO(255, 161, 29, 1),
-                            ),
-                            type: button.isEmpty || button != "Male"
-                                ? ButtonType.outlined
-                                : ButtonType.primary,
-                            backgroundColor: bgColor,
-                            foregroundColor: fgColor,
-                            textStyle: TextStyle(
-                              color: fgColor,
-                            ),
-                            text: "Male",
-                            onPressed: () => selectedButton.value = "Male",
-                          )!;
-                        },
-                      ),
-                      SizedBox(
-                        height: 10,
-                      ),
-                      ValueListenableBuilder(
-                        valueListenable: selectedButton,
-                        builder: (context, button, _) {
-                          final Color bgColor = button == "Female"
-                              ? Color.fromRGBO(255, 161, 29, 1)
-                              : Color.fromARGB(255, 255, 193, 106);
-                          final Color fgColor = button == "Female"
-                              ? Color(0xFFF2F2F7)
-                              : Color.fromRGBO(255, 161, 29, 1);
-                          return PlatformButton().buildButton(
-                            width: width,
-                            context: context,
-                            height: 50,
-                            type: button.isEmpty || button != "Female"
-                                ? ButtonType.outlined
-                                : ButtonType.primary,
-                            border: BorderSide(
-                              width: 1.5,
-                              color: Color.fromRGBO(255, 161, 29, 1),
-                            ),
-                            backgroundColor: bgColor,
-                            foregroundColor: fgColor,
-                            textStyle: TextStyle(
-                              color: fgColor,
-                            ),
-                            text: "Female",
-                            onPressed: () => selectedButton.value = "Female",
-                          )!;
-                        },
-                      )
+                      _optionCard("Male", Icons.male_rounded),
+                      _optionCard("Female", Icons.female_rounded),
                     ],
                   ),
                 ),
@@ -143,14 +188,14 @@ class _FitFlexClientProfileSelectGenderPageState
                       onPressed: () => context.pop(),
                     )!,
                     PlatformButton().buildButton(
-                      backgroundColor: Color(0xFFFFC26A),
-                      foregroundColor: FitFlexTokens.redDeep,
+                      backgroundColor: FitFlexTokens.peach,
+                      foregroundColor: FitFlexTokens.ink,
                       context: context,
                       type: ButtonType.iconText,
                       icon: Icons.arrow_forward_ios,
                       text: "Continue",
                       textStyle: TextStyle(
-                        color: FitFlexTokens.redDeep,
+                        color: FitFlexTokens.ink,
                         fontWeight: FontWeight.bold,
                       ),
                       onPressed: () {
