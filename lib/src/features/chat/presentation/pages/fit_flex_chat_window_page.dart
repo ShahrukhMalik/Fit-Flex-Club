@@ -1,3 +1,4 @@
+import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 // ignore_for_file: public_member_api_docs, sort_constructors_first, curly_braces_in_flow_control_structures
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:fit_flex_club/src/core/common/services/service_locator.dart';
@@ -14,7 +15,6 @@ import 'package:fit_flex_club/src/features/chat/presentation/widgets/audio_recor
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
-import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_appbar.dart';
 import 'package:fit_flex_club/src/features/chat/domain/entities/chat_entity.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -70,8 +70,8 @@ class _FitFlexChatWindowPageState extends State<FitFlexChatWindowPage> {
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
           decoration: BoxDecoration(
             color: isCurrentUser
-                ? globalColorScheme.primary.withValues(alpha: 0.8)
-                : globalColorScheme.onPrimaryContainer.withValues(alpha: 0.7),
+                ? FitFlexTokens.peach.withValues(alpha: 0.8)
+                : FitFlexTokens.ink.withValues(alpha: 0.7),
             borderRadius: BorderRadius.circular(8),
           ),
           child: Row(
@@ -82,8 +82,8 @@ class _FitFlexChatWindowPageState extends State<FitFlexChatWindowPage> {
                   message.messageText,
                   style: TextStyle(
                     color: isCurrentUser
-                        ? globalColorScheme.onPrimary
-                        : globalColorScheme.onSecondary,
+                        ? FitFlexTokens.ink
+                        : FitFlexTokens.onStrong,
                   ),
                 ),
               ),
@@ -94,9 +94,9 @@ class _FitFlexChatWindowPageState extends State<FitFlexChatWindowPage> {
                   formattedTime,
                   style: TextStyle(
                     color: isCurrentUser
-                        ? globalColorScheme.onPrimaryContainer
+                        ? FitFlexTokens.ink
                             .withValues(alpha: 0.8)
-                        : globalColorScheme.surface.withValues(alpha: 0.7),
+                        : FitFlexTokens.surface.withValues(alpha: 0.7),
                     fontSize: 9,
                   ),
                 ),
@@ -132,9 +132,9 @@ class _FitFlexChatWindowPageState extends State<FitFlexChatWindowPage> {
     return Scaffold(
       appBar: PlatformAppbar.basicAppBar(
         title: userName,
-        foregroundColor: globalColorScheme.primary,
+        foregroundColor: FitFlexTokens.peach,
         context: context,
-        backgroundColor: globalColorScheme.onPrimaryContainer,
+        backgroundColor: FitFlexTokens.ink,
         onLeadingPressed: context.pop,
         trailing: IconButton(onPressed: () {}, icon: Icon(Icons.more_vert)),
         leadingWidget: Padding(
@@ -145,7 +145,7 @@ class _FitFlexChatWindowPageState extends State<FitFlexChatWindowPage> {
               Icon(
                 Icons.arrow_back_ios,
                 size: 20,
-                color: globalColorScheme.primary,
+                color: FitFlexTokens.peach,
               ),
               CircleAvatar(
                 child: Icon(Icons.person_2_sharp),
@@ -249,7 +249,7 @@ class _FitFlexChatWindowPageState extends State<FitFlexChatWindowPage> {
                                 padding: const EdgeInsets.symmetric(
                                     vertical: 4, horizontal: 12),
                                 decoration: BoxDecoration(
-                                  color: globalColorScheme.onPrimaryContainer
+                                  color: FitFlexTokens.ink
                                       .withValues(alpha: 0.3),
                                   borderRadius: BorderRadius.circular(12),
                                 ),
@@ -257,7 +257,7 @@ class _FitFlexChatWindowPageState extends State<FitFlexChatWindowPage> {
                                   formattedDate,
                                   style: TextStyle(
                                     fontWeight: FontWeight.bold,
-                                    color: globalColorScheme.primary,
+                                    color: FitFlexTokens.peach,
                                   ),
                                 ),
                               ),
@@ -286,8 +286,8 @@ class _FitFlexChatWindowPageState extends State<FitFlexChatWindowPage> {
                             //       horizontal: 10, vertical: 5),
                             //   decoration: BoxDecoration(
                             //     color: isCurrentUser
-                            //         ? globalColorScheme.primary.withOpacity(0.8)
-                            //         : globalColorScheme.onPrimaryContainer
+                            //         ? FitFlexTokens.peach.withOpacity(0.8)
+                            //         : FitFlexTokens.ink
                             //             .withOpacity(0.7),
                             //     borderRadius: BorderRadius.circular(8),
                             //   ),
@@ -299,8 +299,8 @@ class _FitFlexChatWindowPageState extends State<FitFlexChatWindowPage> {
                             //           message.messageText,
                             //           style: TextStyle(
                             //             color: isCurrentUser
-                            //                 ? globalColorScheme.onPrimary
-                            //                 : globalColorScheme.onSecondary,
+                            //                 ? FitFlexTokens.ink
+                            //                 : FitFlexTokens.onStrong,
                             //           ),
                             //         ),
                             //       ),
@@ -311,9 +311,9 @@ class _FitFlexChatWindowPageState extends State<FitFlexChatWindowPage> {
                             //           formattedTime,
                             //           style: TextStyle(
                             //             color: isCurrentUser
-                            //                 ? globalColorScheme.onPrimaryContainer
+                            //                 ? FitFlexTokens.ink
                             //                     .withOpacity(0.8)
-                            //                 : globalColorScheme.surface
+                            //                 : FitFlexTokens.surface
                             //                     .withOpacity(0.7),
                             //             fontSize: 9,
                             //           ),
@@ -365,10 +365,10 @@ class _FitFlexChatWindowPageState extends State<FitFlexChatWindowPage> {
                       _messageController.clear();
                     },
                     controller: _messageController,
-                    filledColor: globalColorScheme.onPrimaryContainer
+                    filledColor: FitFlexTokens.ink
                         .withValues(alpha: 1),
                     style: TextStyle(
-                      color: globalColorScheme.primary,
+                      color: FitFlexTokens.peach,
                     ),
                   ),
                 ),
@@ -405,7 +405,7 @@ class _FitFlexChatWindowPageState extends State<FitFlexChatWindowPage> {
                     child: Container(
                       padding: EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: globalColorScheme.onPrimaryContainer,
+                        color: FitFlexTokens.ink,
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
@@ -421,7 +421,7 @@ class _FitFlexChatWindowPageState extends State<FitFlexChatWindowPage> {
                     child: Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: globalColorScheme.onPrimaryContainer,
+                        color: FitFlexTokens.ink,
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(

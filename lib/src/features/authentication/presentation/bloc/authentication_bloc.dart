@@ -1,9 +1,9 @@
+import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:fit_flex_club/src/core/common/services/fcm_service.dart';
 import 'package:fit_flex_club/src/core/common/services/service_locator.dart';
-import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
 import 'package:fit_flex_club/src/core/db/fit_flex_local_db.dart';
 import 'package:fit_flex_club/src/core/util/error/failures.dart';
 import 'package:fit_flex_club/src/core/util/usecase/usecase.dart';
@@ -369,8 +369,8 @@ class AuthenticationBloc
 void _showToast(String message) {
   Fluttertoast.showToast(
     msg: message,
-    backgroundColor: globalColorScheme.inversePrimary,
-    textColor: globalColorScheme.secondaryContainer,
+    backgroundColor: FitFlexTokens.peachSoft,
+    textColor: FitFlexTokens.coralDeep,
     fontSize: 18,
     gravity: ToastGravity.TOP,
   );

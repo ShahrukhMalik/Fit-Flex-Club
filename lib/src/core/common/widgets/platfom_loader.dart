@@ -1,5 +1,5 @@
+import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 // lib/core/theme/loader_theme.dart
-import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 import 'dart:io' show Platform;
@@ -265,9 +265,9 @@ class PlatformLoader {
     double? containerRadius,
   }) {
     return ShimmerLoader(
-      baseColor: baseColor?.withValues(alpha: 0.1) ?? globalColorScheme.surface,
+      baseColor: baseColor?.withValues(alpha: 0.1) ?? FitFlexTokens.surface,
       highlightColor: highlightColor?.withValues(alpha: 0.7) ??
-          globalColorScheme.inversePrimary,
+          FitFlexTokens.peachSoft,
       duration: duration ?? const Duration(milliseconds: 1500),
       child: child ??
           Container(

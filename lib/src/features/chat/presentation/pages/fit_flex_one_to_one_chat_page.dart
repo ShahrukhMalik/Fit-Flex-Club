@@ -1,6 +1,6 @@
+import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:fit_flex_club/src/core/common/services/service_locator.dart';
-import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_appbar.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_dialog.dart';
 import 'package:fit_flex_club/src/core/util/error/exceptions.dart';
@@ -101,10 +101,10 @@ class _FitFlexOneToOneChatPageState extends State<FitFlexOneToOneChatPage> {
       appBar: PlatformAppbar.basicAppBar(
         title: "ChatApp",
         context: context,
-        backgroundColor: globalColorScheme.surface,
+        backgroundColor: FitFlexTokens.surface,
       ),
       floatingActionButton: FloatingActionButton(
-        backgroundColor: globalColorScheme.primary,
+        backgroundColor: FitFlexTokens.peach,
         onPressed: onAddChat,
         child: IconButton.filled(
           onPressed: onAddChat,
@@ -115,7 +115,7 @@ class _FitFlexOneToOneChatPageState extends State<FitFlexOneToOneChatPage> {
               Container(
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: globalColorScheme.onPrimaryContainer,
+                  color: FitFlexTokens.ink,
                 ),
                 padding: EdgeInsets.all(2),
                 child: Icon(Icons.add, size: 14, color: Colors.white),
@@ -209,7 +209,7 @@ class _FitFlexOneToOneChatPageState extends State<FitFlexOneToOneChatPage> {
                           if (unreadCount.isNotEmpty)
                             CircleAvatar(
                               backgroundColor:
-                                  globalColorScheme.secondaryContainer,
+                                  FitFlexTokens.coralDeep,
                               maxRadius: 15,
                               minRadius: 12,
                               child: Center(

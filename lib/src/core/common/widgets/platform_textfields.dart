@@ -1,5 +1,5 @@
+import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'dart:io';
-import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
 import 'package:fit_flex_club/src/core/common/validators/textform_field_validators.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
@@ -45,11 +45,11 @@ class AppTextFields {
           return null;
         },
         placeholderStyle: TextStyle(
-          color: globalColorScheme.primary.withValues(alpha: 0.5),
+          color: FitFlexTokens.peach.withValues(alpha: 0.5),
         ),
         style: style ??
             TextStyle(
-              color: globalColorScheme.primary.withValues(alpha: 0.7),
+              color: FitFlexTokens.peach.withValues(alpha: 0.7),
             ),
         // autovalidateMode: AutovalidateMode.onUserInteraction,
         controller: controller,
@@ -74,7 +74,7 @@ class AppTextFields {
       autovalidateMode: AutovalidateMode.onUserInteraction,
       style: style ??
           TextStyle(
-            color: globalColorScheme.primary.withValues(alpha: 0.7),
+            color: FitFlexTokens.peach.withValues(alpha: 0.7),
           ),
       controller: controller,
       onChanged: onChanged,
@@ -136,7 +136,7 @@ class AppTextFields {
             : null,
         placeholder: 'Enter your password',
         placeholderStyle:
-            TextStyle(color: globalColorScheme.primary.withValues(alpha: 0.5)),
+            TextStyle(color: FitFlexTokens.peach.withValues(alpha: 0.5)),
         obscureText: obscureText,
         // autovalidateMode: AutovalidateMode.onUserInteraction,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),

@@ -1,4 +1,4 @@
-import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
+import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_appbar.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_button.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_dialog.dart';
@@ -20,10 +20,10 @@ class FitFlexPersonalizedNotificationPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: globalColorScheme.surface,
+      backgroundColor: FitFlexTokens.surface,
       appBar: PlatformAppbar.basicAppBar(
         automaticallyImplyLeading: true,
-        backgroundColor: globalColorScheme.onPrimaryContainer,
+        backgroundColor: FitFlexTokens.ink,
         title: "Send Notifications",
         context: context,
       ),
@@ -139,12 +139,12 @@ class _EnhancedFcmFormState extends State<EnhancedFcmForm> {
                     iconAlignment: IconAlignment.end,
                     icon: Icon(
                       Icons.arrow_forward_outlined,
-                      color: globalColorScheme.secondary,
+                      color: FitFlexTokens.coral,
                     ),
                     label: const Text("Select Clients"),
                     style: TextButton.styleFrom(
-                      foregroundColor: globalColorScheme.secondaryContainer,
-                      backgroundColor: globalColorScheme.secondaryContainer
+                      foregroundColor: FitFlexTokens.coralDeep,
+                      backgroundColor: FitFlexTokens.coralDeep
                           .withValues(alpha: 0.1),
                     ),
                   ),
@@ -207,7 +207,7 @@ class _EnhancedFcmFormState extends State<EnhancedFcmForm> {
                           context: context,
                           type: ButtonType.loading,
                           icon: Icons.send_sharp,
-                          backgroundColor: globalColorScheme.primary,
+                          backgroundColor: FitFlexTokens.peach,
                           text: '',
                           onPressed: null,
                         )!;
@@ -216,9 +216,9 @@ class _EnhancedFcmFormState extends State<EnhancedFcmForm> {
                         context: context,
                         type: ButtonType.primary,
                         icon: Icons.send_sharp,
-                        backgroundColor: globalColorScheme.primary,
+                        backgroundColor: FitFlexTokens.peach,
                         textStyle: TextStyle(
-                          color: globalColorScheme.onPrimaryContainer,
+                          color: FitFlexTokens.ink,
                           fontWeight: FontWeight.bold,
                         ),
                         text: 'Send Notification',

@@ -1,3 +1,4 @@
+import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'dart:io';
 
 import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
@@ -49,7 +50,7 @@ class _WorkoutPlanPickerWidgetState extends State<WorkoutPlanPickerWidget> {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16), // Slightly rounded corners
           side: BorderSide(
-            color: globalColorScheme.outline,
+            color: FitFlexTokens.outline,
           ), // Soft border
         ),
         child: Padding(
@@ -62,7 +63,7 @@ class _WorkoutPlanPickerWidgetState extends State<WorkoutPlanPickerWidget> {
               CircleAvatar(
                 radius: 20,
                 backgroundColor:
-                    globalColorScheme.primaryContainer, // Subtle background
+                    FitFlexTokens.peachDeep, // Subtle background
                 child: Icon(
                   Icons.fitness_center,
                   color: globalColorScheme
@@ -89,13 +90,13 @@ class _WorkoutPlanPickerWidgetState extends State<WorkoutPlanPickerWidget> {
                               vertical: 6,
                             ),
                             decoration: BoxDecoration(
-                              color: globalColorScheme.primary,
+                              color: FitFlexTokens.peach,
                               borderRadius: BorderRadius.circular(20),
                             ),
                             child: Text(
                               program.name,
                               style: TextStyle(
-                                color: globalColorScheme.onPrimary,
+                                color: FitFlexTokens.ink,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
@@ -150,7 +151,7 @@ class _WorkoutPlanPickerWidgetState extends State<WorkoutPlanPickerWidget> {
           height: 450,
           child: Material(
             child: Container(
-              color: globalColorScheme.surface,
+              color: FitFlexTokens.surface,
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.start,
                 children: [
@@ -158,13 +159,13 @@ class _WorkoutPlanPickerWidgetState extends State<WorkoutPlanPickerWidget> {
                     padding: const EdgeInsets.all(10),
                     margin: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: globalColorScheme.surface,
+                      color: FitFlexTokens.surface,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
                       'Select Workout Plan',
                       style: TextStyle(
-                        color: globalColorScheme.onPrimaryContainer,
+                        color: FitFlexTokens.ink,
                         fontWeight: FontWeight.bold,
                         fontSize: 20,
                       ),
@@ -384,7 +385,7 @@ class _FitFlexTrainerClientDetailsPageState
         appBar: PlatformAppbar.basicAppBar(
           title: "Client Details Page",
           context: context,
-          backgroundColor: globalColorScheme.onPrimaryContainer,
+          backgroundColor: FitFlexTokens.ink,
           onLeadingPressed: () {
             if (context.canPop()) context.pop();
             if (fetchClients.value) {
@@ -581,7 +582,7 @@ class _ClientEntityCompactWidgetState extends State<ClientEntityCompactWidget> {
                     borderRadius:
                         BorderRadius.circular(16), // Slightly rounded corners
                     side: BorderSide(
-                      color: globalColorScheme.outline,
+                      color: FitFlexTokens.outline,
                     ), // Soft border
                   ),
                   color: widget.colorScheme.inversePrimary,
@@ -772,7 +773,7 @@ class _ClientEntityCompactWidgetState extends State<ClientEntityCompactWidget> {
                         borderRadius: BorderRadius.circular(
                             16), // Slightly rounded corners
                         side: BorderSide(
-                          color: globalColorScheme.outline,
+                          color: FitFlexTokens.outline,
                         ), // Soft border
                       ),
                       child: Padding(
@@ -824,7 +825,7 @@ class _ClientEntityCompactWidgetState extends State<ClientEntityCompactWidget> {
                                               ),
                                               decoration: BoxDecoration(
                                                 color:
-                                                    globalColorScheme.primary,
+                                                    FitFlexTokens.peach,
                                                 borderRadius:
                                                     BorderRadius.circular(20),
                                               ),
@@ -986,7 +987,7 @@ class _ClientEntityCompactWidgetState extends State<ClientEntityCompactWidget> {
                                   //           type: ButtonType.icon,
                                   //           icon: Icons.history_toggle_off,
                                   //           foregroundColor:
-                                  //               globalColorScheme.secondary,
+                                  //               FitFlexTokens.coral,
                                   //           text: '',
                                   //           onPressed: () {
                                   //             context
@@ -1046,14 +1047,14 @@ class _ClientEntityCompactWidgetState extends State<ClientEntityCompactWidget> {
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      tileColor: globalColorScheme.inversePrimary,
+                      tileColor: FitFlexTokens.peachSoft,
                       leading: Icon(Icons.history_outlined),
                       title: Text('View workout history'),
                       trailing: PlatformButton().buildButton(
                         context: context,
                         type: ButtonType.icon,
                         icon: Icons.arrow_forward_ios,
-                        foregroundColor: globalColorScheme.secondary,
+                        foregroundColor: FitFlexTokens.coral,
                         text: '',
                         onPressed: () {
                           context.read<WorkoutHistoryBloc>().add(

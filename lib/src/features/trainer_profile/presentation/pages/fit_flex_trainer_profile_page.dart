@@ -1,3 +1,4 @@
+import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platfom_loader.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_appbar.dart';
@@ -78,14 +79,14 @@ class _GymClientsDashboardState extends State<GymClientsDashboard> {
         backgroundColor: widget.colorScheme.surface,
         appBar: PlatformAppbar.basicAppBar(
           automaticallyImplyLeading: false,
-          backgroundColor: globalColorScheme.onPrimaryContainer,
+          backgroundColor: FitFlexTokens.ink,
           title: "Client Profiles",
           context: context,
           trailing: PlatformButton().buildButton(
             context: context,
             type: ButtonType.icon,
             icon: Icons.settings,
-            foregroundColor: globalColorScheme.inversePrimary,
+            foregroundColor: FitFlexTokens.peachSoft,
             text: "",
             onPressed: () => showAccountOptionsBottomSheet(context),
           )!,

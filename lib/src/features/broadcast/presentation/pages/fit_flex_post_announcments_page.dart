@@ -1,3 +1,4 @@
+import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'dart:io';
 
 import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
@@ -114,7 +115,7 @@ class _FitFlexPostAnnouncmentsPageState
         builder: (context) => Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: globalColorScheme.surface,
+            color: FitFlexTokens.surface,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           ),
           child: SafeArea(
@@ -126,7 +127,7 @@ class _FitFlexPostAnnouncmentsPageState
                   style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
-                    color: globalColorScheme.onSurface,
+                    color: FitFlexTokens.ink,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -141,7 +142,7 @@ class _FitFlexPostAnnouncmentsPageState
                       }
                     },
                     title: Text(option.name),
-                    activeColor: globalColorScheme.primary,
+                    activeColor: FitFlexTokens.peach,
                   ),
                 ),
               ],
@@ -255,11 +256,11 @@ class _FitFlexPostAnnouncmentsPageState
           }
         },
         child: Scaffold(
-          backgroundColor: globalColorScheme.surfaceContainerHighest,
+          backgroundColor: FitFlexTokens.surface,
           floatingActionButton: FloatingActionButton.extended(
             onPressed: () => _showMediaPickerSheet(context),
-            backgroundColor: globalColorScheme.primary,
-            foregroundColor: globalColorScheme.onPrimary,
+            backgroundColor: FitFlexTokens.peach,
+            foregroundColor: FitFlexTokens.ink,
             elevation: 4,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             icon: const Icon(Icons.add_photo_alternate_rounded),
@@ -279,14 +280,14 @@ class _FitFlexPostAnnouncmentsPageState
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: globalColorScheme.surface,
+                    color: FitFlexTokens.surface,
                     borderRadius: BorderRadius.circular(22),
                     border: Border.all(
-                      color: globalColorScheme.outline.withValues(alpha: 0.3),
+                      color: FitFlexTokens.outline.withValues(alpha: 0.3),
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: globalColorScheme.primary.withValues(alpha: 0.06),
+                        color: FitFlexTokens.peach.withValues(alpha: 0.06),
                         blurRadius: 12,
                         offset: const Offset(0, 4),
                       ),
@@ -297,9 +298,9 @@ class _FitFlexPostAnnouncmentsPageState
                     children: [
                       IconButton.filledTonal(
                         style: IconButton.styleFrom(
-                          backgroundColor: globalColorScheme.primaryContainer.withValues(alpha: 0.3),
+                          backgroundColor: FitFlexTokens.peachDeep.withValues(alpha: 0.3),
                         ),
-                        color: globalColorScheme.onPrimaryContainer,
+                        color: FitFlexTokens.ink,
                         onPressed: context.pop,
                         icon: const Icon(Icons.close),
                       ),
@@ -316,9 +317,9 @@ class _FitFlexPostAnnouncmentsPageState
                                       .onPrimaryContainer
                                       .withValues(alpha: 0.1),
                                   foregroundColor:
-                                      globalColorScheme.onPrimaryContainer,
+                                      FitFlexTokens.ink,
                                   iconColor:
-                                      globalColorScheme.onPrimaryContainer,
+                                      FitFlexTokens.ink,
                                 ),
                                 icon: Icon(Icons.arrow_drop_down_rounded),
                                 iconAlignment: IconAlignment.end,
@@ -361,8 +362,8 @@ class _FitFlexPostAnnouncmentsPageState
                         builder: (context, postBy, _) {
                           return TextButton(
                             style: TextButton.styleFrom(
-                              backgroundColor: globalColorScheme.primary,
-                              foregroundColor: globalColorScheme.onPrimary,
+                              backgroundColor: FitFlexTokens.peach,
+                              foregroundColor: FitFlexTokens.ink,
                               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                             ),
@@ -469,10 +470,10 @@ class _FitFlexPostAnnouncmentsPageState
                             // Auto-growing TextFormField
                             Container(
                               decoration: BoxDecoration(
-                                color: globalColorScheme.surface,
+                                color: FitFlexTokens.surface,
                                 borderRadius: BorderRadius.circular(24),
                                 border: Border.all(
-                                  color: globalColorScheme.outline.withValues(alpha: 0.4),
+                                  color: FitFlexTokens.outline.withValues(alpha: 0.4),
                                 ),
                               ),
                               child: TextFormField(
@@ -501,7 +502,7 @@ class _FitFlexPostAnnouncmentsPageState
                                   hintText:
                                       'Share an update with your members…',
                                   hintStyle: TextStyle(
-                                    color: globalColorScheme.onSurfaceVariant,
+                                    color: FitFlexTokens.inkSoft,
                                   ),
                                   border: InputBorder.none,
                                   contentPadding: const EdgeInsets.all(20),
@@ -581,12 +582,12 @@ class _FitFlexPostAnnouncmentsPageState
                                           right: 10,
                                           child: IconButton.filledTonal(
                                             style: IconButton.styleFrom(
-                                              backgroundColor: globalColorScheme.surface.withValues(alpha: 0.9),
+                                              backgroundColor: FitFlexTokens.surface.withValues(alpha: 0.9),
                                             ),
                                             onPressed: _clearMedia,
                                             icon: Icon(
                                               Icons.close,
-                                              color: globalColorScheme.onSurface,
+                                              color: FitFlexTokens.ink,
                                             ),
                                           ),
                                         )
@@ -614,12 +615,12 @@ class _FitFlexPostAnnouncmentsPageState
                                           right: 10,
                                           child: IconButton.filledTonal(
                                             style: IconButton.styleFrom(
-                                              backgroundColor: globalColorScheme.surface.withValues(alpha: 0.9),
+                                              backgroundColor: FitFlexTokens.surface.withValues(alpha: 0.9),
                                             ),
                                             onPressed: _clearMedia,
                                             icon: Icon(
                                               Icons.close,
-                                              color: globalColorScheme.onSurface,
+                                              color: FitFlexTokens.ink,
                                             ),
                                           ),
                                         )

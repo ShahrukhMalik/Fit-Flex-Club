@@ -1,7 +1,7 @@
+import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'dart:async';
 import 'dart:math';
 
-import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
 import 'package:flutter/material.dart';
 
 class RecordingIndicator extends StatefulWidget {
@@ -64,7 +64,7 @@ class _RecordingIndicatorState extends State<RecordingIndicator>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       decoration: BoxDecoration(
-        color: globalColorScheme.surface.withValues(alpha: 0.95),
+        color: FitFlexTokens.surface.withValues(alpha: 0.95),
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
@@ -105,7 +105,7 @@ class _RecordingIndicatorState extends State<RecordingIndicator>
           Text(
             _recordingTime,
             style: TextStyle(
-              color: globalColorScheme.onSurface,
+              color: FitFlexTokens.ink,
               fontWeight: FontWeight.w600,
               fontSize: 16,
               fontFeatures: const [FontFeature.tabularFigures()],

@@ -1,3 +1,4 @@
+import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platfom_loader.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_appbar.dart';
@@ -88,12 +89,12 @@ class _FitFlexClientWorkoutHistoryPageState
     final height = MediaQuery.of(context).size.height;
     final width = MediaQuery.of(context).size.width;
     return Scaffold(
-      backgroundColor: globalColorScheme.surface,
+      backgroundColor: FitFlexTokens.surface,
       appBar: PlatformAppbar.basicAppBar(
           title: 'Workout History',
           context: context,
           onLeadingPressed: () => context.pop(),
-          backgroundColor: globalColorScheme.onPrimaryContainer),
+          backgroundColor: FitFlexTokens.ink),
       body: Column(
         children: [
           // ,
@@ -111,7 +112,7 @@ class _FitFlexClientWorkoutHistoryPageState
       padding: EdgeInsets.only(top: 10, bottom: 10, left: 20, right: 20),
       // margin: EdgeInsets.only(top: 0, bottom: 10, left: 0, right: 0),
       decoration: BoxDecoration(
-        color: globalColorScheme.onPrimaryContainer,
+        color: FitFlexTokens.ink,
         borderRadius: BorderRadius.only(
           bottomLeft: Radius.circular(50),
           bottomRight: Radius.circular(50),
@@ -134,27 +135,27 @@ class _FitFlexClientWorkoutHistoryPageState
               calendarStyle: CalendarStyle(
                 tablePadding: EdgeInsets.all(10),
                 todayDecoration: BoxDecoration(
-                  color: globalColorScheme.primaryContainer,
+                  color: FitFlexTokens.peachDeep,
                   shape: BoxShape.circle,
                 ),
                 todayTextStyle: TextStyle(
-                  color: globalColorScheme.onPrimaryContainer,
+                  color: FitFlexTokens.ink,
                 ),
                 selectedDecoration: BoxDecoration(
-                  color: globalColorScheme.secondary,
+                  color: FitFlexTokens.coral,
                   shape: BoxShape.circle,
                 ),
                 selectedTextStyle: TextStyle(
-                  color: globalColorScheme.onSecondary,
+                  color: FitFlexTokens.onStrong,
                 ),
                 weekendTextStyle: TextStyle(
-                  color: globalColorScheme.tertiary,
+                  color: FitFlexTokens.red,
                 ),
                 defaultTextStyle: TextStyle(
-                  color: globalColorScheme.surface,
+                  color: FitFlexTokens.surface,
                 ),
                 defaultDecoration: BoxDecoration(
-                    // color: globalColorScheme.surface,
+                    // color: FitFlexTokens.surface,
                     ),
                 outsideDaysVisible: false,
               ),
@@ -162,19 +163,19 @@ class _FitFlexClientWorkoutHistoryPageState
                 formatButtonVisible: false,
                 leftChevronIcon: Icon(
                   Icons.arrow_back_ios_new_rounded,
-                  color: globalColorScheme.onPrimaryContainer,
+                  color: FitFlexTokens.ink,
                 ),
                 rightChevronIcon: Icon(
                   Icons.arrow_forward_ios_rounded,
-                  color: globalColorScheme.onPrimaryContainer,
+                  color: FitFlexTokens.ink,
                 ),
                 titleCentered: true,
                 titleTextStyle: TextStyle(
-                  color: globalColorScheme.onSurface,
+                  color: FitFlexTokens.ink,
                   fontSize: 20,
                 ),
                 decoration: BoxDecoration(
-                  color: globalColorScheme.inversePrimary,
+                  color: FitFlexTokens.peachSoft,
                   borderRadius: BorderRadius.only(
                     topLeft: Radius.circular(50),
                     topRight: Radius.circular(50),
@@ -254,14 +255,14 @@ class _FitFlexClientWorkoutHistoryPageState
                         vertical: 8.0, horizontal: 10.0),
                     margin: EdgeInsets.only(bottom: 10),
                     decoration: BoxDecoration(
-                      color: globalColorScheme.primary,
+                      color: FitFlexTokens.peach,
                       borderRadius: BorderRadius.all(
                         Radius.circular(
                           10,
                         ),
                       ),
                       border: Border.all(
-                        color: globalColorScheme.primary,
+                        color: FitFlexTokens.peach,
                         width: 2,
                       ),
                     ),
@@ -276,11 +277,11 @@ class _FitFlexClientWorkoutHistoryPageState
                                 CircleAvatar(
                                   radius: 16,
                                   backgroundColor:
-                                      globalColorScheme.onPrimaryContainer,
+                                      FitFlexTokens.ink,
                                   child: Text(
                                     '${index + 1}',
                                     style: TextStyle(
-                                      color: globalColorScheme.primaryContainer,
+                                      color: FitFlexTokens.peachDeep,
                                     ),
                                   ),
                                 ),
@@ -339,7 +340,7 @@ class _FitFlexClientWorkoutHistoryPageState
                                                 exercise?.category ?? "",
                                                 style: TextStyle(
                                                   color:
-                                                      globalColorScheme.primary,
+                                                      FitFlexTokens.peach,
                                                   fontSize: 12,
                                                 ),
                                               ),
@@ -365,7 +366,7 @@ class _FitFlexClientWorkoutHistoryPageState
                                 border: TableBorder.all(
                                     borderRadius: BorderRadius.circular(10),
                                     width: 1,
-                                    color: globalColorScheme.surface),
+                                    color: FitFlexTokens.surface),
                                 defaultVerticalAlignment:
                                     TableCellVerticalAlignment.middle,
                                 // border: TableBorder.all(color: Colors.grey),
@@ -388,7 +389,7 @@ class _FitFlexClientWorkoutHistoryPageState
                                 children: [
                                   // Table Header
                                   TableRow(
-                                    // decoration: BoxDecoration(color: globalColorScheme.secondary),
+                                    // decoration: BoxDecoration(color: FitFlexTokens.coral),
                                     children: [
                                       Center(
                                         child: Text(
@@ -421,7 +422,7 @@ class _FitFlexClientWorkoutHistoryPageState
                                   ),
                                   if (exercise.parameters?['reps'] ?? false)
                                     TableRow(
-                                      // decoration: BoxDecoration(color: globalColorScheme.secondary),
+                                      // decoration: BoxDecoration(color: FitFlexTokens.coral),
                                       children: [
                                         Center(
                                           child: Text(
@@ -451,14 +452,14 @@ class _FitFlexClientWorkoutHistoryPageState
                                             style: TextStyle(
                                                 fontWeight: FontWeight.bold,
                                                 color:
-                                                    globalColorScheme.tertiary),
+                                                    FitFlexTokens.red),
                                           ),
                                         ),
                                       ],
                                     ),
                                   if (exercise.parameters?['weight'] ?? false)
                                     TableRow(
-                                      // decoration: BoxDecoration(color: globalColorScheme.secondary),
+                                      // decoration: BoxDecoration(color: FitFlexTokens.coral),
                                       children: [
                                         Center(
                                           child: Text(
@@ -488,14 +489,14 @@ class _FitFlexClientWorkoutHistoryPageState
                                             style: TextStyle(
                                                 fontWeight: FontWeight.bold,
                                                 color:
-                                                    globalColorScheme.tertiary),
+                                                    FitFlexTokens.red),
                                           ),
                                         ),
                                       ],
                                     ),
                                   if (exercise.parameters?['duration'] ?? false)
                                     TableRow(
-                                      // decoration: BoxDecoration(color: globalColorScheme.secondary),
+                                      // decoration: BoxDecoration(color: FitFlexTokens.coral),
                                       children: [
                                         Center(
                                           child: Text(
@@ -528,7 +529,7 @@ class _FitFlexClientWorkoutHistoryPageState
                                             style: TextStyle(
                                                 fontWeight: FontWeight.bold,
                                                 color:
-                                                    globalColorScheme.tertiary),
+                                                    FitFlexTokens.red),
                                           ),
                                         ),
                                       ],
@@ -610,7 +611,7 @@ Widget _buildExerciseCard(
   IconData icon,
 ) {
   return Card(
-    color: globalColorScheme.primary,
+    color: FitFlexTokens.peach,
     elevation: 4,
     margin: EdgeInsets.only(bottom: 16),
     shape: RoundedRectangleBorder(
@@ -626,11 +627,11 @@ Widget _buildExerciseCard(
               Container(
                 padding: EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: globalColorScheme.surface,
+                  color: FitFlexTokens.surface,
                   shape: BoxShape.circle,
                 ),
                 child: Icon(icon,
-                    color: globalColorScheme.tertiaryContainer, size: 24),
+                    color: FitFlexTokens.redDeep, size: 24),
               ),
               SizedBox(width: 12),
               Text(
@@ -658,9 +659,9 @@ Widget _buildCardioCard(
   required IconData icon,
 }) {
   return Card(
-    color: globalColorScheme.primary,
+    color: FitFlexTokens.peach,
     elevation: 4,
-    shadowColor: globalColorScheme.tertiary,
+    shadowColor: FitFlexTokens.red,
     margin: EdgeInsets.only(bottom: 16),
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(30),
@@ -692,7 +693,7 @@ Widget _buildCardioCard(
             ],
           ),
           SizedBox(height: 16),
-          Divider(color: globalColorScheme.surface, thickness: 1),
+          Divider(color: FitFlexTokens.surface, thickness: 1),
           SizedBox(height: 8),
           Row(
             children: [
@@ -725,7 +726,7 @@ Widget _buildSetRow(WorkoutSet set) {
           decoration: BoxDecoration(
             color: completionPercentage == '100.0'
                 ? Colors.green[100]
-                : globalColorScheme.secondary.withValues(alpha: 0.3),
+                : FitFlexTokens.coral.withValues(alpha: 0.3),
             borderRadius: BorderRadius.circular(16),
           ),
           child: Center(
@@ -734,7 +735,7 @@ Widget _buildSetRow(WorkoutSet set) {
               size: 18,
               color: completionPercentage == '100.0'
                   ? Colors.green[700]
-                  : globalColorScheme.onPrimaryContainer,
+                  : FitFlexTokens.ink,
             ),
           ),
         ),
@@ -758,7 +759,7 @@ Widget _buildSetRow(WorkoutSet set) {
             fontWeight: FontWeight.bold,
             color: completionPercentage == '100.0'
                 ? Colors.green[700]
-                : globalColorScheme.tertiaryContainer,
+                : FitFlexTokens.redDeep,
           ),
         ),
       ],

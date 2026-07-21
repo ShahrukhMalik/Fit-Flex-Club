@@ -1,3 +1,4 @@
+import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 // ignore_for_file: public_member_api_docs, sort_constructors_first
 import 'package:fit_flex_club/src/features/broadcast/presentation/pages/fit_flex_trainer_hub_page.dart';
 import 'package:fit_flex_club/src/features/chat/domain/entities/chat_entity.dart';
@@ -123,7 +124,7 @@ class _GymClientsDashboardState extends State<GymClientsDashboard> {
               ),
         appBar: PlatformAppbar.basicAppBar(
           automaticallyImplyLeading: true,
-          backgroundColor: globalColorScheme.onPrimaryContainer,
+          backgroundColor: FitFlexTokens.ink,
           title: ValueListenableBuilder(
             valueListenable: _selectedClients,
             builder: (context, selectedIndex, _) {

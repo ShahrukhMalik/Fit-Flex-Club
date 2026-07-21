@@ -1,3 +1,4 @@
+import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_appbar.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_dialog.dart';
@@ -124,12 +125,12 @@ class _FitFlexAnnouncementsPageState extends State<FitFlexAnnouncementsPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       resizeToAvoidBottomInset: false,
-      backgroundColor: globalColorScheme.surfaceContainerHighest,
+      backgroundColor: FitFlexTokens.surface,
       appBar: PlatformAppbar.basicAppBar(
         title: "Announcements",
-        foregroundColor: globalColorScheme.primary,
+        foregroundColor: FitFlexTokens.peach,
         context: context,
-        backgroundColor: globalColorScheme.surface,
+        backgroundColor: FitFlexTokens.surface,
         automaticallyImplyLeading: widget.isTrainer,
         onLeadingPressed: widget.isTrainer
             ? () {
@@ -147,8 +148,8 @@ class _FitFlexAnnouncementsPageState extends State<FitFlexAnnouncementsPage> {
               onPressed: () => context.go(
                 '${FitFlexTrainerHubPage.route}/${FitFlexAnnouncementsPage.route}/${FitFlexPostAnnouncmentsPage.route}',
               ),
-              backgroundColor: globalColorScheme.primary,
-              foregroundColor: globalColorScheme.onPrimary,
+              backgroundColor: FitFlexTokens.peach,
+              foregroundColor: FitFlexTokens.ink,
               elevation: 4,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20),
@@ -200,15 +201,15 @@ class _FitFlexAnnouncementsPageState extends State<FitFlexAnnouncementsPage> {
                     width: 320,
                     padding: const EdgeInsets.all(24),
                     decoration: BoxDecoration(
-                      color: globalColorScheme.surface,
+                      color: FitFlexTokens.surface,
                       borderRadius: BorderRadius.circular(28),
                       border: Border.all(
                         color:
-                            globalColorScheme.outline.withValues(alpha: 0.3),
+                            FitFlexTokens.outline.withValues(alpha: 0.3),
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: globalColorScheme.primary
+                          color: FitFlexTokens.peach
                               .withValues(alpha: 0.1),
                           blurRadius: 20,
                         ),
@@ -223,8 +224,8 @@ class _FitFlexAnnouncementsPageState extends State<FitFlexAnnouncementsPage> {
                           decoration: BoxDecoration(
                             gradient: LinearGradient(
                               colors: [
-                                globalColorScheme.primary,
-                                globalColorScheme.secondary,
+                                FitFlexTokens.peach,
+                                FitFlexTokens.coral,
                               ],
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
@@ -235,7 +236,7 @@ class _FitFlexAnnouncementsPageState extends State<FitFlexAnnouncementsPage> {
                             state.loadFailed
                                 ? Icons.cloud_off_outlined
                                 : Icons.campaign_outlined,
-                            color: globalColorScheme.onPrimary,
+                            color: FitFlexTokens.ink,
                             size: 26,
                           ),
                         ),
@@ -248,7 +249,7 @@ class _FitFlexAnnouncementsPageState extends State<FitFlexAnnouncementsPage> {
                             fontSize: 18,
                             fontWeight: FontWeight.w800,
                             letterSpacing: -0.2,
-                            color: globalColorScheme.onSurface,
+                            color: FitFlexTokens.ink,
                           ),
                           textAlign: TextAlign.center,
                         ),
@@ -257,7 +258,7 @@ class _FitFlexAnnouncementsPageState extends State<FitFlexAnnouncementsPage> {
                           Text(
                             'Updates from your trainer and gym will appear here.',
                             style: TextStyle(
-                              color: globalColorScheme.onSurfaceVariant,
+                              color: FitFlexTokens.inkSoft,
                               fontSize: 13.5,
                             ),
                             textAlign: TextAlign.center,
@@ -270,17 +271,17 @@ class _FitFlexAnnouncementsPageState extends State<FitFlexAnnouncementsPage> {
                                 .read<WatchAnnouncementCubit>()
                                 .refreshAnnouncements(),
                             style: TextButton.styleFrom(
-                              foregroundColor: globalColorScheme.primary,
+                              foregroundColor: FitFlexTokens.peach,
                             ),
                             icon: Icon(
                               Icons.refresh,
                               size: 20,
-                              color: globalColorScheme.primary,
+                              color: FitFlexTokens.peach,
                             ),
                             label: Text(
                               'Retry',
                               style: TextStyle(
-                                color: globalColorScheme.primary,
+                                color: FitFlexTokens.peach,
                               ),
                             ),
                           ),
@@ -295,7 +296,7 @@ class _FitFlexAnnouncementsPageState extends State<FitFlexAnnouncementsPage> {
               final isLoadingMore = state.isLoadingMore;
 
               return RefreshIndicator(
-                color: globalColorScheme.primary,
+                color: FitFlexTokens.peach,
                 onRefresh: () async {
                   await context
                       .read<WatchAnnouncementCubit>()
@@ -320,9 +321,9 @@ class _FitFlexAnnouncementsPageState extends State<FitFlexAnnouncementsPage> {
                             decoration: BoxDecoration(
                               gradient: LinearGradient(
                                 colors: [
-                                  globalColorScheme.primaryContainer
+                                  FitFlexTokens.peachDeep
                                       .withValues(alpha: 0.3),
-                                  globalColorScheme.primary
+                                  FitFlexTokens.peach
                                       .withValues(alpha: 0.1),
                                 ],
                                 begin: Alignment.topLeft,
@@ -330,7 +331,7 @@ class _FitFlexAnnouncementsPageState extends State<FitFlexAnnouncementsPage> {
                               ),
                               borderRadius: BorderRadius.circular(20),
                               border: Border.all(
-                                color: globalColorScheme.primary
+                                color: FitFlexTokens.peach
                                     .withValues(alpha: 0.2),
                               ),
                             ),
@@ -342,8 +343,8 @@ class _FitFlexAnnouncementsPageState extends State<FitFlexAnnouncementsPage> {
                                   decoration: BoxDecoration(
                                     gradient: LinearGradient(
                                       colors: [
-                                        globalColorScheme.primary,
-                                        globalColorScheme.secondary,
+                                        FitFlexTokens.peach,
+                                        FitFlexTokens.coral,
                                       ],
                                       begin: Alignment.topLeft,
                                       end: Alignment.bottomRight,
@@ -352,7 +353,7 @@ class _FitFlexAnnouncementsPageState extends State<FitFlexAnnouncementsPage> {
                                   ),
                                   child: Icon(
                                     Icons.campaign_rounded,
-                                    color: globalColorScheme.onPrimary,
+                                    color: FitFlexTokens.ink,
                                     size: 24,
                                   ),
                                 ),
@@ -365,7 +366,7 @@ class _FitFlexAnnouncementsPageState extends State<FitFlexAnnouncementsPage> {
                                       Text(
                                         'Community Updates',
                                         style: TextStyle(
-                                          color: globalColorScheme.onSurface,
+                                          color: FitFlexTokens.ink,
                                           fontWeight: FontWeight.w800,
                                           fontSize: 19,
                                           letterSpacing: -0.3,
@@ -400,12 +401,12 @@ class _FitFlexAnnouncementsPageState extends State<FitFlexAnnouncementsPage> {
                                 vertical: 10,
                               ),
                               decoration: BoxDecoration(
-                                color: globalColorScheme.primaryContainer
+                                color: FitFlexTokens.peachDeep
                                     .withValues(alpha: 0.2),
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: CupertinoActivityIndicator(
-                                color: globalColorScheme.primary,
+                                color: FitFlexTokens.peach,
                               ),
                             ),
                           ),
@@ -464,14 +465,14 @@ class _FitFlexAnnouncementsPageState extends State<FitFlexAnnouncementsPage> {
                     height: 40,
                     child: CircularProgressIndicator(
                       strokeWidth: 3,
-                      color: globalColorScheme.primary,
+                      color: FitFlexTokens.peach,
                     ),
                   ),
                   const SizedBox(height: 16),
                   Text(
                     'Loading updates...',
                     style: TextStyle(
-                      color: globalColorScheme.onSurfaceVariant,
+                      color: FitFlexTokens.inkSoft,
                       fontSize: 14,
                     ),
                   ),

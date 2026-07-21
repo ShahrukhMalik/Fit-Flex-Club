@@ -1,5 +1,5 @@
+import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'dart:io';
-import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
@@ -78,8 +78,8 @@ class PlatformBottomSheet {
             children: [
               IconButton(
                 style: IconButton.styleFrom(
-                  backgroundColor: globalColorScheme.inversePrimary,
-                  foregroundColor: globalColorScheme.tertiary,
+                  backgroundColor: FitFlexTokens.peachSoft,
+                  foregroundColor: FitFlexTokens.red,
                 ),
                 icon: const Icon(
                   Icons.upload,
@@ -90,7 +90,7 @@ class PlatformBottomSheet {
               Text(
                 "Upload",
                 style: TextStyle(
-                  color: globalColorScheme.onPrimaryContainer,
+                  color: FitFlexTokens.ink,
                 ),
               ),
             ],
@@ -99,8 +99,8 @@ class PlatformBottomSheet {
             children: [
               IconButton(
                 style: IconButton.styleFrom(
-                  backgroundColor: globalColorScheme.inversePrimary,
-                  foregroundColor: globalColorScheme.tertiary,
+                  backgroundColor: FitFlexTokens.peachSoft,
+                  foregroundColor: FitFlexTokens.red,
                 ),
                 icon: const Icon(
                   Icons.delete,
@@ -111,7 +111,7 @@ class PlatformBottomSheet {
               Text(
                 "Delete",
                 style: TextStyle(
-                  color: globalColorScheme.onPrimaryContainer,
+                  color: FitFlexTokens.ink,
                 ),
               ),
             ],

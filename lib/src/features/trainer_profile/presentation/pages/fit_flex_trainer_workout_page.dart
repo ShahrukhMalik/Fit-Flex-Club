@@ -1,3 +1,4 @@
+import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platfom_loader.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_appbar.dart';
@@ -17,13 +18,11 @@ import 'package:go_router/go_router.dart';
 class WorkoutProgramsOverview extends StatefulWidget {
   final List<WorkoutPlanModel> programs;
   final ColorScheme colorScheme;
-  final ValueNotifier<List<ExerciseEntity>?> exercises;
 
   const WorkoutProgramsOverview({
     super.key,
     required this.programs,
     required this.colorScheme,
-    required this.exercises,
   });
 
   @override
@@ -46,7 +45,7 @@ class _WorkoutProgramsOverviewState extends State<WorkoutProgramsOverview> {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16), // Slightly rounded corners
         side: BorderSide(
-          color: globalColorScheme.outline,
+          color: FitFlexTokens.outline,
         ), // Soft border
       ),
       child: Padding(
@@ -59,7 +58,7 @@ class _WorkoutProgramsOverviewState extends State<WorkoutProgramsOverview> {
             CircleAvatar(
               radius: 20,
               backgroundColor:
-                  globalColorScheme.primaryContainer, // Subtle background
+                  FitFlexTokens.peachDeep, // Subtle background
               child: Icon(
                 Icons.fitness_center,
                 color: globalColorScheme
@@ -101,29 +100,22 @@ class _WorkoutProgramsOverviewState extends State<WorkoutProgramsOverview> {
                       // Edit Button
                       Row(
                         children: [
-                          ValueListenableBuilder(
-                            valueListenable: widget.exercises,
-                            builder: (context, exercises, _) {
-                              return IconButton(
-                                onPressed: () {
-                                  // Handle edit action
-                                  context.push(
-                                    '${FitFlexTrainerWorkoutPage.route}/${FitFlexClubCreateWorkoutPlanPage.route}',
-                                    extra: {
-                                      'updateData': true,
-                                      "workoutPlan": program,
-                                      "exercises": exercises
-                                    },
+                          IconButton(
+                            onPressed: () {
+                              // The list holds only shallow plans (no weeks).
+                              // Hydrate the full plan by id first; the page
+                              // listener navigates to the editor once
+                              // GetWorkoutPlanByIdComplete arrives.
+                              context.read<WorkoutManagementBloc>().add(
+                                    GetWorkoutPlanByIdEvent(planId: program.uid),
                                   );
-                                },
-                                icon: Icon(
-                                  Icons.edit,
-                                  color: globalColorScheme
-                                      .secondaryContainer, // Primary color for edit
-                                  size: 20,
-                                ),
-                              );
                             },
+                            icon: Icon(
+                              Icons.edit,
+                              color: globalColorScheme
+                                  .secondaryContainer, // Primary color for edit
+                              size: 20,
+                            ),
                           ),
                           // Delete Button
                           IconButton(
@@ -179,6 +171,9 @@ class FitFlexTrainerWorkoutPage extends StatefulWidget {
 class _FitFlexTrainerWorkoutPageState extends State<FitFlexTrainerWorkoutPage> {
   final ValueNotifier<bool> showFAB = ValueNotifier(false);
   final ValueNotifier<List<ExerciseEntity>?> exercises = ValueNotifier(null);
+  // Tracks the modal loader shown while a plan is hydrated for editing, so it is
+  // dismissed exactly once on completion/error and never pops the wrong route.
+  bool _isPlanLoaderShowing = false;
   @override
   void initState() {
     super.initState();
@@ -194,6 +189,14 @@ class _FitFlexTrainerWorkoutPageState extends State<FitFlexTrainerWorkoutPage> {
         context.read<WorkoutManagementBloc>().add(GetWorkoutPlansEvent());
       },
     );
+  }
+
+  /// Dismisses the plan-hydration loader if (and only if) it is currently shown.
+  void _dismissPlanLoader(BuildContext context) {
+    if (_isPlanLoaderShowing) {
+      Navigator.of(context, rootNavigator: true).pop();
+      _isPlanLoaderShowing = false;
+    }
   }
 
   @override
@@ -216,8 +219,8 @@ class _FitFlexTrainerWorkoutPageState extends State<FitFlexTrainerWorkoutPage> {
                 builder: (context, exercisesValue, _) {
                   return FloatingActionButton(
                     heroTag: 'createWorkout',
-                    splashColor: globalColorScheme.tertiary,
-                    backgroundColor: globalColorScheme.primaryContainer,
+                    splashColor: FitFlexTokens.red,
+                    backgroundColor: FitFlexTokens.peachDeep,
                     onPressed: () {
                       context.push(
                         '${FitFlexTrainerWorkoutPage.route}/${FitFlexClubCreateWorkoutPlanPage.route}',
@@ -228,7 +231,7 @@ class _FitFlexTrainerWorkoutPageState extends State<FitFlexTrainerWorkoutPage> {
                     },
                     child: Icon(
                       Icons.add,
-                      color: globalColorScheme.surface,
+                      color: FitFlexTokens.surface,
                     ),
                   );
                 },
@@ -238,14 +241,14 @@ class _FitFlexTrainerWorkoutPageState extends State<FitFlexTrainerWorkoutPage> {
             }
           },
         ),
-        backgroundColor: globalColorScheme.surface,
+        backgroundColor: FitFlexTokens.surface,
         appBar: PlatformAppbar.basicAppBar(
           automaticallyImplyLeading: false,
-          backgroundColor: globalColorScheme.onPrimaryContainer,
+          backgroundColor: FitFlexTokens.ink,
           title: "Workout Programs",
           context: context,
           trailing: PlatformButton().buildButton(
-            foregroundColor: globalColorScheme.primary,
+            foregroundColor: FitFlexTokens.peach,
             context: context,
             type: ButtonType.icon,
             icon: Icons.logout,
@@ -300,11 +303,41 @@ class _FitFlexTrainerWorkoutPageState extends State<FitFlexTrainerWorkoutPage> {
               // }
             },
             child: BlocConsumer<WorkoutManagementBloc, WorkoutManagementState>(
+              // The plan-hydration states (loading/complete) are handled in the
+              // listener; keep the builder rendering the last list so it never
+              // flashes the shimmer while a plan is being fetched for editing.
+              buildWhen: (previous, current) =>
+                  current is GetWorkoutPlansComplete ||
+                  current is GetWorkoutPlansLoading ||
+                  current is WorkoutManagementError ||
+                  current is WorkoutManagementInitial,
               listener: (context, state) {
                 if (state is GetWorkoutPlansComplete) {
                   showFAB.value = true;
                 }
+
+                // Hydrating the full plan before opening the editor.
+                if (state is GetWorkoutPlanByIdLoading) {
+                  _isPlanLoaderShowing = true;
+                  PlatformDialog.showLoadingDialog(
+                    context: context,
+                    message: "Loading plan...",
+                  );
+                }
+                if (state is GetWorkoutPlanByIdComplete) {
+                  _dismissPlanLoader(context);
+                  context.push(
+                    '${FitFlexTrainerWorkoutPage.route}/${FitFlexClubCreateWorkoutPlanPage.route}',
+                    extra: {
+                      'updateData': true,
+                      'workoutPlan': state.workoutPlan,
+                      'exercises': exercises.value,
+                    },
+                  );
+                }
+
                 if (state is WorkoutManagementError) {
+                  _dismissPlanLoader(context);
                   PlatformDialog.showAlertDialog(
                     context: context,
                     title: "Workout Plans",
@@ -336,7 +369,6 @@ class _FitFlexTrainerWorkoutPageState extends State<FitFlexTrainerWorkoutPage> {
                     return WorkoutProgramsOverview(
                       programs: workoutPlans,
                       colorScheme: colorScheme,
-                      exercises: exercises,
                     );
                   } else {
                     return Center(

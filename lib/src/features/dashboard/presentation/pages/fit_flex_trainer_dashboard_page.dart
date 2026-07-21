@@ -1,4 +1,4 @@
-import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
+import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -77,7 +77,7 @@ class _FitFlexTrainerDashboardPageState
         ),
         padding: EdgeInsets.all(5),
         decoration: BoxDecoration(
-          color: globalColorScheme.onPrimaryContainer,
+          color: FitFlexTokens.ink,
           borderRadius: BorderRadius.circular(100),
           boxShadow: [
             BoxShadow(
@@ -104,7 +104,7 @@ class _FitFlexTrainerDashboardPageState
                     width: 30,
                     height: 30,
                     decoration: BoxDecoration(
-                      color: globalColorScheme.surfaceContainer
+                      color: FitFlexTokens.surface
                           .withValues(alpha: 0.2),
                       shape: BoxShape.circle,
                     ),
@@ -174,15 +174,15 @@ class _FitFlexTrainerDashboardPageState
             child: InkWell(
               borderRadius: BorderRadius.circular(50),
               splashColor:
-                  globalColorScheme.tertiaryContainer.withValues(alpha: 0.4),
+                  FitFlexTokens.redDeep.withValues(alpha: 0.4),
               highlightColor:
-                  globalColorScheme.surfaceContainer.withValues(alpha: 0.2),
+                  FitFlexTokens.surface.withValues(alpha: 0.2),
               child: AnimatedContainer(
                 duration: Duration(milliseconds: 300),
                 curve: Curves.easeInOut,
                 decoration: isSelected
                     ? BoxDecoration(
-                        color: globalColorScheme.surfaceContainer,
+                        color: FitFlexTokens.surface,
                         shape: BoxShape.circle,
                       )
                     : null,
@@ -190,8 +190,8 @@ class _FitFlexTrainerDashboardPageState
                 child: Icon(
                   icon,
                   color: isSelected
-                      ? globalColorScheme.tertiaryContainer
-                      : globalColorScheme.surfaceContainer,
+                      ? FitFlexTokens.redDeep
+                      : FitFlexTokens.surface,
                   size: isSelected ? 28 : 24,
                 ),
               ),

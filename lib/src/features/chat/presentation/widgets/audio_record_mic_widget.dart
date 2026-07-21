@@ -1,8 +1,8 @@
+import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui';
 
-import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_dialog.dart';
 import 'package:fit_flex_club/src/features/chat/presentation/widgets/record_indicator_widget.dart';
 import 'package:flutter/material.dart';
@@ -404,7 +404,7 @@ class _DragExpandMicState extends State<DragExpandMic>
                     padding: const EdgeInsets.symmetric(
                         horizontal: 16, vertical: 12),
                     decoration: BoxDecoration(
-                      color: globalColorScheme.surface,
+                      color: FitFlexTokens.surface,
                       borderRadius: BorderRadius.circular(30),
                       boxShadow: [
                         BoxShadow(
@@ -429,14 +429,14 @@ class _DragExpandMicState extends State<DragExpandMic>
                             children: [
                               Icon(
                                 Icons.chevron_left,
-                                color: globalColorScheme.onSurface
+                                color: FitFlexTokens.ink
                                     .withValues(alpha: 0.5),
                                 size: 20,
                               ),
                               Text(
                                 'Slide to cancel',
                                 style: TextStyle(
-                                  color: globalColorScheme.onSurface
+                                  color: FitFlexTokens.ink
                                       .withValues(alpha: 0.5),
                                   fontSize: 13,
                                 ),
@@ -459,7 +459,7 @@ class _DragExpandMicState extends State<DragExpandMic>
                     decoration: BoxDecoration(
                       color: _isRecording
                           ? Colors.red
-                          : globalColorScheme.onPrimaryContainer,
+                          : FitFlexTokens.ink,
                       shape: BoxShape.circle,
                       boxShadow: _isRecording
                           ? [

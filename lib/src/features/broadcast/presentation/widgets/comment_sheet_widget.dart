@@ -1,4 +1,4 @@
-import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
+import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'package:fit_flex_club/src/features/broadcast/domain/entities/comment_entity.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -26,7 +26,7 @@ class CommentsSheet extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         margin: const EdgeInsets.only(bottom: 100),
         decoration: BoxDecoration(
-          color: globalColorScheme.surface,
+          color: FitFlexTokens.surface,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
         ),
         child: Column(
@@ -38,7 +38,7 @@ class CommentsSheet extends StatelessWidget {
                 height: 4,
                 margin: const EdgeInsets.only(bottom: 12),
                 decoration: BoxDecoration(
-                  color: globalColorScheme.outline,
+                  color: FitFlexTokens.outline,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -48,7 +48,7 @@ class CommentsSheet extends StatelessWidget {
               alignment: Alignment.centerRight,
               child: Container(
                 decoration: BoxDecoration(
-                  color: globalColorScheme.primaryContainer
+                  color: FitFlexTokens.peachDeep
                       .withValues(alpha: 0.3),
                   shape: BoxShape.circle,
                 ),
@@ -56,7 +56,7 @@ class CommentsSheet extends StatelessWidget {
                   onPressed: context.pop,
                   icon: Icon(
                     Icons.close,
-                    color: globalColorScheme.onPrimaryContainer,
+                    color: FitFlexTokens.ink,
                     size: 20,
                   ),
                 ),
@@ -69,7 +69,7 @@ class CommentsSheet extends StatelessWidget {
                       child: Text(
                         "No comments yet.",
                         style: TextStyle(
-                          color: globalColorScheme.onSurfaceVariant,
+                          color: FitFlexTokens.inkSoft,
                           fontSize: 15,
                         ),
                       ),
@@ -78,7 +78,7 @@ class CommentsSheet extends StatelessWidget {
                       itemCount: comments.length,
                       separatorBuilder: (context, index) => Divider(
                         color:
-                            globalColorScheme.outline.withValues(alpha: 0.3),
+                            FitFlexTokens.outline.withValues(alpha: 0.3),
                         height: 1,
                       ),
                       itemBuilder: (context, index) {
@@ -95,8 +95,8 @@ class CommentsSheet extends StatelessWidget {
                               decoration: BoxDecoration(
                                 gradient: LinearGradient(
                                   colors: [
-                                    globalColorScheme.primary,
-                                    globalColorScheme.secondary,
+                                    FitFlexTokens.peach,
+                                    FitFlexTokens.coral,
                                   ],
                                   begin: Alignment.topLeft,
                                   end: Alignment.bottomRight,
@@ -107,7 +107,7 @@ class CommentsSheet extends StatelessWidget {
                                 child: Text(
                                   displayName[0].toUpperCase(),
                                   style: TextStyle(
-                                    color: globalColorScheme.onPrimary,
+                                    color: FitFlexTokens.ink,
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
@@ -118,7 +118,7 @@ class CommentsSheet extends StatelessWidget {
                             displayName,
                             style: TextStyle(
                               fontWeight: FontWeight.w700,
-                              color: globalColorScheme.onSurface,
+                              color: FitFlexTokens.ink,
                             ),
                           ),
                           subtitle: Column(
@@ -127,7 +127,7 @@ class CommentsSheet extends StatelessWidget {
                               Text(
                                 comment.content,
                                 style: TextStyle(
-                                  color: globalColorScheme.onSurface,
+                                  color: FitFlexTokens.ink,
                                   height: 1.4,
                                 ),
                               ),
@@ -137,7 +137,7 @@ class CommentsSheet extends StatelessWidget {
                                     .format(comment.timestamp),
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: globalColorScheme.onSurfaceVariant,
+                                  color: FitFlexTokens.inkSoft,
                                 ),
                               ),
                             ],
@@ -154,10 +154,10 @@ class CommentsSheet extends StatelessWidget {
                 Expanded(
                   child: Container(
                     decoration: BoxDecoration(
-                      color: globalColorScheme.surfaceContainerHighest,
+                      color: FitFlexTokens.surface,
                       borderRadius: BorderRadius.circular(24),
                       border: Border.all(
-                        color: globalColorScheme.outline
+                        color: FitFlexTokens.outline
                             .withValues(alpha: 0.5),
                       ),
                     ),
@@ -173,7 +173,7 @@ class CommentsSheet extends StatelessWidget {
                       decoration: InputDecoration(
                         hintText: 'Add a comment...',
                         hintStyle: TextStyle(
-                          color: globalColorScheme.onSurfaceVariant,
+                          color: FitFlexTokens.inkSoft,
                         ),
                         border: InputBorder.none,
                         contentPadding: const EdgeInsets.symmetric(
@@ -189,8 +189,8 @@ class CommentsSheet extends StatelessWidget {
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       colors: [
-                        globalColorScheme.primary,
-                        globalColorScheme.primaryContainer,
+                        FitFlexTokens.peach,
+                        FitFlexTokens.peachDeep,
                       ],
                     ),
                     shape: BoxShape.circle,
@@ -198,7 +198,7 @@ class CommentsSheet extends StatelessWidget {
                   child: IconButton(
                     icon: Icon(
                       Icons.send_rounded,
-                      color: globalColorScheme.onPrimary,
+                      color: FitFlexTokens.ink,
                       size: 20,
                     ),
                     onPressed: () {

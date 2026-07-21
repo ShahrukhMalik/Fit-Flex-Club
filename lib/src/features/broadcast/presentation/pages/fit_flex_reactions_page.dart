@@ -1,3 +1,4 @@
+import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_appbar.dart';
 import 'package:fit_flex_club/src/features/broadcast/data/models/emoji_model.dart';
@@ -87,9 +88,9 @@ class _FitFlexReactionsPageState extends State<FitFlexReactionsPage>
     return Scaffold(
       appBar: PlatformAppbar.basicAppBar(
         title: "Reactions",
-        foregroundColor: globalColorScheme.onSurface,
+        foregroundColor: FitFlexTokens.ink,
         context: context,
-        backgroundColor: globalColorScheme.surface,
+        backgroundColor: FitFlexTokens.surface,
       ),
       body: BlocListener<WatchReactionsbyAnnouncmentIdCubit,
           WatchReactionsbyAnnouncmentIdState>(
@@ -124,21 +125,21 @@ class _FitFlexReactionsPageState extends State<FitFlexReactionsPage>
                     Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: globalColorScheme.primaryContainer
+                        color: FitFlexTokens.peachDeep
                             .withValues(alpha: 0.2),
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
                         Icons.emoji_emotions_outlined,
                         size: 40,
-                        color: globalColorScheme.primary,
+                        color: FitFlexTokens.peach,
                       ),
                     ),
                     const SizedBox(height: 12),
                     Text(
                       'No reactions yet',
                       style: TextStyle(
-                        color: globalColorScheme.onSurfaceVariant,
+                        color: FitFlexTokens.inkSoft,
                         fontSize: 15,
                         fontWeight: FontWeight.w500,
                       ),
@@ -154,12 +155,12 @@ class _FitFlexReactionsPageState extends State<FitFlexReactionsPage>
                   tabAlignment: TabAlignment.start,
                   controller: _tabController!,
                   isScrollable: true,
-                  labelColor: globalColorScheme.onSurface,
-                  unselectedLabelColor: globalColorScheme.onSurfaceVariant,
-                  indicatorColor: globalColorScheme.primary,
+                  labelColor: FitFlexTokens.ink,
+                  unselectedLabelColor: FitFlexTokens.inkSoft,
+                  indicatorColor: FitFlexTokens.peach,
                   indicatorSize: TabBarIndicatorSize.tab,
                   dividerColor:
-                      globalColorScheme.outline.withValues(alpha: 0.3),
+                      FitFlexTokens.outline.withValues(alpha: 0.3),
                   labelPadding:
                       const EdgeInsets.symmetric(horizontal: 12),
                   tabs: emojis.map((emoji) {
@@ -220,7 +221,7 @@ class _FitFlexReactionsPageState extends State<FitFlexReactionsPage>
                                     child: Icon(
                                       Icons.emoji_emotions_outlined,
                                       size: 40,
-                                      color: globalColorScheme.primary,
+                                      color: FitFlexTokens.peach,
                                     ),
                                   ),
                                   const SizedBox(height: 12),
@@ -228,7 +229,7 @@ class _FitFlexReactionsPageState extends State<FitFlexReactionsPage>
                                     'No reactions yet',
                                     style: TextStyle(
                                       color:
-                                          globalColorScheme.onSurfaceVariant,
+                                          FitFlexTokens.inkSoft,
                                       fontSize: 15,
                                       fontWeight: FontWeight.w500,
                                     ),
@@ -258,8 +259,8 @@ class _FitFlexReactionsPageState extends State<FitFlexReactionsPage>
                                     decoration: BoxDecoration(
                                       gradient: LinearGradient(
                                         colors: [
-                                          globalColorScheme.primary,
-                                          globalColorScheme.secondary,
+                                          FitFlexTokens.peach,
+                                          FitFlexTokens.coral,
                                         ],
                                         begin: Alignment.topLeft,
                                         end: Alignment.bottomRight,
@@ -273,7 +274,7 @@ class _FitFlexReactionsPageState extends State<FitFlexReactionsPage>
                                             : '?',
                                         style: TextStyle(
                                           color:
-                                              globalColorScheme.onPrimary,
+                                              FitFlexTokens.ink,
                                           fontWeight: FontWeight.w700,
                                         ),
                                       ),
@@ -283,7 +284,7 @@ class _FitFlexReactionsPageState extends State<FitFlexReactionsPage>
                                 title: Text(
                                   filtered[i].userName,
                                   style: TextStyle(
-                                    color: globalColorScheme.onSurface,
+                                    color: FitFlexTokens.ink,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
@@ -294,7 +295,7 @@ class _FitFlexReactionsPageState extends State<FitFlexReactionsPage>
                                   style: TextStyle(
                                     fontSize: 12,
                                     color:
-                                        globalColorScheme.onSurfaceVariant,
+                                        FitFlexTokens.inkSoft,
                                   ),
                                 ),
                               ),

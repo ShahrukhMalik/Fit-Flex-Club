@@ -1,6 +1,6 @@
+import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'dart:io';
 import 'dart:ui';
-import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
 import 'package:fit_flex_club/src/core/common/widgets/frosted_dropdown.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -85,11 +85,11 @@ class _PlatformSpecificDropdownState extends State<PlatformSpecificDropdown> {
                     // IconButton.filled(
                     //   style: ButtonStyle(
                     //     backgroundColor: WidgetStateProperty.all(
-                    //       globalColorScheme.error,
+                    //       FitFlexTokens.error,
                     //     ),
                     //   ),
-                    //   // focusColor: globalColorScheme.error,
-                    //   highlightColor: globalColorScheme.error,
+                    //   // focusColor: FitFlexTokens.error,
+                    //   highlightColor: FitFlexTokens.error,
                     //   color: Colors.white,
                     //   onPressed: () {
                     //     selectedValue = widget.options[currentIndex];
@@ -105,7 +105,7 @@ class _PlatformSpecificDropdownState extends State<PlatformSpecificDropdown> {
                     //   child: Text(
                     //     "Cancel",
                     //     style: TextStyle(
-                    //       color: globalColorScheme.error,
+                    //       color: FitFlexTokens.error,
                     //       fontSize: 16,
                     //       fontWeight: FontWeight.w600,
                     //     ),
@@ -134,7 +134,7 @@ class _PlatformSpecificDropdownState extends State<PlatformSpecificDropdown> {
                     //   child: Text(
                     //     "Done",
                     //     style: TextStyle(
-                    //       color: globalColorScheme.onPrimaryContainer,
+                    //       color: FitFlexTokens.ink,
                     //       fontSize: 16,
                     //       fontWeight: FontWeight.w800,
                     //     ),
@@ -165,7 +165,7 @@ class _PlatformSpecificDropdownState extends State<PlatformSpecificDropdown> {
                       padding: const EdgeInsets.symmetric(
                           vertical: 16, horizontal: 20),
                       color: isSelected
-                          ? globalColorScheme.primary.withValues(alpha: 0.1)
+                          ? FitFlexTokens.peach.withValues(alpha: 0.1)
                           : Colors.transparent,
                       child: Text(
                         option.values.first,
@@ -174,8 +174,8 @@ class _PlatformSpecificDropdownState extends State<PlatformSpecificDropdown> {
                           fontWeight:
                               isSelected ? FontWeight.bold : FontWeight.normal,
                           color: isSelected
-                              ? globalColorScheme.tertiaryContainer
-                              : globalColorScheme.onPrimaryContainer,
+                              ? FitFlexTokens.redDeep
+                              : FitFlexTokens.ink,
                         ),
                       ),
                     ),
@@ -262,7 +262,7 @@ class _PlatformSpecificDropdownState extends State<PlatformSpecificDropdown> {
       //                   option.values.first,
       //                   style: TextStyle(
       //                     fontSize: 16,
-      //                     color: globalColorScheme.primaryContainer,
+      //                     color: FitFlexTokens.peachDeep,
       //                   ),
       //                 ),
       //               ),

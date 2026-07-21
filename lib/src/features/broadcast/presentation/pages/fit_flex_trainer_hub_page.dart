@@ -1,3 +1,4 @@
+import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 // ignore_for_file: public_member_api_docs, sort_constructors_first
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:fit_flex_club/src/core/common/services/service_locator.dart';
@@ -9,7 +10,6 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
-import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
 
 class FitFlexTrainerHubPage extends StatelessWidget {
   static const route = '/trainer_hub';
@@ -18,10 +18,10 @@ class FitFlexTrainerHubPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: globalColorScheme.surface,
+      backgroundColor: FitFlexTokens.surface,
       // appBar: PlatformAppbar.basicAppBar(
       //   automaticallyImplyLeading: false,
-      //   backgroundColor: globalColorScheme.onPrimaryContainer,
+      //   backgroundColor: FitFlexTokens.ink,
       //   title: "Trainer Hub",
       //   context: context,
       // ),
@@ -345,7 +345,7 @@ class FeaturesPage extends StatelessWidget {
           child: CustomScrollView(
             slivers: [
               SliverAppBar(
-                backgroundColor: globalColorScheme.onPrimaryContainer,
+                backgroundColor: FitFlexTokens.ink,
                 expandedHeight: 150,
                 pinned: true,
                 shape: const RoundedRectangleBorder(
@@ -370,7 +370,7 @@ class FeaturesPage extends StatelessWidget {
                               'Trainer Hub',
                               style: TextStyle(
                                 fontWeight: FontWeight.bold,
-                                color: globalColorScheme.primary,
+                                color: FitFlexTokens.peach,
                                 fontSize: 22,
                               ),
                             )
@@ -388,7 +388,7 @@ class FeaturesPage extends StatelessWidget {
                                   'Hello Trainer',
                                   style: TextStyle(
                                     fontSize: 20,
-                                    color: globalColorScheme.primary,
+                                    color: FitFlexTokens.peach,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
@@ -400,7 +400,7 @@ class FeaturesPage extends StatelessWidget {
                                   .format(DateTime.now()),
                               style: TextStyle(
                                 fontSize: 16,
-                                color: globalColorScheme.onSecondary,
+                                color: FitFlexTokens.onStrong,
                               ),
                             ),
                             const SizedBox(height: 8),
@@ -408,7 +408,7 @@ class FeaturesPage extends StatelessWidget {
                               'Stay connected with your clients through multiple channels',
                               style: TextStyle(
                                 fontSize: 14,
-                                color: globalColorScheme.outline,
+                                color: FitFlexTokens.outline,
                               ),
                             ),
                           ],
@@ -433,11 +433,11 @@ class FeaturesPage extends StatelessWidget {
                         padding: const EdgeInsets.only(bottom: 16),
                         child: Card(
                           elevation: 0,
-                          color: globalColorScheme.surface,
+                          color: FitFlexTokens.surface,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(20),
                             side: BorderSide(
-                              color: globalColorScheme.outline.withValues(alpha: 0.3),
+                              color: FitFlexTokens.outline.withValues(alpha: 0.3),
                             ),
                           ),
                           child: Padding(
@@ -451,14 +451,14 @@ class FeaturesPage extends StatelessWidget {
                                     Container(
                                       padding: const EdgeInsets.all(12),
                                       decoration: BoxDecoration(
-                                        color: globalColorScheme.primaryContainer
+                                        color: FitFlexTokens.peachDeep
                                             .withValues(alpha: 0.3),
                                         borderRadius: BorderRadius.circular(12),
                                       ),
                                       child: Icon(
                                         feature.icon,
                                         size: 28,
-                                        color: globalColorScheme.primary,
+                                        color: FitFlexTokens.peach,
                                       ),
                                     ),
                                     const SizedBox(width: 16),
@@ -475,7 +475,7 @@ class FeaturesPage extends StatelessWidget {
                                                   style: TextStyle(
                                                     fontSize: 16,
                                                     fontWeight: FontWeight.bold,
-                                                    color: globalColorScheme.onSurface,
+                                                    color: FitFlexTokens.ink,
                                                   ),
                                                 ),
                                               ),
@@ -486,7 +486,7 @@ class FeaturesPage extends StatelessWidget {
                                                       horizontal: 8,
                                                       vertical: 4),
                                                   decoration: BoxDecoration(
-                                                    color: globalColorScheme.primary,
+                                                    color: FitFlexTokens.peach,
                                                     borderRadius:
                                                         BorderRadius.circular(
                                                             12),
@@ -497,7 +497,7 @@ class FeaturesPage extends StatelessWidget {
                                                     children: [
                                                       Icon(Icons.star,
                                                           size: 12,
-                                                          color: globalColorScheme.onPrimary),
+                                                          color: FitFlexTokens.ink),
                                                       const SizedBox(width: 4),
                                                       Text(
                                                         'Premium',
@@ -505,7 +505,7 @@ class FeaturesPage extends StatelessWidget {
                                                           fontSize: 12,
                                                           fontWeight:
                                                               FontWeight.bold,
-                                                          color: globalColorScheme.onPrimary,
+                                                          color: FitFlexTokens.ink,
                                                         ),
                                                       ),
                                                     ],
@@ -518,7 +518,7 @@ class FeaturesPage extends StatelessWidget {
                                                       horizontal: 8,
                                                       vertical: 4),
                                                   decoration: BoxDecoration(
-                                                    color: globalColorScheme.onSurfaceVariant,
+                                                    color: FitFlexTokens.inkSoft,
                                                     borderRadius:
                                                         BorderRadius.circular(
                                                             12),
@@ -529,7 +529,7 @@ class FeaturesPage extends StatelessWidget {
                                                       fontSize: 12,
                                                       fontWeight:
                                                           FontWeight.bold,
-                                                      color: globalColorScheme.onPrimary,
+                                                      color: FitFlexTokens.ink,
                                                     ),
                                                   ),
                                                 ),
@@ -540,7 +540,7 @@ class FeaturesPage extends StatelessWidget {
                                             feature.description,
                                             style: TextStyle(
                                               fontSize: 14,
-                                              color: globalColorScheme.onSurfaceVariant,
+                                              color: FitFlexTokens.inkSoft,
                                             ),
                                           ),
                                         ],
@@ -561,8 +561,8 @@ class FeaturesPage extends StatelessWidget {
                                           },
                                         ),
                                         style: ElevatedButton.styleFrom(
-                                          backgroundColor: globalColorScheme.primary,
-                                          foregroundColor: globalColorScheme.onPrimary,
+                                          backgroundColor: FitFlexTokens.peach,
+                                          foregroundColor: FitFlexTokens.ink,
                                           shape: RoundedRectangleBorder(
                                             borderRadius:
                                                 BorderRadius.circular(14),
@@ -573,9 +573,9 @@ class FeaturesPage extends StatelessWidget {
                                     : OutlinedButton(
                                         onPressed: () {},
                                         style: OutlinedButton.styleFrom(
-                                          foregroundColor: globalColorScheme.primary,
+                                          foregroundColor: FitFlexTokens.peach,
                                           side: BorderSide(
-                                            color: globalColorScheme.primary,
+                                            color: FitFlexTokens.peach,
                                           ),
                                           shape: RoundedRectangleBorder(
                                             borderRadius:

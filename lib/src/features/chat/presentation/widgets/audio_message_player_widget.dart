@@ -1,9 +1,9 @@
+import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'dart:async';
 import 'dart:io';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:fit_flex_club/src/core/common/services/service_locator.dart';
-import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
 import 'package:fit_flex_club/src/core/util/api/api_service.dart';
 import 'package:fit_flex_club/src/features/chat/presentation/widgets/audio_manager.dart';
 import 'package:flutter/foundation.dart';
@@ -576,20 +576,20 @@ class _AudioMessagePlayerWidgetState extends State<AudioMessagePlayerWidget> {
   Widget build(BuildContext context) {
     // Match colors exactly with text message bubbles
     final bubbleColor = widget.isCurrentUser
-        ? globalColorScheme.primary.withValues(alpha: 0.8)
-        : globalColorScheme.onPrimaryContainer.withValues(alpha: 0.7);
+        ? FitFlexTokens.peach.withValues(alpha: 0.8)
+        : FitFlexTokens.ink.withValues(alpha: 0.7);
     final iconColor = widget.isCurrentUser
-        ? globalColorScheme.onPrimary
-        : globalColorScheme.onPrimary;
+        ? FitFlexTokens.ink
+        : FitFlexTokens.ink;
     final sliderActiveColor = widget.isCurrentUser
-        ? globalColorScheme.onPrimary
-        : globalColorScheme.onSecondary;
+        ? FitFlexTokens.ink
+        : FitFlexTokens.onStrong;
     final sliderInactiveColor = widget.isCurrentUser
-        ? globalColorScheme.onPrimary.withValues(alpha: 0.3)
-        : globalColorScheme.onSecondary.withValues(alpha: 0.3);
+        ? FitFlexTokens.ink.withValues(alpha: 0.3)
+        : FitFlexTokens.onStrong.withValues(alpha: 0.3);
     final timestampColor = widget.isCurrentUser
-        ? globalColorScheme.onPrimaryContainer.withValues(alpha: 0.8)
-        : globalColorScheme.surface.withValues(alpha: 0.7);
+        ? FitFlexTokens.ink.withValues(alpha: 0.8)
+        : FitFlexTokens.surface.withValues(alpha: 0.7);
 
     // Don't show error widget - always show the player UI
     // Errors will be shown via snackbars instead

@@ -1,3 +1,4 @@
+import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
 import 'package:fit_flex_club/src/features/workout_management/domain/entities/exercise_bp_entity.dart';
 import 'package:fit_flex_club/src/features/workout_management/presentation/getexercises/getexercises_cubit.dart';
@@ -118,7 +119,7 @@ class _ExercisePickerBottomSheetState extends State<ExercisePickerBottomSheet> {
   void _showFilters() {
     if (Platform.isIOS) {
       showCupertinoModalPopup(
-          // barrierColor: globalColorScheme.surface,
+          // barrierColor: FitFlexTokens.surface,
           context: context,
           builder: (_) {
             return _buildFilterWidget();
@@ -141,7 +142,7 @@ class _ExercisePickerBottomSheetState extends State<ExercisePickerBottomSheet> {
         height: 400,
         child: Container(
           padding: const EdgeInsets.all(10),
-          color: globalColorScheme.surface,
+          color: FitFlexTokens.surface,
           child: Column(
             children: [
               Expanded(
@@ -164,7 +165,7 @@ class _ExercisePickerBottomSheetState extends State<ExercisePickerBottomSheet> {
                                 child: Container(
                                   color: currentCategory ==
                                           selectedCategoryValue
-                                      ? globalColorScheme.secondary
+                                      ? FitFlexTokens.coral
                                       : Colors
                                           .transparent, // Highlight selected category
                                   padding: const EdgeInsets.all(8.0),
@@ -180,7 +181,7 @@ class _ExercisePickerBottomSheetState extends State<ExercisePickerBottomSheet> {
                                               : FontWeight.normal,
                                           color: currentCategory ==
                                                   selectedCategoryValue
-                                              ? globalColorScheme.inversePrimary
+                                              ? FitFlexTokens.peachSoft
                                               : CupertinoColors.systemGrey,
                                         ),
                                       ),
@@ -195,7 +196,7 @@ class _ExercisePickerBottomSheetState extends State<ExercisePickerBottomSheet> {
                     ),
                     // Vertical Divider (Ensure it's visible)
                     VerticalDivider(
-                      color: globalColorScheme.shadow,
+                      color: FitFlexTokens.shadowColor,
                       thickness: 1, // Set a thickness to ensure visibility
                     ),
                     // Right-hand content (Options for selected category)
@@ -206,7 +207,7 @@ class _ExercisePickerBottomSheetState extends State<ExercisePickerBottomSheet> {
                           valueListenable: selectedCategory,
                           builder: (context, selectedCategoryValue, _) {
                             return Material(
-                              color: globalColorScheme.surface,
+                              color: FitFlexTokens.surface,
                               child: ListView.builder(
                                 itemCount:
                                     options[selectedCategoryValue]?.length ?? 0,
@@ -239,7 +240,7 @@ class _ExercisePickerBottomSheetState extends State<ExercisePickerBottomSheet> {
                                         },
                                         title: Text(option),
                                         activeColor:
-                                            globalColorScheme.secondary,
+                                            FitFlexTokens.coral,
                                       );
                                     },
                                   );
@@ -362,10 +363,10 @@ class _ExercisePickerBottomSheetState extends State<ExercisePickerBottomSheet> {
               ? CupertinoSearchTextField(
                   suffixMode: OverlayVisibilityMode.always,
                   keyboardType: TextInputType.name,
-                  backgroundColor: globalColorScheme.primary,
+                  backgroundColor: FitFlexTokens.peach,
                   suffixIcon: Icon(
                     CupertinoIcons.slider_horizontal_3,
-                    color: globalColorScheme.tertiary,
+                    color: FitFlexTokens.red,
                   ),
                   onSuffixTap: _showFilters,
                   onChanged: (value) {

@@ -1,3 +1,4 @@
+import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'dart:async';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
@@ -104,8 +105,8 @@ class _MyAppState extends State<MyApp> {
   void _showToast(String message) {
     Fluttertoast.showToast(
       msg: message,
-      backgroundColor: globalColorScheme.secondary,
-      textColor: globalColorScheme.onPrimaryContainer,
+      backgroundColor: FitFlexTokens.coral,
+      textColor: FitFlexTokens.ink,
       fontSize: 18,
       gravity: ToastGravity.TOP,
     );

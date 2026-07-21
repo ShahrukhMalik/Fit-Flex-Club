@@ -1,4 +1,4 @@
-import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
+import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_button.dart';
 import 'package:fit_flex_club/src/features/client_profile/data/models/client_model.dart';
 import 'package:fit_flex_club/src/features/client_profile/presentation/pages/fit_flex_client_profile_select_age_page.dart';
@@ -191,10 +191,10 @@ class _FitFlexClientProfileSelectWeightPageState
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     PlatformButton().buildButton(
-                      foregroundColor: globalColorScheme.tertiaryContainer,
+                      foregroundColor: FitFlexTokens.redDeep,
                       backgroundColor: Colors.transparent,
                       textStyle: TextStyle(
-                        color: globalColorScheme.tertiaryContainer,
+                        color: FitFlexTokens.redDeep,
                         fontWeight: FontWeight.bold,
                       ),
                       context: context,
@@ -206,12 +206,12 @@ class _FitFlexClientProfileSelectWeightPageState
                     )!,
                     PlatformButton().buildButton(
                       backgroundColor: Color(0xFFFFC26A),
-                      foregroundColor: globalColorScheme.tertiaryContainer,
+                      foregroundColor: FitFlexTokens.redDeep,
                       context: context,
                       type: ButtonType.iconText,
                       icon: Icons.arrow_forward_ios,
                       textStyle: TextStyle(
-                        color: globalColorScheme.tertiaryContainer,
+                        color: FitFlexTokens.redDeep,
                         fontWeight: FontWeight.bold,
                       ),
                       text: "Continue",

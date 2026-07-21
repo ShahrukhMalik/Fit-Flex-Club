@@ -1,4 +1,3 @@
-import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
 import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'package:fit_flex_club/src/features/client_management/presentation/pages/fit_flex_client_assigned_workout_plan_page.dart';
 import 'package:fit_flex_club/src/features/client_management/presentation/pages/fit_flex_client_profile_page.dart';
@@ -225,7 +224,7 @@ class _AutoScrollTabsWidgetState extends State<AutoScrollTabsWidget> {
                                           exercises[index], true, false),
                                       backgroundColor: Colors.transparent,
                                       foregroundColor:
-                                          globalColorScheme.onPrimaryContainer,
+                                          FitFlexTokens.ink,
                                       icon: Icons.edit_note,
                                     ),
                                     SlidableAction(
@@ -234,7 +233,7 @@ class _AutoScrollTabsWidgetState extends State<AutoScrollTabsWidget> {
                                           exercises[index], false, true),
                                       backgroundColor: Colors.transparent,
                                       foregroundColor:
-                                          globalColorScheme.onErrorContainer,
+                                          FitFlexTokens.errorTextDeep,
                                       icon: Icons.delete,
                                     ),
                                   ],

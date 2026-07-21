@@ -1,4 +1,4 @@
-import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
+import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_button.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_dialog.dart';
 import 'package:fit_flex_club/src/features/authentication/presentation/pages/fit_flex_auth_landing_page.dart';
@@ -129,10 +129,10 @@ class _FitFlexClientProfileSelectGenderPageState
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     PlatformButton().buildButton(
-                      foregroundColor: globalColorScheme.tertiaryContainer,
+                      foregroundColor: FitFlexTokens.redDeep,
                       backgroundColor: Colors.transparent,
                       textStyle: TextStyle(
-                        color: globalColorScheme.tertiaryContainer,
+                        color: FitFlexTokens.redDeep,
                         fontWeight: FontWeight.bold,
                       ),
                       context: context,
@@ -144,13 +144,13 @@ class _FitFlexClientProfileSelectGenderPageState
                     )!,
                     PlatformButton().buildButton(
                       backgroundColor: Color(0xFFFFC26A),
-                      foregroundColor: globalColorScheme.tertiaryContainer,
+                      foregroundColor: FitFlexTokens.redDeep,
                       context: context,
                       type: ButtonType.iconText,
                       icon: Icons.arrow_forward_ios,
                       text: "Continue",
                       textStyle: TextStyle(
-                        color: globalColorScheme.tertiaryContainer,
+                        color: FitFlexTokens.redDeep,
                         fontWeight: FontWeight.bold,
                       ),
                       onPressed: () {

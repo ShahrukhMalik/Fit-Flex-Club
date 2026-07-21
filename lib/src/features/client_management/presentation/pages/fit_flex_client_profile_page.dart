@@ -1,3 +1,4 @@
+import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 // ignore_for_file: public_member_api_docs, sort_constructors_first
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -68,7 +69,7 @@ class _WorkoutPlanWidgetState extends State<WorkoutPlanWidget> {
           if (state is ClientProfileLoading) {
             return PlatformLoader().buildLoader(
               type: LoaderType.shimmer,
-              highlightColor: globalColorScheme.primary,
+              highlightColor: FitFlexTokens.peach,
               containerRadius: 30,
               height: 100,
             );
@@ -78,11 +79,11 @@ class _WorkoutPlanWidgetState extends State<WorkoutPlanWidget> {
             return Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: globalColorScheme.primary,
+                color: FitFlexTokens.peach,
                 borderRadius: BorderRadius.circular(30),
                 boxShadow: [
                   BoxShadow(
-                    color: globalColorScheme.secondary.withValues(alpha: 0.4),
+                    color: FitFlexTokens.coral.withValues(alpha: 0.4),
                     blurRadius: 10,
                     offset: const Offset(0, 5),
                   ),
@@ -95,7 +96,7 @@ class _WorkoutPlanWidgetState extends State<WorkoutPlanWidget> {
                     "Your Current Workout Program",
                     style: TextStyle(
                       fontSize: 14,
-                      color: globalColorScheme.onPrimaryContainer,
+                      color: FitFlexTokens.ink,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -109,7 +110,7 @@ class _WorkoutPlanWidgetState extends State<WorkoutPlanWidget> {
                             fontSize:
                                 client.currentWorkoutPlanName != null ? 22 : 18,
                             fontWeight: FontWeight.bold,
-                            color: globalColorScheme.onPrimaryContainer,
+                            color: FitFlexTokens.ink,
                           ),
                         ),
                       ),
@@ -119,9 +120,9 @@ class _WorkoutPlanWidgetState extends State<WorkoutPlanWidget> {
                           type: ButtonType.iconText,
                           icon: Icons.arrow_forward_ios,
                           text: "Get Started",
-                          foregroundColor: globalColorScheme.tertiary,
+                          foregroundColor: FitFlexTokens.red,
                           textStyle: TextStyle(
-                            color: globalColorScheme.tertiary,
+                            color: FitFlexTokens.red,
                             fontWeight: FontWeight.bold,
                           ),
                           onPressed: () {
@@ -176,7 +177,7 @@ class _WorkoutPlanWidgetState extends State<WorkoutPlanWidget> {
           title,
           style: TextStyle(
             fontSize: 14,
-            color: globalColorScheme.onPrimaryContainer,
+            color: FitFlexTokens.ink,
             fontWeight: FontWeight.w500,
           ),
         ),
@@ -185,7 +186,7 @@ class _WorkoutPlanWidgetState extends State<WorkoutPlanWidget> {
           value,
           style: TextStyle(
             fontSize: 16,
-            color: globalColorScheme.onPrimaryContainer.withValues(alpha: 0.8),
+            color: FitFlexTokens.ink.withValues(alpha: 0.8),
             fontWeight: FontWeight.bold,
           ),
         ),
@@ -257,7 +258,7 @@ class WeightGraphPainter extends CustomPainter {
       textPainter.text = TextSpan(
         text: '${weight.toStringAsFixed(1)} Kg',
         style: TextStyle(
-            color: globalColorScheme.secondaryContainer, fontSize: 12),
+            color: FitFlexTokens.coralDeep, fontSize: 12),
       );
       textPainter.layout();
 
@@ -388,8 +389,8 @@ class _WeightTrackerScreenState extends State<WeightTrackerScreen> {
           : const EdgeInsets.only(left: 20, right: 20),
       decoration: BoxDecoration(
         color: !widget.showAddButton
-            ? globalColorScheme.inversePrimary
-            : globalColorScheme.primary,
+            ? FitFlexTokens.peachSoft
+            : FitFlexTokens.peach,
         borderRadius: !widget.showAddButton
             ? BorderRadius.circular(16)
             : BorderRadius.circular(30),
@@ -397,7 +398,7 @@ class _WeightTrackerScreenState extends State<WeightTrackerScreen> {
             ? []
             : [
                 BoxShadow(
-                  color: globalColorScheme.secondary.withValues(alpha: 0.4),
+                  color: FitFlexTokens.coral.withValues(alpha: 0.4),
                   blurRadius: 10,
                   offset: const Offset(0, 5),
                 ),
@@ -429,7 +430,7 @@ class _WeightTrackerScreenState extends State<WeightTrackerScreen> {
                                 weight['currentWeight'] ??
                                     widget.initialClientWeight,
                                 style: TextStyle(
-                                  color: globalColorScheme.tertiary,
+                                  color: FitFlexTokens.red,
                                   fontSize: 32,
                                   fontWeight: FontWeight.bold,
                                 ),
@@ -438,7 +439,7 @@ class _WeightTrackerScreenState extends State<WeightTrackerScreen> {
                               Text(
                                 'kg',
                                 style: TextStyle(
-                                  color: globalColorScheme.secondary,
+                                  color: FitFlexTokens.coral,
                                   fontSize: 16,
                                 ),
                               ),
@@ -450,7 +451,7 @@ class _WeightTrackerScreenState extends State<WeightTrackerScreen> {
                                       Icon(
                                         weight['icon'] ?? Icons.add,
                                         color:
-                                            globalColorScheme.onErrorContainer,
+                                            FitFlexTokens.errorTextDeep,
                                         size: 16,
                                       ),
                                     Expanded(
@@ -478,7 +479,7 @@ class _WeightTrackerScreenState extends State<WeightTrackerScreen> {
                 PlatformButton().buildButton(
                   context: context,
                   type: ButtonType.icon,
-                  foregroundColor: globalColorScheme.onPrimaryContainer,
+                  foregroundColor: FitFlexTokens.ink,
                   icon: Icons.add_circle_rounded,
                   height: 35,
                   text: '',
@@ -493,9 +494,9 @@ class _WeightTrackerScreenState extends State<WeightTrackerScreen> {
                               onPressed: () => context.pop(),
                               text: "Close",
                               type: ButtonType.text,
-                              backgroundColor: globalColorScheme.primary,
+                              backgroundColor: FitFlexTokens.peach,
                               textStyle: TextStyle(
-                                color: globalColorScheme.onPrimaryContainer,
+                                color: FitFlexTokens.ink,
                                 fontWeight: FontWeight.bold,
                               ),
                             )!,
@@ -523,7 +524,7 @@ class _WeightTrackerScreenState extends State<WeightTrackerScreen> {
                                         context: context,
                                         type: ButtonType.primary,
                                         backgroundColor:
-                                            globalColorScheme.primary,
+                                            FitFlexTokens.peach,
                                         textStyle: TextStyle(
                                           color: globalColorScheme
                                               .onPrimaryContainer,
@@ -628,7 +629,7 @@ class _WeightTrackerScreenState extends State<WeightTrackerScreen> {
                                                 color: weightConfirmed
                                                     ? globalColorScheme
                                                         .primaryContainer
-                                                    : globalColorScheme.surface,
+                                                    : FitFlexTokens.surface,
                                                 border: Border.all(
                                                   color: globalColorScheme
                                                       .primaryContainer,
@@ -679,7 +680,7 @@ Widget _buildStatItem(String label, String value, String unit) {
       Text(
         label,
         style: TextStyle(
-          color: globalColorScheme.onPrimaryContainer,
+          color: FitFlexTokens.ink,
           fontSize: 14,
         ),
       ),
@@ -691,7 +692,7 @@ Widget _buildStatItem(String label, String value, String unit) {
           Text(
             value,
             style: TextStyle(
-              color: globalColorScheme.tertiary,
+              color: FitFlexTokens.red,
               fontSize: 20,
               fontWeight: FontWeight.bold,
             ),
@@ -700,7 +701,7 @@ Widget _buildStatItem(String label, String value, String unit) {
           Text(
             unit,
             style: TextStyle(
-              color: globalColorScheme.secondary,
+              color: FitFlexTokens.coral,
               fontSize: 12,
             ),
           ),
@@ -871,7 +872,7 @@ class _WeightTrackerGraphState extends State<WeightTrackerGraph> {
                     height: 200,
                     child: Center(
                       child: CircularProgressIndicator(
-                        color: globalColorScheme.tertiaryContainer,
+                        color: FitFlexTokens.redDeep,
                       ),
                     ),
                   );
@@ -894,9 +895,9 @@ class _WeightTrackerGraphState extends State<WeightTrackerGraph> {
                 Text('Weight tracker for the last 4 months.'),
                 const SizedBox(height: 5),
                 PlatformSpecificDropdown(
-                  borderColor: globalColorScheme.tertiary,
-                  downArrowColor: globalColorScheme.tertiary,
-                  selectedOptionColor: globalColorScheme.tertiary,
+                  borderColor: FitFlexTokens.red,
+                  downArrowColor: FitFlexTokens.red,
+                  selectedOptionColor: FitFlexTokens.red,
                   pickerTitle: "Month",
                   onTap: (value) {
                     context.pop();
@@ -936,8 +937,8 @@ class _WeightTrackerGraphState extends State<WeightTrackerGraph> {
                       child: CustomPaint(
                         painter: WeightGraphPainter(
                           entries: value,
-                          lineColor: globalColorScheme.onPrimaryContainer,
-                          pointColor: globalColorScheme.tertiaryContainer,
+                          lineColor: FitFlexTokens.ink,
+                          pointColor: FitFlexTokens.redDeep,
                         ),
                         size: Size.infinite,
                       ),
@@ -1009,7 +1010,7 @@ class _WorkoutActionButtonState extends State<WorkoutActionButton>
                     angle: 35,
                     child: Icon(
                       Icons.bolt,
-                      color: globalColorScheme.onPrimaryContainer
+                      color: FitFlexTokens.ink
                           .withValues(alpha: 0.3),
                       size: 150,
                     ),
@@ -1019,7 +1020,7 @@ class _WorkoutActionButtonState extends State<WorkoutActionButton>
                 angle: 60,
                 child: Icon(
                   Icons.bolt,
-                  color: globalColorScheme.primaryContainer,
+                  color: FitFlexTokens.peachDeep,
                   size: 100,
                 ),
               ),
@@ -1057,7 +1058,7 @@ class _FitFlexClientProfilePageState extends State<FitFlexClientProfilePage> {
     final double height = MediaQuery.of(context).size.height;
 
     return Scaffold(
-      backgroundColor: globalColorScheme.surface,
+      backgroundColor: FitFlexTokens.surface,
       body: SingleChildScrollView(
         child: Column(
           children: [
@@ -1113,16 +1114,16 @@ class _FitFlexClientProfilePageState extends State<FitFlexClientProfilePage> {
                     horizontal: 40,
                   ),
                   decoration: BoxDecoration(
-                    color: globalColorScheme.onPrimaryContainer,
+                    color: FitFlexTokens.ink,
                     gradient: LinearGradient(
                       tileMode: TileMode.clamp,
                       begin: Alignment.centerRight,
                       end: Alignment.topLeft,
                       stops: [0.0, 0.1, 0.35, 0.7, 0.8, 1.0],
                       colors: [
-                        globalColorScheme.onErrorContainer,
-                        globalColorScheme.onErrorContainer,
-                        globalColorScheme.onPrimaryContainer,
+                        FitFlexTokens.errorTextDeep,
+                        FitFlexTokens.errorTextDeep,
+                        FitFlexTokens.ink,
                         Colors.transparent,
                         Colors.transparent,
                         Colors.transparent, // Fully transparent
@@ -1151,7 +1152,7 @@ class _FitFlexClientProfilePageState extends State<FitFlexClientProfilePage> {
                                 type: ButtonType.icon,
                                 icon: Icons.settings,
                                 foregroundColor:
-                                    globalColorScheme.inversePrimary,
+                                    FitFlexTokens.peachSoft,
                                 text: "",
                                 onPressed: () =>
                                     showAccountOptionsBottomSheet(context),

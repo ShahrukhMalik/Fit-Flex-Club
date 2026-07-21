@@ -1,9 +1,9 @@
+import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
@@ -201,7 +201,7 @@ class _AudioRecordingOverlayState extends State<AudioRecordingOverlay>
                 painter: _WaveformPainter(
                   progress: _waveController.value,
                   isPaused: _isPaused,
-                  color: globalColorScheme.primary,
+                  color: FitFlexTokens.peach,
                 ),
               ),
             ),
@@ -283,7 +283,7 @@ class _AudioRecordingOverlayState extends State<AudioRecordingOverlay>
                   // Send button
                   _buildControlButton(
                     icon: Icons.send,
-                    color: globalColorScheme.primary,
+                    color: FitFlexTokens.peach,
                     onTap: _sendRecording,
                     label: 'Send',
                   ),

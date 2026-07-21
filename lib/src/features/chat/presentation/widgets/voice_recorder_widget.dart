@@ -1,8 +1,8 @@
+import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
@@ -241,7 +241,7 @@ class _VoiceRecorderWidgetState extends State<VoiceRecorderWidget>
       child: Container(
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-          color: globalColorScheme.onPrimaryContainer,
+          color: FitFlexTokens.ink,
           shape: BoxShape.circle,
         ),
         child: const Icon(Icons.mic, size: 24, color: Colors.white),
@@ -258,7 +258,7 @@ class _VoiceRecorderWidgetState extends State<VoiceRecorderWidget>
           height: 48,
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
-            color: globalColorScheme.surface,
+            color: FitFlexTokens.surface,
             borderRadius: BorderRadius.circular(24),
           ),
           child: Row(
@@ -281,14 +281,14 @@ class _VoiceRecorderWidgetState extends State<VoiceRecorderWidget>
                   children: [
                     Icon(
                       Icons.chevron_left,
-                      color: globalColorScheme.onSurface.withValues(alpha: 0.4),
+                      color: FitFlexTokens.ink.withValues(alpha: 0.4),
                       size: 18,
                     ),
                     Text(
                       'Slide',
                       style: TextStyle(
                         color:
-                            globalColorScheme.onSurface.withValues(alpha: 0.4),
+                            FitFlexTokens.ink.withValues(alpha: 0.4),
                         fontSize: 12,
                       ),
                     ),
@@ -316,7 +316,7 @@ class _VoiceRecorderWidgetState extends State<VoiceRecorderWidget>
               Text(
                 _formatDuration(_recordingDuration),
                 style: TextStyle(
-                  color: globalColorScheme.onSurface,
+                  color: FitFlexTokens.ink,
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
                 ),
@@ -335,7 +335,7 @@ class _VoiceRecorderWidgetState extends State<VoiceRecorderWidget>
               width: 44,
               height: 44,
               decoration: BoxDecoration(
-                color: globalColorScheme.primary,
+                color: FitFlexTokens.peach,
                 shape: BoxShape.circle,
               ),
               child: const Icon(Icons.send, color: Colors.white, size: 20),

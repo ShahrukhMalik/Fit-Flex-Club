@@ -440,10 +440,10 @@ class _FitFlexClientAssignedWorkoutPlanPageState
                 //   child: PlatformButton().buildButton(
                 //     context: context,
                 //     type: ButtonType.primary,
-                //     backgroundColor: globalColorScheme.primaryContainer,
-                //     foregroundColor: globalColorScheme.surface,
+                //     backgroundColor: FitFlexTokens.peachDeep,
+                //     foregroundColor: FitFlexTokens.surface,
                 //     textStyle: TextStyle(
-                //       color: globalColorScheme.surface,
+                //       color: FitFlexTokens.surface,
                 //       fontWeight: FontWeight.bold,
                 //     ),
                 //     text: "Submit",

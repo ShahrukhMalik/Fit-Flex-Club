@@ -1,4 +1,4 @@
-import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
+import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'package:fit_flex_club/src/features/broadcast/domain/entities/announcement_entity.dart';
 import 'package:fit_flex_club/src/features/broadcast/domain/entities/comment_entity.dart';
 import 'package:fit_flex_club/src/features/broadcast/domain/entities/emoji_entity.dart';
@@ -48,17 +48,17 @@ class AnnouncementCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: globalColorScheme.surface,
+        color: FitFlexTokens.surface,
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: globalColorScheme.primary.withValues(alpha: 0.08),
+            color: FitFlexTokens.peach.withValues(alpha: 0.08),
             blurRadius: 16,
             offset: const Offset(0, 6),
           ),
         ],
         border: Border.all(
-          color: globalColorScheme.outline.withValues(alpha: 0.2),
+          color: FitFlexTokens.outline.withValues(alpha: 0.2),
           width: 1,
         ),
       ),
@@ -84,9 +84,9 @@ class AnnouncementCard extends StatelessWidget {
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: [
-                  globalColorScheme.outline.withValues(alpha: 0.0),
-                  globalColorScheme.outline.withValues(alpha: 0.4),
-                  globalColorScheme.outline.withValues(alpha: 0.0),
+                  FitFlexTokens.outline.withValues(alpha: 0.0),
+                  FitFlexTokens.outline.withValues(alpha: 0.4),
+                  FitFlexTokens.outline.withValues(alpha: 0.0),
                 ],
               ),
             ),
@@ -114,7 +114,7 @@ class AnnouncementCard extends StatelessWidget {
             height: 42,
             decoration: BoxDecoration(
               gradient: LinearGradient(
-                colors: [globalColorScheme.primary, globalColorScheme.secondary],
+                colors: [FitFlexTokens.peach, FitFlexTokens.coral],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
@@ -122,7 +122,7 @@ class AnnouncementCard extends StatelessWidget {
             ),
             child: Icon(
               Icons.fitness_center,
-              color: globalColorScheme.onPrimary,
+              color: FitFlexTokens.ink,
               size: 20,
             ),
           ),
@@ -137,7 +137,7 @@ class AnnouncementCard extends StatelessWidget {
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 15.5,
-                    color: globalColorScheme.onSurface,
+                    color: FitFlexTokens.ink,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -145,7 +145,7 @@ class AnnouncementCard extends StatelessWidget {
                   '· ${timeAgoFormatter(announcement.createdAt)}',
                   style: TextStyle(
                     fontSize: 12,
-                    color: globalColorScheme.onSurfaceVariant,
+                    color: FitFlexTokens.inkSoft,
                   ),
                 ),
               ],
@@ -163,7 +163,7 @@ class AnnouncementCard extends StatelessWidget {
         announcement.content ?? '',
         style: TextStyle(
           fontSize: 14.5,
-          color: globalColorScheme.onSurface,
+          color: FitFlexTokens.ink,
           height: 1.5,
           letterSpacing: 0.1,
         ),
@@ -237,14 +237,14 @@ class AnnouncementCard extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
-                            color: globalColorScheme.primary,
+                            color: FitFlexTokens.peach,
                           ),
                         ),
                         TextSpan(
                           text: ' reactions',
                           style: TextStyle(
                             fontSize: 13,
-                            color: globalColorScheme.onSurfaceVariant,
+                            color: FitFlexTokens.inkSoft,
                           ),
                         ),
                       ],
@@ -254,7 +254,7 @@ class AnnouncementCard extends StatelessWidget {
               if (hasReactions && hasComments)
                 Text(
                   ' • ',
-                  style: TextStyle(color: globalColorScheme.onSurfaceVariant),
+                  style: TextStyle(color: FitFlexTokens.inkSoft),
                 ),
               if (hasComments)
                 GestureDetector(
@@ -267,14 +267,14 @@ class AnnouncementCard extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
-                            color: globalColorScheme.primary,
+                            color: FitFlexTokens.peach,
                           ),
                         ),
                         TextSpan(
                           text: ' comments',
                           style: TextStyle(
                             fontSize: 13,
-                            color: globalColorScheme.onSurfaceVariant,
+                            color: FitFlexTokens.inkSoft,
                           ),
                         ),
                       ],
@@ -324,7 +324,7 @@ class AnnouncementCard extends StatelessWidget {
                   ? Image.network(myReaction!.emoji.emojiUrl,
                       width: 24, height: 24)
                   : Icon(Icons.thumb_up_outlined,
-                      size: 22, color: globalColorScheme.onSurfaceVariant),
+                      size: 22, color: FitFlexTokens.inkSoft),
               label: myReaction?.emoji.emojiTitle ?? 'Like',
               onTap: () => _handleLike(context),
               onLongPress: () => _showReactionPicker(context),
@@ -333,13 +333,13 @@ class AnnouncementCard extends StatelessWidget {
           Container(
             width: 1,
             height: 24,
-            color: globalColorScheme.outline.withValues(alpha: 0.3),
+            color: FitFlexTokens.outline.withValues(alpha: 0.3),
           ),
           // Comment button
           Expanded(
             child: _ActionButton(
               icon: Icon(Icons.chat_bubble_outline,
-                  size: 22, color: globalColorScheme.onSurfaceVariant),
+                  size: 22, color: FitFlexTokens.inkSoft),
               label: 'Comment',
               onTap: () => _openComments(context),
             ),
@@ -381,17 +381,17 @@ class AnnouncementCard extends StatelessWidget {
             margin: const EdgeInsets.symmetric(horizontal: 32),
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
             decoration: BoxDecoration(
-              color: globalColorScheme.surface,
+              color: FitFlexTokens.surface,
               borderRadius: BorderRadius.circular(28),
               boxShadow: [
                 BoxShadow(
-                  color: globalColorScheme.primary.withValues(alpha: 0.15),
+                  color: FitFlexTokens.peach.withValues(alpha: 0.15),
                   blurRadius: 16,
                   offset: const Offset(0, 4),
                 ),
               ],
               border: Border.all(
-                color: globalColorScheme.outline,
+                color: FitFlexTokens.outline,
                 width: 1,
               ),
             ),
@@ -410,9 +410,9 @@ class AnnouncementCard extends StatelessWidget {
                   child: InkWell(
                     borderRadius: BorderRadius.circular(20),
                     splashColor:
-                        globalColorScheme.primaryContainer.withValues(alpha: 0.3),
+                        FitFlexTokens.peachDeep.withValues(alpha: 0.3),
                     highlightColor:
-                        globalColorScheme.primaryContainer.withValues(alpha: 0.1),
+                        FitFlexTokens.peachDeep.withValues(alpha: 0.1),
                     onTap: () {
                       Navigator.pop(dialogContext);
                       final reaction = Reaction(
@@ -462,8 +462,8 @@ class _ActionButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       borderRadius: BorderRadius.circular(12),
-      splashColor: globalColorScheme.primaryContainer.withValues(alpha: 0.3),
-      highlightColor: globalColorScheme.primaryContainer.withValues(alpha: 0.1),
+      splashColor: FitFlexTokens.peachDeep.withValues(alpha: 0.3),
+      highlightColor: FitFlexTokens.peachDeep.withValues(alpha: 0.1),
       onTap: onTap,
       onLongPress: onLongPress,
       child: Container(
@@ -478,7 +478,7 @@ class _ActionButton extends StatelessWidget {
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: globalColorScheme.onSurfaceVariant,
+                color: FitFlexTokens.inkSoft,
               ),
             ),
           ],

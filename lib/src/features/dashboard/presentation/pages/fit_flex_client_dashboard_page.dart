@@ -1,10 +1,10 @@
+import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 // import 'dart:ui';
 
 // import 'package:firebase_auth/firebase_auth.dart';
 // import 'package:fit_flex_club/src/core/common/services/fcm_service.dart';
 // import 'package:fit_flex_club/src/core/common/services/local_notification_service.dart';
 // import 'package:fit_flex_club/src/core/common/services/service_locator.dart';
-// import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
 // import 'package:fit_flex_club/src/core/common/widgets/platform_dialog.dart';
 // import 'package:fit_flex_club/src/core/util/network/network_info.dart';
 // import 'package:fit_flex_club/src/core/util/sharedpref/shared_prefs_util.dart';
@@ -71,7 +71,7 @@
 //       margin: EdgeInsets.symmetric(horizontal: 75, vertical: 10),
 //       padding: EdgeInsets.all(5),
 //       decoration: BoxDecoration(
-//         color: globalColorScheme.onPrimaryContainer,
+//         color: FitFlexTokens.ink,
 //         borderRadius: BorderRadius.circular(100),
 //         boxShadow: [
 //           BoxShadow(
@@ -96,7 +96,7 @@
 //                   width: 50,
 //                   height: 50,
 //                   decoration: BoxDecoration(
-//                     color: globalColorScheme.surfaceContainer.withOpacity(0.2),
+//                     color: FitFlexTokens.surface.withOpacity(0.2),
 //                     shape: BoxShape.circle,
 //                   ),
 //                 ),
@@ -169,15 +169,15 @@
 //             shape: const CircleBorder(),
 //             child: InkWell(
 //               borderRadius: BorderRadius.circular(50),
-//               splashColor: globalColorScheme.tertiaryContainer.withOpacity(0.4),
+//               splashColor: FitFlexTokens.redDeep.withOpacity(0.4),
 //               highlightColor:
-//                   globalColorScheme.surfaceContainer.withOpacity(0.2),
+//                   FitFlexTokens.surface.withOpacity(0.2),
 //               child: AnimatedContainer(
 //                 duration: Duration(milliseconds: 300),
 //                 curve: Curves.easeInOut,
 //                 decoration: isSelected
 //                     ? BoxDecoration(
-//                         color: globalColorScheme.surfaceContainer,
+//                         color: FitFlexTokens.surface,
 //                         shape: BoxShape.circle,
 //                       )
 //                     : null,
@@ -185,8 +185,8 @@
 //                 child: Icon(
 //                   icon,
 //                   color: isSelected
-//                       ? globalColorScheme.tertiaryContainer
-//                       : globalColorScheme.surfaceContainer,
+//                       ? FitFlexTokens.redDeep
+//                       : FitFlexTokens.surface,
 //                   size: isSelected ? 28 : 24,
 //                 ),
 //               ),
@@ -316,7 +316,7 @@
 //                               top: 0,
 //                               child: CircleAvatar(
 //                                 backgroundColor:
-//                                     globalColorScheme.secondaryContainer,
+//                                     FitFlexTokens.coralDeep,
 //                                 minRadius: 12,
 //                                 child: Center(
 //                                   child: Text(
@@ -396,7 +396,7 @@
 //         //           child: Container(
 //         //             padding: EdgeInsets.all(12),
 //         //             decoration: BoxDecoration(
-//         //               color: globalColorScheme.primary.withOpacity(0.15), // Semi-transparent
+//         //               color: FitFlexTokens.peach.withOpacity(0.15), // Semi-transparent
 //         //               // borderRadius: BorderRadius.circular(20),
 //         //               border: Border.all(
 //         //                 color: Colors.white.withOpacity(0.2),
@@ -418,7 +418,6 @@ import 'dart:ui';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:fit_flex_club/src/core/common/services/service_locator.dart';
-import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_dialog.dart';
 import 'package:fit_flex_club/src/core/util/sharedpref/shared_prefs_util.dart';
 import 'package:fit_flex_club/src/features/chat/domain/entities/chat_entity.dart';
@@ -501,7 +500,7 @@ class _FitFlexClientDashboardPageState
       margin: const EdgeInsets.symmetric(horizontal: 75, vertical: 10),
       padding: const EdgeInsets.all(5),
       decoration: BoxDecoration(
-        color: globalColorScheme.onPrimaryContainer,
+        color: FitFlexTokens.ink,
         borderRadius: BorderRadius.circular(100),
         boxShadow: [
           BoxShadow(
@@ -528,7 +527,7 @@ class _FitFlexClientDashboardPageState
                   width: 35,
                   height: 35,
                   decoration: BoxDecoration(
-                    color: globalColorScheme.surfaceContainer
+                    color: FitFlexTokens.surface
                         .withValues(alpha: 0.2),
                     shape: BoxShape.circle,
                   ),
@@ -591,15 +590,15 @@ class _FitFlexClientDashboardPageState
               child: InkWell(
                 borderRadius: BorderRadius.circular(50),
                 splashColor:
-                    globalColorScheme.tertiaryContainer.withValues(alpha: 0.4),
+                    FitFlexTokens.redDeep.withValues(alpha: 0.4),
                 highlightColor:
-                    globalColorScheme.surfaceContainer.withValues(alpha: 0.2),
+                    FitFlexTokens.surface.withValues(alpha: 0.2),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 300),
                   curve: Curves.easeInOut,
                   decoration: isSelected
                       ? BoxDecoration(
-                          color: globalColorScheme.surfaceContainer,
+                          color: FitFlexTokens.surface,
                           shape: BoxShape.circle,
                         )
                       : null,
@@ -607,8 +606,8 @@ class _FitFlexClientDashboardPageState
                   child: Icon(
                     icon,
                     color: isSelected
-                        ? globalColorScheme.tertiaryContainer
-                        : globalColorScheme.surfaceContainer,
+                        ? FitFlexTokens.redDeep
+                        : FitFlexTokens.surface,
                     size: isSelected ? 28 : 24,
                   ),
                 ),
@@ -746,7 +745,7 @@ class _FitFlexClientDashboardPageState
                               top: 0,
                               child: CircleAvatar(
                                 backgroundColor:
-                                    globalColorScheme.secondaryContainer,
+                                    FitFlexTokens.coralDeep,
                                 minRadius: 12,
                                 child: Center(
                                   child: Text(

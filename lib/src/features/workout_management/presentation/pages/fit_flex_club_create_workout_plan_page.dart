@@ -602,7 +602,7 @@ class _FitFlexClubCreateWorkoutPlanPageState
           floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
           floatingActionButton: FloatingActionButton(
             heroTag: 'addWorkout',
-            splashColor: globalColorScheme.tertiary,
+            splashColor: FitFlexTokens.red,
             backgroundColor: FitFlexTokens.peach,
             onPressed: () async {
               if (exercises == null || (exercises?.isEmpty ?? true)) {
@@ -1012,18 +1012,18 @@ class _DietPlanWidgetState extends State<DietPlanWidget> {
                                 Fluttertoast.showToast(
                                   msg:
                                       "Diet plan is added, kindly submit to save the changes.",
-                                  backgroundColor: globalColorScheme.secondary,
+                                  backgroundColor: FitFlexTokens.coral,
                                   textColor:
-                                      globalColorScheme.onPrimaryContainer,
+                                      FitFlexTokens.ink,
                                   fontSize: 18,
                                   gravity: ToastGravity.TOP,
                                 );
                               } else {
                                 Fluttertoast.showToast(
                                   msg: "File type is not supported",
-                                  backgroundColor: globalColorScheme.secondary,
+                                  backgroundColor: FitFlexTokens.coral,
                                   textColor:
-                                      globalColorScheme.onPrimaryContainer,
+                                      FitFlexTokens.ink,
                                   fontSize: 18,
                                   gravity: ToastGravity.TOP,
                                 );
@@ -1039,8 +1039,8 @@ class _DietPlanWidgetState extends State<DietPlanWidget> {
                               Fluttertoast.showToast(
                                 msg:
                                     "Diet plan is deleted, kindly submit to save the changes.",
-                                backgroundColor: globalColorScheme.secondary,
-                                textColor: globalColorScheme.onPrimaryContainer,
+                                backgroundColor: FitFlexTokens.coral,
+                                textColor: FitFlexTokens.ink,
                                 fontSize: 18,
                                 gravity: ToastGravity.TOP,
                               );
@@ -1071,8 +1071,8 @@ class _DietPlanWidgetState extends State<DietPlanWidget> {
                           } else {
                             Fluttertoast.showToast(
                               msg: 'No diet plan available',
-                              backgroundColor: globalColorScheme.secondary,
-                              textColor: globalColorScheme.onPrimaryContainer,
+                              backgroundColor: FitFlexTokens.coral,
+                              textColor: FitFlexTokens.ink,
                               fontSize: 18,
                               gravity: ToastGravity.TOP,
                             );
@@ -1101,8 +1101,8 @@ class _DietPlanWidgetState extends State<DietPlanWidget> {
                           } else {
                             Fluttertoast.showToast(
                               msg: "File type is not supported",
-                              backgroundColor: globalColorScheme.secondary,
-                              textColor: globalColorScheme.onPrimaryContainer,
+                              backgroundColor: FitFlexTokens.coral,
+                              textColor: FitFlexTokens.ink,
                               fontSize: 18,
                               gravity: ToastGravity.TOP,
                             );
@@ -1159,8 +1159,8 @@ class _DietPlanWidgetState extends State<DietPlanWidget> {
                       } else {
                         Fluttertoast.showToast(
                           msg: 'No diet plan available',
-                          backgroundColor: globalColorScheme.secondary,
-                          textColor: globalColorScheme.onPrimaryContainer,
+                          backgroundColor: FitFlexTokens.coral,
+                          textColor: FitFlexTokens.ink,
                           fontSize: 18,
                           gravity: ToastGravity.TOP,
                         );

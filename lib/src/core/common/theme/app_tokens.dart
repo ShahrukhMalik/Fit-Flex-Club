@@ -40,6 +40,38 @@ class FitFlexTokens {
   static const Color coralTint = Color(0xFFFAECE7);
   static const Color coralTextDeep = Color(0xFF993C1D);
 
+  // --- Full-palette parity with globalColorScheme ---
+  // Exact values mirrored from the app ColorScheme so the whole app can route
+  // through FitFlexTokens without any color shift. Prefer the semantic members
+  // above (ink/peach/card/…) for new work; these cover the remaining scheme
+  // roles (reds, errors, warm neutrals, on-color foregrounds).
+
+  /// Warm surface used as the themed scaffold/background (ColorScheme.surface).
+  static const Color surface = Color(0xFFFFF4E6);
+
+  /// White foreground used on strong/saturated fills (on-secondary/error/etc).
+  static const Color onStrong = Color(0xFFFFFFFF);
+
+  /// Warm borders/dividers.
+  static const Color outline = Color(0xFFE8D5C4);
+  static const Color outlineVariant = Color(0xFFDBC4B1);
+
+  /// Light peach (ColorScheme.inversePrimary).
+  static const Color peachSoft = Color(0xFFFFE2B0);
+
+  /// Coral / red family (ColorScheme secondary/tertiary shades).
+  static const Color coralDeep = Color(0xFFFF5252);
+  static const Color red = Color(0xFFE64A4A);
+  static const Color redDeep = Color(0xFFD32F2F);
+
+  /// Error family.
+  static const Color error = Color(0xFFB71C1C);
+  static const Color errorTint = Color(0xFFFFEBEE);
+  static const Color errorTextDeep = Color(0xFF932121);
+
+  /// Elevation shadow color (ColorScheme.shadow ≈ black @ 10%).
+  static const Color shadowColor = Color(0x1A000000);
+
   /// A subtle elevation used sparingly on the momentum header.
   static List<BoxShadow> get softShadow => [
         BoxShadow(

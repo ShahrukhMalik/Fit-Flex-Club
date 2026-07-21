@@ -1,6 +1,6 @@
+import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'dart:ui';
 
-import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
 import 'package:flutter/material.dart';
 
 class FrostedDropdown extends StatefulWidget {
@@ -79,7 +79,7 @@ class _FrostedDropdownState extends State<FrostedDropdown> {
                       child: Text(
                         option.values.first,
                         style: TextStyle(
-                          color: globalColorScheme.primaryContainer,
+                          color: FitFlexTokens.peachDeep,
                         ),
                       ),
                     ),

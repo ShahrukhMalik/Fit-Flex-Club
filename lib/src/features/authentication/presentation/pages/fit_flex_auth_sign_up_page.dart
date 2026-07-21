@@ -1,7 +1,6 @@
 import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'dart:ui';
 
-import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
 import 'package:fit_flex_club/src/core/common/validators/textform_field_validators.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platfom_loader.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_appbar.dart';
@@ -124,7 +123,7 @@ class _FitFlexAuthSignUpPageState extends State<FitFlexAuthSignUpPage> {
                 if (state is GetGymsLoading) {
                   return Center(
                     child: CupertinoActivityIndicator(
-                      color: globalColorScheme.primary,
+                      color: FitFlexTokens.peach,
                     ),
                   );
                 }
@@ -223,11 +222,11 @@ class _FitFlexAuthSignUpPageState extends State<FitFlexAuthSignUpPage> {
                                           builder: (context, gyms, _) {
                                             return PlatformSpecificDropdown(
                                               borderColor:
-                                                  globalColorScheme.primary,
+                                                  FitFlexTokens.peach,
                                               downArrowColor:
-                                                  globalColorScheme.primary,
+                                                  FitFlexTokens.peach,
                                               selectedOptionColor:
-                                                  globalColorScheme.primary,
+                                                  FitFlexTokens.peach,
                                               pickerTitle: "Gym",
                                               options: getGymOptions(
                                                   originalGyms.value),
@@ -280,11 +279,11 @@ class _FitFlexAuthSignUpPageState extends State<FitFlexAuthSignUpPage> {
                                           builder: (context, trainers, _) {
                                             return PlatformSpecificDropdown(
                                               borderColor:
-                                                  globalColorScheme.primary,
+                                                  FitFlexTokens.peach,
                                               downArrowColor:
-                                                  globalColorScheme.primary,
+                                                  FitFlexTokens.peach,
                                               selectedOptionColor:
-                                                  globalColorScheme.primary,
+                                                  FitFlexTokens.peach,
                                               key: UniqueKey(),
                                               pickerTitle: "Trainer",
                                               options: filteredTrainers.value

@@ -1,6 +1,6 @@
+import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'dart:io';
 
-import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_appbar.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_button.dart';
 import 'package:fit_flex_club/src/features/workout_management/data/models/exercise_bp_model.dart';
@@ -316,7 +316,7 @@ class _FitFlexAddExercisePageState extends State<FitFlexAddExercisePage>
           '${index + 1}',
           style: TextStyle(
             fontWeight: FontWeight.bold,
-            color: globalColorScheme.onPrimary,
+            color: FitFlexTokens.ink,
           ),
         ),
       ),
@@ -377,7 +377,7 @@ class _FitFlexAddExercisePageState extends State<FitFlexAddExercisePage>
             child: IconButton(
               icon: Icon(
                 Icons.add_box,
-                color: globalColorScheme.primaryContainer,
+                color: FitFlexTokens.peachDeep,
               ),
               onPressed: () => _handleAddSet(set),
             ),
@@ -387,7 +387,7 @@ class _FitFlexAddExercisePageState extends State<FitFlexAddExercisePage>
               child: IconButton(
                 icon: Icon(
                   Icons.delete,
-                  color: globalColorScheme.onPrimaryContainer,
+                  color: FitFlexTokens.ink,
                 ),
                 onPressed: () => _deleteSet(set.id),
               ),
@@ -406,8 +406,8 @@ class _FitFlexAddExercisePageState extends State<FitFlexAddExercisePage>
       if ((durationController ?? TextEditingController()).text.isEmpty) {
         Fluttertoast.showToast(
           msg: "Please input all the fields before adding new set",
-          backgroundColor: globalColorScheme.onErrorContainer,
-          textColor: globalColorScheme.primary,
+          backgroundColor: FitFlexTokens.errorTextDeep,
+          textColor: FitFlexTokens.peach,
         );
       } else {
         _addSet(
@@ -431,8 +431,8 @@ class _FitFlexAddExercisePageState extends State<FitFlexAddExercisePage>
       if (repsController!.text.isEmpty || weightController!.text.isEmpty) {
         Fluttertoast.showToast(
           msg: "Please input all the fields before adding new set",
-          backgroundColor: globalColorScheme.onErrorContainer,
-          textColor: globalColorScheme.primary,
+          backgroundColor: FitFlexTokens.errorTextDeep,
+          textColor: FitFlexTokens.peach,
         );
       } else {
         _addSet(
@@ -453,8 +453,8 @@ class _FitFlexAddExercisePageState extends State<FitFlexAddExercisePage>
       if (repsController!.text.isEmpty) {
         Fluttertoast.showToast(
           msg: "Please input all the fields before adding new set",
-          backgroundColor: globalColorScheme.onErrorContainer,
-          textColor: globalColorScheme.primary,
+          backgroundColor: FitFlexTokens.errorTextDeep,
+          textColor: FitFlexTokens.peach,
         );
       } else {
         _addSet(
@@ -478,7 +478,7 @@ class _FitFlexAddExercisePageState extends State<FitFlexAddExercisePage>
       appBar: PlatformAppbar.basicAppBar(
         // automaticallyImplyLeading: false,
         onLeadingPressed: context.pop,
-        backgroundColor: globalColorScheme.onPrimaryContainer,
+        backgroundColor: FitFlexTokens.ink,
         title: "Add Exercise",
         context: context,
       ),
@@ -487,7 +487,7 @@ class _FitFlexAddExercisePageState extends State<FitFlexAddExercisePage>
           decoration: Platform.isIOS
               ? null
               : BoxDecoration(
-                  color: globalColorScheme.surface,
+                  color: FitFlexTokens.surface,
                   borderRadius: BorderRadius.circular(20),
                 ),
           child: Column(
@@ -520,9 +520,9 @@ class _FitFlexAddExercisePageState extends State<FitFlexAddExercisePage>
                                   borderRadius: 20,
                                   height: 45,
                                   // foregroundColor: ,
-                                  backgroundColor: globalColorScheme.primary,
+                                  backgroundColor: FitFlexTokens.peach,
                                   textStyle: TextStyle(
-                                    color: globalColorScheme.onPrimaryContainer,
+                                    color: FitFlexTokens.ink,
                                   ),
                                   text: 'Repeat Set',
                                   onPressed: () {
@@ -544,9 +544,9 @@ class _FitFlexAddExercisePageState extends State<FitFlexAddExercisePage>
                             context: context,
                             type: ButtonType.primary,
                             // foregroundColor: ,
-                            backgroundColor: globalColorScheme.primary,
+                            backgroundColor: FitFlexTokens.peach,
                             textStyle: TextStyle(
-                                color: globalColorScheme.onPrimaryContainer),
+                                color: FitFlexTokens.ink),
                             text: 'Submit',
                             onPressed: () {
                               if (widget.duration) {
@@ -557,8 +557,8 @@ class _FitFlexAddExercisePageState extends State<FitFlexAddExercisePage>
                                   Fluttertoast.showToast(
                                     msg: "Duration is not entered",
                                     backgroundColor:
-                                        globalColorScheme.onErrorContainer,
-                                    textColor: globalColorScheme.primary,
+                                        FitFlexTokens.errorTextDeep,
+                                    textColor: FitFlexTokens.peach,
                                   );
                                 } else {
                                   context.pop(
@@ -574,8 +574,8 @@ class _FitFlexAddExercisePageState extends State<FitFlexAddExercisePage>
                                       msg:
                                           "Please input reps for the first set",
                                       backgroundColor:
-                                          globalColorScheme.onErrorContainer,
-                                      textColor: globalColorScheme.primary,
+                                          FitFlexTokens.errorTextDeep,
+                                      textColor: FitFlexTokens.peach,
                                     );
                                   } else {
                                     context.pop(
@@ -593,8 +593,8 @@ class _FitFlexAddExercisePageState extends State<FitFlexAddExercisePage>
                                       msg:
                                           "Please input reps and sets for the first set",
                                       backgroundColor:
-                                          globalColorScheme.onErrorContainer,
-                                      textColor: globalColorScheme.primary,
+                                          FitFlexTokens.errorTextDeep,
+                                      textColor: FitFlexTokens.peach,
                                     );
                                   } else {
                                     context.pop(
@@ -813,14 +813,14 @@ class _FitFlexAddExercisePageState extends State<FitFlexAddExercisePage>
                                 vertical: 4.0,
                               ),
                               decoration: BoxDecoration(
-                                color: globalColorScheme.secondary
+                                color: FitFlexTokens.coral
                                     .withValues(alpha: 0.5),
                                 borderRadius: BorderRadius.circular(16),
                               ),
                               child: Text(
                                 widget.exercise?.category ?? "",
                                 style: TextStyle(
-                                  color: globalColorScheme.onErrorContainer,
+                                  color: FitFlexTokens.errorTextDeep,
                                   fontSize: 12,
                                 ),
                               ),
@@ -832,14 +832,14 @@ class _FitFlexAddExercisePageState extends State<FitFlexAddExercisePage>
                                 vertical: 4.0,
                               ),
                               decoration: BoxDecoration(
-                                color: globalColorScheme.secondary
+                                color: FitFlexTokens.coral
                                     .withValues(alpha: 0.5),
                                 borderRadius: BorderRadius.circular(16),
                               ),
                               child: Text(
                                 widget.editExercise?.category ?? "",
                                 style: TextStyle(
-                                  color: globalColorScheme.onErrorContainer,
+                                  color: FitFlexTokens.errorTextDeep,
                                   fontSize: 12,
                                 ),
                               ),
