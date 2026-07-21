@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:fit_flex_club/src/core/common/theme/workout_theme.dart';
+import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'package:flutter/material.dart';
 
 /// The "momentum" header for the client's assigned workout plan.
@@ -41,9 +41,9 @@ class WorkoutProgressHeader extends StatelessWidget {
       margin: const EdgeInsets.fromLTRB(12, 12, 12, 4),
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: FitFlexWorkoutTokens.ink,
+        color: FitFlexTokens.ink,
         borderRadius: BorderRadius.circular(22),
-        boxShadow: FitFlexWorkoutTokens.softShadow,
+        boxShadow: FitFlexTokens.softShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -54,7 +54,7 @@ class WorkoutProgressHeader extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
-                color: FitFlexWorkoutTokens.peach,
+                color: FitFlexTokens.peach,
               ),
             ),
           if (planName.isNotEmpty) const SizedBox(height: 14),
@@ -71,7 +71,7 @@ class WorkoutProgressHeader extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
-                        color: FitFlexWorkoutTokens.onInk,
+                        color: FitFlexTokens.onInk,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -83,7 +83,7 @@ class WorkoutProgressHeader extends StatelessWidget {
                               : '$exercisesDoneToday of $exercisesTotalToday exercises done today',
                       style: const TextStyle(
                         fontSize: 13,
-                        color: FitFlexWorkoutTokens.onInkMuted,
+                        color: FitFlexTokens.onInkMuted,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -94,7 +94,7 @@ class WorkoutProgressHeader extends StatelessWidget {
                               ? Icons.check_circle_rounded
                               : Icons.bolt_rounded,
                           size: 15,
-                          color: FitFlexWorkoutTokens.peach,
+                          color: FitFlexTokens.peach,
                         ),
                         const SizedBox(width: 5),
                         Text(
@@ -104,7 +104,7 @@ class WorkoutProgressHeader extends StatelessWidget {
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w500,
-                            color: FitFlexWorkoutTokens.peach,
+                            color: FitFlexTokens.peach,
                           ),
                         ),
                       ],
@@ -138,7 +138,7 @@ class _ProgressRing extends StatelessWidget {
             style: const TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w600,
-              color: FitFlexWorkoutTokens.onInk,
+              color: FitFlexTokens.onInk,
             ),
           ),
         ),
@@ -168,7 +168,7 @@ class _RingPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = stroke
         ..strokeCap = StrokeCap.round
-        ..color = FitFlexWorkoutTokens.peach;
+        ..color = FitFlexTokens.peach;
       canvas.drawArc(
         Rect.fromCircle(center: center, radius: radius),
         -math.pi / 2,

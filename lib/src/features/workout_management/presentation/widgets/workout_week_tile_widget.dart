@@ -1,4 +1,4 @@
-import 'package:fit_flex_club/src/core/common/theme/workout_theme.dart';
+import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'package:fit_flex_club/src/features/workout_management/data/models/week_model.dart';
 import 'package:flutter/material.dart';
 
@@ -38,18 +38,18 @@ class WeekTile extends StatelessWidget {
         Border? border;
 
         if (isCurrent) {
-          bg = FitFlexWorkoutTokens.ink;
-          labelColor = FitFlexWorkoutTokens.peach;
-          numberColor = FitFlexWorkoutTokens.onInk;
+          bg = FitFlexTokens.ink;
+          labelColor = FitFlexTokens.peach;
+          numberColor = FitFlexTokens.onInk;
         } else if (completed) {
-          bg = FitFlexWorkoutTokens.peach;
-          labelColor = FitFlexWorkoutTokens.peachTextDeep;
-          numberColor = FitFlexWorkoutTokens.ink;
+          bg = FitFlexTokens.peach;
+          labelColor = FitFlexTokens.peachTextDeep;
+          numberColor = FitFlexTokens.ink;
         } else {
-          bg = FitFlexWorkoutTokens.card;
-          labelColor = FitFlexWorkoutTokens.peachTextSoft;
-          numberColor = FitFlexWorkoutTokens.inkSoft;
-          border = Border.all(color: FitFlexWorkoutTokens.cardBorder, width: 1);
+          bg = FitFlexTokens.card;
+          labelColor = FitFlexTokens.peachTextSoft;
+          numberColor = FitFlexTokens.inkSoft;
+          border = Border.all(color: FitFlexTokens.cardBorder, width: 1);
         }
 
         return GestureDetector(
@@ -91,10 +91,10 @@ class WeekTile extends StatelessWidget {
                           : Icons.circle_outlined),
                   size: 15,
                   color: isCurrent
-                      ? FitFlexWorkoutTokens.peach
+                      ? FitFlexTokens.peach
                       : (completed
-                          ? FitFlexWorkoutTokens.ink
-                          : FitFlexWorkoutTokens.peachTintBorder),
+                          ? FitFlexTokens.ink
+                          : FitFlexTokens.peachTintBorder),
                 ),
               ],
             ),

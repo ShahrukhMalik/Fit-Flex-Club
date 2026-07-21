@@ -1,4 +1,4 @@
-import 'package:fit_flex_club/src/core/common/theme/workout_theme.dart';
+import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_appbar.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_dialog.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_textfields.dart';
@@ -95,11 +95,11 @@ class _FitFlexWorkoutTrackerPageState extends State<FitFlexWorkoutTrackerPage>
         if (!didPop) _confirmExit();
       },
       child: Scaffold(
-        backgroundColor: FitFlexWorkoutTokens.canvas,
+        backgroundColor: FitFlexTokens.canvas,
         appBar: PlatformAppbar.basicAppBar(
           title: "Workout Plan",
           context: context,
-          backgroundColor: FitFlexWorkoutTokens.ink,
+          backgroundColor: FitFlexTokens.ink,
           onLeadingPressed: _confirmExit,
         ),
         body: Column(
@@ -153,9 +153,9 @@ class _FitFlexWorkoutTrackerPageState extends State<FitFlexWorkoutTrackerPage>
     return Container(
       margin: const EdgeInsets.fromLTRB(12, 12, 12, 4),
       decoration: BoxDecoration(
-        color: FitFlexWorkoutTokens.ink,
+        color: FitFlexTokens.ink,
         borderRadius: BorderRadius.circular(22),
-        boxShadow: FitFlexWorkoutTokens.softShadow,
+        boxShadow: FitFlexTokens.softShadow,
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -179,20 +179,20 @@ class _FitFlexWorkoutTrackerPageState extends State<FitFlexWorkoutTrackerPage>
                       padding: const EdgeInsets.symmetric(
                           horizontal: 12, vertical: 7),
                       decoration: BoxDecoration(
-                        color: FitFlexWorkoutTokens.ink.withValues(alpha: 0.85),
+                        color: FitFlexTokens.ink.withValues(alpha: 0.85),
                         borderRadius: BorderRadius.circular(18),
                       ),
                       child: const Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(Icons.info_outline_rounded,
-                              size: 15, color: FitFlexWorkoutTokens.onInk),
+                              size: 15, color: FitFlexTokens.onInk),
                           SizedBox(width: 5),
                           Text(
                             'Instructions',
                             style: TextStyle(
                               fontSize: 12,
-                              color: FitFlexWorkoutTokens.onInk,
+                              color: FitFlexTokens.onInk,
                             ),
                           ),
                         ],
@@ -217,7 +217,7 @@ class _FitFlexWorkoutTrackerPageState extends State<FitFlexWorkoutTrackerPage>
                         style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
-                          color: FitFlexWorkoutTokens.peach,
+                          color: FitFlexTokens.peach,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -226,7 +226,7 @@ class _FitFlexWorkoutTrackerPageState extends State<FitFlexWorkoutTrackerPage>
                         style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w600,
-                          color: FitFlexWorkoutTokens.onInk,
+                          color: FitFlexTokens.onInk,
                         ),
                       ),
                     ],
@@ -238,7 +238,7 @@ class _FitFlexWorkoutTrackerPageState extends State<FitFlexWorkoutTrackerPage>
                     padding:
                         const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                     decoration: BoxDecoration(
-                      color: FitFlexWorkoutTokens.peach,
+                      color: FitFlexTokens.peach,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
@@ -246,7 +246,7 @@ class _FitFlexWorkoutTrackerPageState extends State<FitFlexWorkoutTrackerPage>
                       style: const TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
-                        color: FitFlexWorkoutTokens.peachTextDeep,
+                        color: FitFlexTokens.peachTextDeep,
                       ),
                     ),
                   ),
@@ -432,7 +432,7 @@ class _SetTrakerWidgetState extends State<SetTrakerWidget> {
                             'Set progress',
                             style: TextStyle(
                               fontSize: 13,
-                              color: FitFlexWorkoutTokens.inkSoft,
+                              color: FitFlexTokens.inkSoft,
                             ),
                           ),
                           Text(
@@ -440,7 +440,7 @@ class _SetTrakerWidgetState extends State<SetTrakerWidget> {
                             style: const TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
-                              color: FitFlexWorkoutTokens.ink,
+                              color: FitFlexTokens.ink,
                             ),
                           ),
                         ],
@@ -472,8 +472,8 @@ class _SetTrakerWidgetState extends State<SetTrakerWidget> {
               child: OutlinedButton(
                 onPressed: () => FocusScope.of(context).unfocus(),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: FitFlexWorkoutTokens.ink,
-                  side: const BorderSide(color: FitFlexWorkoutTokens.cardBorder),
+                  foregroundColor: FitFlexTokens.ink,
+                  side: const BorderSide(color: FitFlexTokens.cardBorder),
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
@@ -496,8 +496,8 @@ class _SetTrakerWidgetState extends State<SetTrakerWidget> {
       child: ElevatedButton(
         onPressed: _onSubmitPressed,
         style: ElevatedButton.styleFrom(
-          backgroundColor: FitFlexWorkoutTokens.peach,
-          foregroundColor: FitFlexWorkoutTokens.ink,
+          backgroundColor: FitFlexTokens.peach,
+          foregroundColor: FitFlexTokens.ink,
           elevation: 0,
           padding: const EdgeInsets.symmetric(vertical: 16),
           shape: RoundedRectangleBorder(
@@ -518,12 +518,12 @@ class _SetTrakerWidgetState extends State<SetTrakerWidget> {
     required bool isDone,
     required bool isActive,
   }) {
-    final Color bg = isDone ? FitFlexWorkoutTokens.peachTint : FitFlexWorkoutTokens.card;
+    final Color bg = isDone ? FitFlexTokens.peachTint : FitFlexTokens.card;
     final Color borderColor = isDone
-        ? FitFlexWorkoutTokens.peachTintBorder
+        ? FitFlexTokens.peachTintBorder
         : isActive
-            ? FitFlexWorkoutTokens.peach
-            : FitFlexWorkoutTokens.cardBorder;
+            ? FitFlexTokens.peach
+            : FitFlexTokens.cardBorder;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
@@ -545,22 +545,22 @@ class _SetTrakerWidgetState extends State<SetTrakerWidget> {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: isDone
-                      ? FitFlexWorkoutTokens.peach
+                      ? FitFlexTokens.peach
                       : isActive
-                          ? FitFlexWorkoutTokens.peach
-                          : FitFlexWorkoutTokens.neutralSurface,
+                          ? FitFlexTokens.peach
+                          : FitFlexTokens.neutralSurface,
                 ),
                 child: isDone
                     ? const Icon(Icons.check_rounded,
-                        size: 16, color: FitFlexWorkoutTokens.ink)
+                        size: 16, color: FitFlexTokens.ink)
                     : Text(
                         '${index + 1}',
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
                           color: isActive
-                              ? FitFlexWorkoutTokens.ink
-                              : FitFlexWorkoutTokens.neutralText,
+                              ? FitFlexTokens.ink
+                              : FitFlexTokens.neutralText,
                         ),
                       ),
               ),
@@ -570,7 +570,7 @@ class _SetTrakerWidgetState extends State<SetTrakerWidget> {
                 style: const TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  color: FitFlexWorkoutTokens.ink,
+                  color: FitFlexTokens.ink,
                 ),
               ),
               const Spacer(),
@@ -578,7 +578,7 @@ class _SetTrakerWidgetState extends State<SetTrakerWidget> {
                 _targetLabel(set),
                 style: const TextStyle(
                   fontSize: 12,
-                  color: FitFlexWorkoutTokens.peachTextSoft,
+                  color: FitFlexTokens.peachTextSoft,
                 ),
               ),
             ],
@@ -646,13 +646,13 @@ class _SetTrakerWidgetState extends State<SetTrakerWidget> {
             label,
             style: const TextStyle(
               fontSize: 11,
-              color: FitFlexWorkoutTokens.inkSoft,
+              color: FitFlexTokens.inkSoft,
             ),
           ),
           const SizedBox(height: 6),
           AppTextFields.basicTextField(
             style: const TextStyle(
-              color: FitFlexWorkoutTokens.ink,
+              color: FitFlexTokens.ink,
               fontWeight: FontWeight.w600,
             ),
             keyboardType: keyboardType,
@@ -660,7 +660,7 @@ class _SetTrakerWidgetState extends State<SetTrakerWidget> {
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
               borderSide: const BorderSide(
-                color: FitFlexWorkoutTokens.peachTintBorder,
+                color: FitFlexTokens.peachTintBorder,
                 width: 1,
               ),
             ),

@@ -1,4 +1,4 @@
-import 'package:fit_flex_club/src/core/common/theme/workout_theme.dart';
+import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'package:fit_flex_club/src/features/workout_management/data/models/exercise_model.dart';
 import 'package:fit_flex_club/src/features/workout_management/data/models/set_model.dart';
 import 'package:flutter/material.dart';
@@ -87,12 +87,12 @@ class ExerciseTileWidget extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: completed ? FitFlexWorkoutTokens.peachTint : FitFlexWorkoutTokens.card,
+        color: completed ? FitFlexTokens.peachTint : FitFlexTokens.card,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: completed
-              ? FitFlexWorkoutTokens.peachTintBorder
-              : FitFlexWorkoutTokens.cardBorder,
+              ? FitFlexTokens.peachTintBorder
+              : FitFlexTokens.cardBorder,
           width: 1,
         ),
       ),
@@ -114,10 +114,10 @@ class ExerciseTileWidget extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
-                          color: FitFlexWorkoutTokens.ink,
+                          color: FitFlexTokens.ink,
                           decoration:
                               completed ? TextDecoration.lineThrough : null,
-                          decorationColor: FitFlexWorkoutTokens.inkSoft,
+                          decorationColor: FitFlexTokens.inkSoft,
                         ),
                       ),
                     ),
@@ -134,7 +134,7 @@ class ExerciseTileWidget extends StatelessWidget {
                     exercise.muscleGroup!,
                     style: const TextStyle(
                       fontSize: 12,
-                      color: FitFlexWorkoutTokens.peachTextSoft,
+                      color: FitFlexTokens.peachTextSoft,
                     ),
                   ),
                 ],
@@ -147,7 +147,7 @@ class ExerciseTileWidget extends StatelessWidget {
             const SizedBox(width: 4),
             const Icon(
               Icons.chevron_right,
-              color: FitFlexWorkoutTokens.peachTextSoft,
+              color: FitFlexTokens.peachTextSoft,
               size: 22,
             ),
           ],
@@ -176,7 +176,7 @@ class ExerciseTileWidget extends StatelessWidget {
           _loggedSummary(),
           style: const TextStyle(
             fontSize: 13,
-            color: FitFlexWorkoutTokens.peachTextDeep,
+            color: FitFlexTokens.peachTextDeep,
             fontWeight: FontWeight.w500,
           ),
         ),
@@ -196,14 +196,14 @@ class _LeadingTile extends StatelessWidget {
       height: 48,
       decoration: BoxDecoration(
         color: completed
-            ? FitFlexWorkoutTokens.peach
-            : FitFlexWorkoutTokens.peachTint,
+            ? FitFlexTokens.peach
+            : FitFlexTokens.peachTint,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Icon(
         completed ? Icons.check_rounded : Icons.fitness_center_rounded,
         color:
-            completed ? FitFlexWorkoutTokens.ink : FitFlexWorkoutTokens.peachDeep,
+            completed ? FitFlexTokens.ink : FitFlexTokens.peachDeep,
         size: 24,
       ),
     );
@@ -221,7 +221,7 @@ class _TrailingTag extends StatelessWidget {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         decoration: BoxDecoration(
-          color: FitFlexWorkoutTokens.peach,
+          color: FitFlexTokens.peach,
           borderRadius: BorderRadius.circular(10),
         ),
         child: const Text(
@@ -229,7 +229,7 @@ class _TrailingTag extends StatelessWidget {
           style: TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w600,
-            color: FitFlexWorkoutTokens.peachTextDeep,
+            color: FitFlexTokens.peachTextDeep,
           ),
         ),
       );
@@ -238,7 +238,7 @@ class _TrailingTag extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: FitFlexWorkoutTokens.coralTint,
+        color: FitFlexTokens.coralTint,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Text(
@@ -246,7 +246,7 @@ class _TrailingTag extends StatelessWidget {
         style: const TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w500,
-          color: FitFlexWorkoutTokens.coralTextDeep,
+          color: FitFlexTokens.coralTextDeep,
         ),
       ),
     );
@@ -263,13 +263,13 @@ class _MetaChip extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 15, color: FitFlexWorkoutTokens.inkSoft),
+        Icon(icon, size: 15, color: FitFlexTokens.inkSoft),
         const SizedBox(width: 4),
         Text(
           label,
           style: const TextStyle(
             fontSize: 13,
-            color: FitFlexWorkoutTokens.inkSoft,
+            color: FitFlexTokens.inkSoft,
           ),
         ),
       ],

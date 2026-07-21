@@ -1,5 +1,5 @@
 import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
-import 'package:fit_flex_club/src/core/common/theme/workout_theme.dart';
+import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'package:fit_flex_club/src/features/client_management/presentation/pages/fit_flex_client_assigned_workout_plan_page.dart';
 import 'package:fit_flex_club/src/features/client_management/presentation/pages/fit_flex_client_profile_page.dart';
 import 'package:fit_flex_club/src/features/workout_management/data/models/day_model.dart';
@@ -114,13 +114,13 @@ class _AutoScrollTabsWidgetState extends State<AutoScrollTabsWidget> {
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(22),
                             color: isSelected
-                                ? FitFlexWorkoutTokens.ink
-                                : FitFlexWorkoutTokens.card,
+                                ? FitFlexTokens.ink
+                                : FitFlexTokens.card,
                             border: Border.all(
                               width: 1,
                               color: isSelected
-                                  ? FitFlexWorkoutTokens.ink
-                                  : FitFlexWorkoutTokens.cardBorder,
+                                  ? FitFlexTokens.ink
+                                  : FitFlexTokens.cardBorder,
                             ),
                           ),
                           margin: const EdgeInsets.symmetric(horizontal: 5),
@@ -131,7 +131,7 @@ class _AutoScrollTabsWidgetState extends State<AutoScrollTabsWidget> {
                                 const Icon(
                                   Icons.check_circle_rounded,
                                   size: 15,
-                                  color: FitFlexWorkoutTokens.peachDeep,
+                                  color: FitFlexTokens.peachDeep,
                                 ),
                                 const SizedBox(width: 5),
                               ],
@@ -143,8 +143,8 @@ class _AutoScrollTabsWidgetState extends State<AutoScrollTabsWidget> {
                                       ? FontWeight.w600
                                       : FontWeight.w500,
                                   color: isSelected
-                                      ? FitFlexWorkoutTokens.onInk
-                                      : FitFlexWorkoutTokens.inkSoft,
+                                      ? FitFlexTokens.onInk
+                                      : FitFlexTokens.inkSoft,
                                 ),
                               ),
                             ],
@@ -171,7 +171,7 @@ class _AutoScrollTabsWidgetState extends State<AutoScrollTabsWidget> {
                               width: 64,
                               height: 64,
                               decoration: BoxDecoration(
-                                color: FitFlexWorkoutTokens.peachTint,
+                                color: FitFlexTokens.peachTint,
                                 shape: BoxShape.circle,
                               ),
                               child: Icon(
@@ -179,7 +179,7 @@ class _AutoScrollTabsWidgetState extends State<AutoScrollTabsWidget> {
                                     ? Icons.self_improvement_rounded
                                     : Icons.add_circle_outline_rounded,
                                 size: 32,
-                                color: FitFlexWorkoutTokens.peachDeep,
+                                color: FitFlexTokens.peachDeep,
                               ),
                             ),
                             const SizedBox(height: 14),
@@ -190,7 +190,7 @@ class _AutoScrollTabsWidgetState extends State<AutoScrollTabsWidget> {
                               style: const TextStyle(
                                 fontSize: 17,
                                 fontWeight: FontWeight.w600,
-                                color: FitFlexWorkoutTokens.ink,
+                                color: FitFlexTokens.ink,
                               ),
                             ),
                             const SizedBox(height: 4),
@@ -200,7 +200,7 @@ class _AutoScrollTabsWidgetState extends State<AutoScrollTabsWidget> {
                                   : 'Add exercises to build this day.',
                               style: const TextStyle(
                                 fontSize: 13,
-                                color: FitFlexWorkoutTokens.inkSoft,
+                                color: FitFlexTokens.inkSoft,
                               ),
                             ),
                           ],

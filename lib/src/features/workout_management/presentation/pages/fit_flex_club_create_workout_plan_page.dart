@@ -31,7 +31,7 @@ import 'package:flutter/material.dart';
 import 'dart:io';
 
 import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
-import 'package:fit_flex_club/src/core/common/theme/workout_theme.dart';
+import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_appbar.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -597,13 +597,13 @@ class _FitFlexClubCreateWorkoutPlanPageState
         bottom: true,
         top: false,
         child: Scaffold(
-          backgroundColor: FitFlexWorkoutTokens.canvas,
+          backgroundColor: FitFlexTokens.canvas,
           resizeToAvoidBottomInset: true,
           floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
           floatingActionButton: FloatingActionButton(
             heroTag: 'addWorkout',
             splashColor: globalColorScheme.tertiary,
-            backgroundColor: FitFlexWorkoutTokens.peach,
+            backgroundColor: FitFlexTokens.peach,
             onPressed: () async {
               if (exercises == null || (exercises?.isEmpty ?? true)) {
                 context.read<WorkoutManagementBloc>().add(GetExercisesEvent());
@@ -646,7 +646,7 @@ class _FitFlexClubCreateWorkoutPlanPageState
             },
             child: Icon(
               Icons.add,
-              color: FitFlexWorkoutTokens.ink,
+              color: FitFlexTokens.ink,
             ),
           ),
           appBar: PlatformAppbar.basicAppBar(
@@ -754,9 +754,9 @@ class _FitFlexClubCreateWorkoutPlanPageState
                     margin: const EdgeInsets.fromLTRB(12, 12, 12, 4),
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: FitFlexWorkoutTokens.ink,
+                      color: FitFlexTokens.ink,
                       borderRadius: BorderRadius.circular(20),
-                      boxShadow: FitFlexWorkoutTokens.softShadow,
+                      boxShadow: FitFlexTokens.softShadow,
                     ),
                     child: Row(
                       children: [
@@ -764,12 +764,12 @@ class _FitFlexClubCreateWorkoutPlanPageState
                           width: 44,
                           height: 44,
                           decoration: BoxDecoration(
-                            color: FitFlexWorkoutTokens.peach,
+                            color: FitFlexTokens.peach,
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: const Icon(
                             Icons.assignment_rounded,
-                            color: FitFlexWorkoutTokens.ink,
+                            color: FitFlexTokens.ink,
                             size: 24,
                           ),
                         ),
@@ -783,7 +783,7 @@ class _FitFlexClubCreateWorkoutPlanPageState
                                 style: const TextStyle(
                                   fontSize: 17,
                                   fontWeight: FontWeight.w600,
-                                  color: FitFlexWorkoutTokens.peach,
+                                  color: FitFlexTokens.peach,
                                 ),
                               ),
                               const SizedBox(height: 2),
@@ -793,7 +793,7 @@ class _FitFlexClubCreateWorkoutPlanPageState
                                     : 'Building plan',
                                 style: const TextStyle(
                                   fontSize: 12,
-                                  color: FitFlexWorkoutTokens.onInkMuted,
+                                  color: FitFlexTokens.onInkMuted,
                                 ),
                               ),
                             ],
@@ -888,8 +888,8 @@ class _FitFlexClubCreateWorkoutPlanPageState
             child: ElevatedButton(
               onPressed: () => _onSubmit(ConcludeEvent.submit),
               style: ElevatedButton.styleFrom(
-                backgroundColor: FitFlexWorkoutTokens.peach,
-                foregroundColor: FitFlexWorkoutTokens.ink,
+                backgroundColor: FitFlexTokens.peach,
+                foregroundColor: FitFlexTokens.ink,
                 elevation: 0,
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 shape: RoundedRectangleBorder(
@@ -968,10 +968,10 @@ class _DietPlanWidgetState extends State<DietPlanWidget> {
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16),
-              color: FitFlexWorkoutTokens.card,
+              color: FitFlexTokens.card,
               border: Border.all(
                 width: 1,
-                color: FitFlexWorkoutTokens.cardBorder,
+                color: FitFlexTokens.cardBorder,
               ),
             ),
             margin: const EdgeInsets.fromLTRB(12, 8, 12, 4),
@@ -983,7 +983,7 @@ class _DietPlanWidgetState extends State<DietPlanWidget> {
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
-                      color: FitFlexWorkoutTokens.ink,
+                      color: FitFlexTokens.ink,
                     ),
                   ),
                 ),
@@ -992,8 +992,8 @@ class _DietPlanWidgetState extends State<DietPlanWidget> {
                     if (workOutPlan?.dietPlanBase64 != null) ...[
                       IconButton(
                         style: IconButton.styleFrom(
-                          backgroundColor: FitFlexWorkoutTokens.peachTint,
-                          foregroundColor: FitFlexWorkoutTokens.ink,
+                          backgroundColor: FitFlexTokens.peachTint,
+                          foregroundColor: FitFlexTokens.ink,
                         ),
                         onPressed: () {
                           PlatformBottomSheet.show(
@@ -1053,8 +1053,8 @@ class _DietPlanWidgetState extends State<DietPlanWidget> {
                       ),
                       IconButton(
                         style: IconButton.styleFrom(
-                            backgroundColor: FitFlexWorkoutTokens.peachTint,
-                            foregroundColor: FitFlexWorkoutTokens.ink),
+                            backgroundColor: FitFlexTokens.peachTint,
+                            foregroundColor: FitFlexTokens.ink),
                         onPressed: () async {
                           final dietPlan = _workout.value?.dietPlanBase64;
                           if (dietPlan != null) {
@@ -1085,8 +1085,8 @@ class _DietPlanWidgetState extends State<DietPlanWidget> {
                     ] else
                       IconButton(
                         style: IconButton.styleFrom(
-                          backgroundColor: FitFlexWorkoutTokens.peachTint,
-                          foregroundColor: FitFlexWorkoutTokens.ink,
+                          backgroundColor: FitFlexTokens.peachTint,
+                          foregroundColor: FitFlexTokens.ink,
                         ),
                         onPressed: () async {
                           final dietPlanBase64 =
@@ -1123,10 +1123,10 @@ class _DietPlanWidgetState extends State<DietPlanWidget> {
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(16),
-                color: FitFlexWorkoutTokens.card,
+                color: FitFlexTokens.card,
                 border: Border.all(
                   width: 1,
-                  color: FitFlexWorkoutTokens.cardBorder,
+                  color: FitFlexTokens.cardBorder,
                 ),
               ),
               margin: const EdgeInsets.fromLTRB(12, 8, 12, 4),
@@ -1138,14 +1138,14 @@ class _DietPlanWidgetState extends State<DietPlanWidget> {
                       style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
-                        color: FitFlexWorkoutTokens.ink,
+                        color: FitFlexTokens.ink,
                       ),
                     ),
                   ),
                   IconButton(
                     style: IconButton.styleFrom(
-                      backgroundColor: FitFlexWorkoutTokens.peachTint,
-                      foregroundColor: FitFlexWorkoutTokens.ink,
+                      backgroundColor: FitFlexTokens.peachTint,
+                      foregroundColor: FitFlexTokens.ink,
                     ),
                     onPressed: () {
                       final dietPlan = workOutPlan?.dietPlanBase64;

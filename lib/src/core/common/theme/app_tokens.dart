@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 
-/// Design tokens for the workout feature revamp.
+/// App-wide design tokens for the Fit Flex Club UI revamp.
 ///
 /// These are derived entirely from the existing [globalColorScheme] identity
 /// (peachy-orange primary, warm ink, warm neutrals, coral-red accents) — no
-/// new hues are introduced. They exist to give the redesigned workout screens
-/// a consistent, modern "soft surface" language instead of the old 2px-outline
-/// look, without every widget hand-rolling the same hex values.
-class FitFlexWorkoutTokens {
-  FitFlexWorkoutTokens._();
+/// new hues are introduced. They exist to give every screen a consistent,
+/// modern "soft surface" language instead of the old 2px-outline look,
+/// without each widget hand-rolling the same hex values.
+class FitFlexTokens {
+  FitFlexTokens._();
 
   /// Deep warm ink — used for the momentum header and strong/selected states.
   static const Color ink = Color(0xFF2D3142);

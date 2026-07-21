@@ -1,7 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:fit_flex_club/src/core/common/services/service_locator.dart';
 import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
-import 'package:fit_flex_club/src/core/common/theme/workout_theme.dart';
+import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'package:fit_flex_club/src/features/workout_management/presentation/widgets/workout_progress_header_widget.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platfom_loader.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_appbar.dart';
@@ -211,7 +211,7 @@ class _FitFlexClientAssignedWorkoutPlanPageState
         bottom: true,
         top: false,
         child: Scaffold(
-          backgroundColor: FitFlexWorkoutTokens.canvas,
+          backgroundColor: FitFlexTokens.canvas,
           resizeToAvoidBottomInset: true,
           floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
           appBar: PlatformAppbar.basicAppBar(
