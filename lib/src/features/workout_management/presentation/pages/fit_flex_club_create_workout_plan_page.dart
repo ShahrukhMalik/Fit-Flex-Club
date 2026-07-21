@@ -4,7 +4,6 @@ import 'dart:convert';
 import 'package:file_picker/file_picker.dart';
 import 'package:fit_flex_club/src/core/common/services/service_locator.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_bottomsheet.dart';
-import 'package:fit_flex_club/src/core/common/widgets/platform_button.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_dialog.dart';
 import 'package:fit_flex_club/src/core/util/sharedpref/shared_prefs_util.dart';
 import 'package:fit_flex_club/src/features/client_management/presentation/pages/fit_flex_client_assigned_workout_plan_page.dart';
@@ -32,6 +31,7 @@ import 'package:flutter/material.dart';
 import 'dart:io';
 
 import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
+import 'package:fit_flex_club/src/core/common/theme/workout_theme.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_appbar.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -597,12 +597,13 @@ class _FitFlexClubCreateWorkoutPlanPageState
         bottom: true,
         top: false,
         child: Scaffold(
+          backgroundColor: FitFlexWorkoutTokens.canvas,
           resizeToAvoidBottomInset: true,
           floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
           floatingActionButton: FloatingActionButton(
             heroTag: 'addWorkout',
             splashColor: globalColorScheme.tertiary,
-            backgroundColor: globalColorScheme.primaryContainer,
+            backgroundColor: FitFlexWorkoutTokens.peach,
             onPressed: () async {
               if (exercises == null || (exercises?.isEmpty ?? true)) {
                 context.read<WorkoutManagementBloc>().add(GetExercisesEvent());
@@ -645,7 +646,7 @@ class _FitFlexClubCreateWorkoutPlanPageState
             },
             child: Icon(
               Icons.add,
-              color: globalColorScheme.surface,
+              color: FitFlexWorkoutTokens.ink,
             ),
           ),
           appBar: PlatformAppbar.basicAppBar(
@@ -687,10 +688,14 @@ class _FitFlexClubCreateWorkoutPlanPageState
                   title: "Add Workout Plan",
                   message: "Workout Plan Created Successfully!",
                   onConfirm: () {
-                    context.pop();
+                    // Dispatch the refresh BEFORE popping: after context.pop()
+                    // this element is deactivated and context.read() no longer
+                    // reliably reaches the bloc, leaving the list stale until
+                    // an app restart.
                     context
                         .read<WorkoutManagementBloc>()
                         .add(GetWorkoutPlansEvent());
+                    context.pop();
                   },
                 );
               }
@@ -702,10 +707,13 @@ class _FitFlexClubCreateWorkoutPlanPageState
                   title: "Add Workout Plan",
                   message: "Workout Plan updated Successfully!",
                   onConfirm: () {
-                    context.pop();
+                    // Dispatch the refresh BEFORE popping so the event reaches
+                    // the bloc on a live context; otherwise the trainer's
+                    // workouts list stays stale until an app restart.
                     context
                         .read<WorkoutManagementBloc>()
                         .add(GetWorkoutPlansEvent());
+                    context.pop();
                   },
                 );
               }
@@ -741,34 +749,59 @@ class _FitFlexClubCreateWorkoutPlanPageState
               ValueListenableBuilder(
                 valueListenable: _workoutPlanBp,
                 builder: (context, workoutPlan, _) {
-                  return workoutPlan.name.isEmpty
-                      ? SizedBox()
-                      : Container(
-                          padding: const EdgeInsets.all(10),
-                          margin: const EdgeInsets.only(top: 10),
+                  if (workoutPlan.name.isEmpty) return const SizedBox();
+                  return Container(
+                    margin: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: FitFlexWorkoutTokens.ink,
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: FitFlexWorkoutTokens.softShadow,
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
                           decoration: BoxDecoration(
-                            borderRadius: BorderRadius.all(
-                              Radius.circular(
-                                10,
-                              ),
-                            ),
-                            border: Border.all(
-                              width: 2,
-                              color: globalColorScheme.primary,
-                            ),
+                            color: FitFlexWorkoutTokens.peach,
+                            borderRadius: BorderRadius.circular(12),
                           ),
-                          child: Text(
-                            workoutPlan.name,
-                            textAlign: TextAlign.center,
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleLarge
-                                ?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: globalColorScheme.onPrimaryContainer,
+                          child: const Icon(
+                            Icons.assignment_rounded,
+                            color: FitFlexWorkoutTokens.ink,
+                            size: 24,
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                workoutPlan.name,
+                                style: const TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w600,
+                                  color: FitFlexWorkoutTokens.peach,
                                 ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                widget.update
+                                    ? 'Editing plan'
+                                    : 'Building plan',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: FitFlexWorkoutTokens.onInkMuted,
+                                ),
+                              ),
+                            ],
                           ),
-                        );
+                        ),
+                      ],
+                    ),
+                  );
                 },
               ),
 
@@ -849,19 +882,27 @@ class _FitFlexClubCreateWorkoutPlanPageState
           ),
         ),
         Padding(
-          padding: const EdgeInsets.all(10),
-          child: PlatformButton().buildButton(
-            context: context,
-            type: ButtonType.primary,
-            backgroundColor: globalColorScheme.primaryContainer,
-            foregroundColor: globalColorScheme.surface,
-            textStyle: TextStyle(
-              color: globalColorScheme.surface,
-              fontWeight: FontWeight.bold,
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+          child: SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: () => _onSubmit(ConcludeEvent.submit),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: FitFlexWorkoutTokens.peach,
+                foregroundColor: FitFlexWorkoutTokens.ink,
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+              ),
+              child: Text(
+                widget.update ? "Save plan" : "Create plan",
+                style: const TextStyle(
+                    fontSize: 15, fontWeight: FontWeight.w600),
+              ),
             ),
-            text: "Submit",
-            onPressed: () => _onSubmit(ConcludeEvent.submit),
-          )!,
+          ),
         ),
       ],
     );
@@ -926,23 +967,23 @@ class _DietPlanWidgetState extends State<DietPlanWidget> {
           return Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.all(Radius.circular(10)),
-              color: globalColorScheme.surface,
+              borderRadius: BorderRadius.circular(16),
+              color: FitFlexWorkoutTokens.card,
               border: Border.all(
                 width: 1,
-                color: globalColorScheme.primaryContainer,
+                color: FitFlexWorkoutTokens.cardBorder,
               ),
             ),
-            margin: const EdgeInsets.all(10),
+            margin: const EdgeInsets.fromLTRB(12, 8, 12, 4),
             child: Row(
               children: [
                 Expanded(
                   child: Text(
                     isTrainer ? "Diet Plan" : 'Checkout Your Diet Plan',
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: globalColorScheme.tertiaryContainer,
+                      fontWeight: FontWeight.w600,
+                      color: FitFlexWorkoutTokens.ink,
                     ),
                   ),
                 ),
@@ -951,8 +992,8 @@ class _DietPlanWidgetState extends State<DietPlanWidget> {
                     if (workOutPlan?.dietPlanBase64 != null) ...[
                       IconButton(
                         style: IconButton.styleFrom(
-                          backgroundColor: globalColorScheme.inversePrimary,
-                          foregroundColor: globalColorScheme.tertiary,
+                          backgroundColor: FitFlexWorkoutTokens.peachTint,
+                          foregroundColor: FitFlexWorkoutTokens.ink,
                         ),
                         onPressed: () {
                           PlatformBottomSheet.show(
@@ -1012,8 +1053,8 @@ class _DietPlanWidgetState extends State<DietPlanWidget> {
                       ),
                       IconButton(
                         style: IconButton.styleFrom(
-                            backgroundColor: globalColorScheme.inversePrimary,
-                            foregroundColor: globalColorScheme.tertiary),
+                            backgroundColor: FitFlexWorkoutTokens.peachTint,
+                            foregroundColor: FitFlexWorkoutTokens.ink),
                         onPressed: () async {
                           final dietPlan = _workout.value?.dietPlanBase64;
                           if (dietPlan != null) {
@@ -1044,8 +1085,8 @@ class _DietPlanWidgetState extends State<DietPlanWidget> {
                     ] else
                       IconButton(
                         style: IconButton.styleFrom(
-                          backgroundColor: globalColorScheme.inversePrimary,
-                          foregroundColor: globalColorScheme.tertiary,
+                          backgroundColor: FitFlexWorkoutTokens.peachTint,
+                          foregroundColor: FitFlexWorkoutTokens.ink,
                         ),
                         onPressed: () async {
                           final dietPlanBase64 =
@@ -1081,30 +1122,30 @@ class _DietPlanWidgetState extends State<DietPlanWidget> {
             return Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.all(Radius.circular(10)),
-                color: globalColorScheme.surface,
+                borderRadius: BorderRadius.circular(16),
+                color: FitFlexWorkoutTokens.card,
                 border: Border.all(
                   width: 1,
-                  color: globalColorScheme.primaryContainer,
+                  color: FitFlexWorkoutTokens.cardBorder,
                 ),
               ),
-              margin: const EdgeInsets.all(10),
+              margin: const EdgeInsets.fromLTRB(12, 8, 12, 4),
               child: Row(
                 children: [
                   Expanded(
                     child: Text(
                       'Checkout Your Diet Plan',
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: globalColorScheme.tertiaryContainer,
+                        fontWeight: FontWeight.w600,
+                        color: FitFlexWorkoutTokens.ink,
                       ),
                     ),
                   ),
                   IconButton(
                     style: IconButton.styleFrom(
-                      backgroundColor: globalColorScheme.inversePrimary,
-                      foregroundColor: globalColorScheme.tertiary,
+                      backgroundColor: FitFlexWorkoutTokens.peachTint,
+                      foregroundColor: FitFlexWorkoutTokens.ink,
                     ),
                     onPressed: () {
                       final dietPlan = workOutPlan?.dietPlanBase64;
