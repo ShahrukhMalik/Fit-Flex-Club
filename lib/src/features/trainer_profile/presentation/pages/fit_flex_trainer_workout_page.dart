@@ -37,107 +37,84 @@ class _WorkoutProgramsOverviewState extends State<WorkoutProgramsOverview> {
   }
 
   Widget _buildProgramItem(WorkoutPlanModel program) {
-    return Card(
-      elevation: 1, // Subtle shadow for a cleaner look
+    return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      color: FitFlexTokens.peachSoft, // Surface color for a professional look
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16), // Slightly rounded corners
-        side: BorderSide(
-          color: FitFlexTokens.outline,
-        ), // Soft border
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: FitFlexTokens.card,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: FitFlexTokens.cardBorder, width: 1),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(10.0),
-        child: Row(
-          crossAxisAlignment:
-              CrossAxisAlignment.center, // Center align elements
-          children: [
-            // Leading Icon
-            CircleAvatar(
-              radius: 20,
-              backgroundColor:
-                  FitFlexTokens.peachDeep, // Subtle background
-              child: Icon(
-                Icons.fitness_center,
-                color: FitFlexTokens.ink, // Contrasting icon color
-                size: 24,
-              ),
+      child: Row(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: FitFlexTokens.peachTint,
+              borderRadius: BorderRadius.circular(14),
             ),
-            const SizedBox(width: 16),
-
-            // Program name and actions
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Program Name
-
-                  // Program Status
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: widget.colorScheme.primary,
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Text(
-                            program.name,
-                            style: TextStyle(
-                              color: widget.colorScheme.onPrimary,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ),
-                      ),
-                      // Edit Button
-                      Row(
-                        children: [
-                          IconButton(
-                            onPressed: () {
-                              // The list holds only shallow plans (no weeks).
-                              // Hydrate the full plan by id first; the page
-                              // listener navigates to the editor once
-                              // GetWorkoutPlanByIdComplete arrives.
-                              context.read<WorkoutManagementBloc>().add(
-                                    GetWorkoutPlanByIdEvent(planId: program.uid),
-                                  );
-                            },
-                            icon: Icon(
-                              Icons.edit,
-                              color: FitFlexTokens.coralDeep, // Primary color for edit
-                              size: 20,
-                            ),
-                          ),
-                          // Delete Button
-                          IconButton(
-                            onPressed: () {
-                              context.read<WorkoutManagementBloc>().add(
-                                    DeleteWorkoutPlanEvent(
-                                      workoutPlan: program,
-                                    ),
-                                  );
-                            },
-                            icon: Icon(
-                              Icons.delete,
-                              color: FitFlexTokens.error, // Error color for delete
-                              size: 20,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+            child: const Icon(
+              Icons.assignment_rounded,
+              color: FitFlexTokens.peachDeep,
+              size: 24,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  program.name,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: FitFlexTokens.ink,
                   ),
-                ],
-              ),
+                ),
+                const SizedBox(height: 2),
+                const Text(
+                  'Workout program',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: FitFlexTokens.peachTextSoft,
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            onPressed: () {
+              // The list holds only shallow plans (no weeks). Hydrate the full
+              // plan by id first; the page listener navigates to the editor
+              // once GetWorkoutPlanByIdComplete arrives.
+              context.read<WorkoutManagementBloc>().add(
+                    GetWorkoutPlanByIdEvent(planId: program.uid),
+                  );
+            },
+            style: IconButton.styleFrom(
+              backgroundColor: FitFlexTokens.peachTint,
+              foregroundColor: FitFlexTokens.ink,
+            ),
+            icon: const Icon(Icons.edit_outlined, size: 18),
+          ),
+          const SizedBox(width: 6),
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            onPressed: () {
+              context.read<WorkoutManagementBloc>().add(
+                    DeleteWorkoutPlanEvent(workoutPlan: program),
+                  );
+            },
+            style: IconButton.styleFrom(
+              backgroundColor: FitFlexTokens.errorTint,
+              foregroundColor: FitFlexTokens.error,
+            ),
+            icon: const Icon(Icons.delete_outline_rounded, size: 18),
+          ),
+        ],
       ),
     );
   }
