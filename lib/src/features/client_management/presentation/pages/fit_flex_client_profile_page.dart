@@ -76,66 +76,84 @@ class _WorkoutPlanWidgetState extends State<WorkoutPlanWidget> {
           }
           if (state is GetProfileComplete) {
             final client = state.entity;
+            final hasPlan = client.currentWorkoutPlanName != null;
             return Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: FitFlexTokens.peach,
-                borderRadius: BorderRadius.circular(30),
+                borderRadius: BorderRadius.circular(20),
                 boxShadow: [
                   BoxShadow(
-                    color: FitFlexTokens.coral.withValues(alpha: 0.4),
-                    blurRadius: 10,
-                    offset: const Offset(0, 5),
+                    color: FitFlexTokens.coral.withValues(alpha: 0.25),
+                    blurRadius: 12,
+                    offset: const Offset(0, 6),
                   ),
                 ],
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              child: Row(
                 children: [
-                  Text(
-                    "Your Current Workout Program",
-                    style: TextStyle(
-                      fontSize: 14,
+                  Container(
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(
+                      color: FitFlexTokens.ink.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: const Icon(
+                      Icons.fitness_center_rounded,
                       color: FitFlexTokens.ink,
+                      size: 26,
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          hasPlan ? "Your current program" : "No program yet",
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: FitFlexTokens.peachTextDeep,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
                           client.currentWorkoutPlanName ??
-                              "No Program Assigned",
+                              "Your trainer will assign one soon",
                           style: TextStyle(
-                            fontSize:
-                                client.currentWorkoutPlanName != null ? 22 : 18,
-                            fontWeight: FontWeight.bold,
+                            fontSize: hasPlan ? 17 : 14,
+                            fontWeight: FontWeight.w600,
                             color: FitFlexTokens.ink,
                           ),
                         ),
-                      ),
-                      if (client.currentWorkoutPlanName != null)
-                        PlatformButton().buildButton(
-                          context: context,
-                          type: ButtonType.iconText,
-                          icon: Icons.arrow_forward_ios,
-                          text: "Get Started",
-                          foregroundColor: FitFlexTokens.red,
-                          textStyle: TextStyle(
-                            color: FitFlexTokens.red,
-                            fontWeight: FontWeight.bold,
-                          ),
-                          onPressed: () {
-                            print(
-                                'Navigating to: ${FitFlexClientProfilePage.route}/${FitFlexClientAssignedWorkoutPlanPage.route}');
-                            context.push(
-                              '${FitFlexClientProfilePage.route}/${FitFlexClientAssignedWorkoutPlanPage.route}',
-                              extra: {'workoutPlan': widget.workoutPlan},
-                            );
-                          },
-                        )!
-                    ],
+                      ],
+                    ),
                   ),
+                  if (hasPlan) ...[
+                    const SizedBox(width: 10),
+                    GestureDetector(
+                      onTap: () {
+                        context.push(
+                          '${FitFlexClientProfilePage.route}/${FitFlexClientAssignedWorkoutPlanPage.route}',
+                          extra: {'workoutPlan': widget.workoutPlan},
+                        );
+                      },
+                      child: Container(
+                        width: 44,
+                        height: 44,
+                        decoration: const BoxDecoration(
+                          color: FitFlexTokens.ink,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.play_arrow_rounded,
+                          color: FitFlexTokens.peach,
+                          size: 24,
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             );
@@ -388,21 +406,9 @@ class _WeightTrackerScreenState extends State<WeightTrackerScreen> {
           ? const EdgeInsets.only(left: 10, right: 10)
           : const EdgeInsets.only(left: 20, right: 20),
       decoration: BoxDecoration(
-        color: !widget.showAddButton
-            ? FitFlexTokens.peachSoft
-            : FitFlexTokens.peach,
-        borderRadius: !widget.showAddButton
-            ? BorderRadius.circular(16)
-            : BorderRadius.circular(30),
-        boxShadow: !widget.showAddButton
-            ? []
-            : [
-                BoxShadow(
-                  color: FitFlexTokens.coral.withValues(alpha: 0.4),
-                  blurRadius: 10,
-                  offset: const Offset(0, 5),
-                ),
-              ],
+        color: FitFlexTokens.card,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: FitFlexTokens.cardBorder, width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -415,59 +421,67 @@ class _WeightTrackerScreenState extends State<WeightTrackerScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Current Weight',
-                      style: textTheme.titleMedium,
+                    const Text(
+                      'Current weight',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: FitFlexTokens.inkSoft,
+                      ),
                     ),
+                    const SizedBox(height: 2),
                     ValueListenableBuilder(
                         valueListenable: weightDifferenceInfo,
                         builder: (context, weight, _) {
                           return Row(
-                            crossAxisAlignment: CrossAxisAlignment.baseline,
-                            textBaseline: TextBaseline.alphabetic,
+                            crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
                               Text(
                                 weight['currentWeight'] ??
                                     widget.initialClientWeight,
-                                style: TextStyle(
-                                  color: FitFlexTokens.red,
-                                  fontSize: 32,
-                                  fontWeight: FontWeight.bold,
+                                style: const TextStyle(
+                                  color: FitFlexTokens.ink,
+                                  fontSize: 30,
+                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
                               const SizedBox(width: 4),
-                              Text(
+                              const Text(
                                 'kg',
                                 style: TextStyle(
-                                  color: FitFlexTokens.coral,
-                                  fontSize: 16,
+                                  color: FitFlexTokens.peachTextSoft,
+                                  fontSize: 15,
                                 ),
                               ),
-                              const SizedBox(width: 4),
-                              Expanded(
-                                child: Row(
-                                  children: [
-                                    if (weight['icon'] != null)
-                                      Icon(
-                                        weight['icon'] ?? Icons.add,
-                                        color:
-                                            FitFlexTokens.errorTextDeep,
-                                        size: 16,
-                                      ),
-                                    Expanded(
-                                      child: Text(
-                                        weight['difference'] != null
-                                            ? '${weight['difference'] ?? ''} (${weight['percentage'] ?? ''} %)'
-                                            : '',
-                                        style: TextStyle(
-                                          color: FitFlexTokens.errorTextDeep,
-                                          fontSize: 14,
+                              const SizedBox(width: 8),
+                              if (weight['difference'] != null)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 8, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: FitFlexTokens.coralTint,
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      if (weight['icon'] != null)
+                                        Icon(
+                                          weight['icon'] ?? Icons.add,
+                                          color: FitFlexTokens.coralTextDeep,
+                                          size: 14,
+                                        ),
+                                      const SizedBox(width: 2),
+                                      Text(
+                                        '${weight['difference'] ?? ''} (${weight['percentage'] ?? ''}%)',
+                                        style: const TextStyle(
+                                          color: FitFlexTokens.coralTextDeep,
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w500,
                                         ),
                                       ),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
-                              ),
                             ],
                           );
                         }),
