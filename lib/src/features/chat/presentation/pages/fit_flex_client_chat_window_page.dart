@@ -70,16 +70,20 @@ class _FitFlexClientChatWindowPageState
     switch (message.type) {
       case MessageType.text:
         return Container(
-          margin: const EdgeInsets.symmetric(vertical: 1.5),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          margin: const EdgeInsets.symmetric(vertical: 2),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
-            color: isCurrentUser
-                ? FitFlexTokens.peach.withValues(alpha: 0.8)
-                : FitFlexTokens.ink.withValues(alpha: 0.7),
-            borderRadius: BorderRadius.circular(8),
+            color: isCurrentUser ? FitFlexTokens.peach : FitFlexTokens.ink,
+            borderRadius: BorderRadius.only(
+              topLeft: const Radius.circular(18),
+              topRight: const Radius.circular(18),
+              bottomLeft: Radius.circular(isCurrentUser ? 18 : 4),
+              bottomRight: Radius.circular(isCurrentUser ? 4 : 18),
+            ),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Flexible(
                 child: Text(
@@ -87,22 +91,18 @@ class _FitFlexClientChatWindowPageState
                   style: TextStyle(
                     color: isCurrentUser
                         ? FitFlexTokens.ink
-                        : FitFlexTokens.onStrong,
+                        : FitFlexTokens.onInk,
                   ),
                 ),
               ),
               SizedBox(width: 6),
-              Align(
-                alignment: Alignment.bottomCenter,
-                child: Text(
-                  formattedTime,
-                  style: TextStyle(
-                    color: isCurrentUser
-                        ? FitFlexTokens.ink
-                            .withValues(alpha: 0.8)
-                        : FitFlexTokens.surface.withValues(alpha: 0.7),
-                    fontSize: 9,
-                  ),
+              Text(
+                formattedTime,
+                style: TextStyle(
+                  color: isCurrentUser
+                      ? FitFlexTokens.ink.withValues(alpha: 0.55)
+                      : FitFlexTokens.onInkMuted,
+                  fontSize: 9,
                 ),
               )
             ],
