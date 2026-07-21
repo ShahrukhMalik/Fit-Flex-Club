@@ -43,147 +43,102 @@ class _PlatformSpecificDropdownState extends State<PlatformSpecificDropdown> {
   }
 
   void _showIosPicker(BuildContext context) {
-    // Find the initial index of the selected value
-    final initialIndex = widget.options.indexOf(selectedValue);
-    int currentIndex = 0;
-
     setState(() {
       selectedValue = widget.options[0];
       widget.onChanged(widget.options[0]);
     });
 
-    showBottomSheet(
+    showModalBottomSheet(
       context: context,
+      backgroundColor: Colors.transparent,
       builder: (_) => Container(
-        height: 250, // Total height for dialog
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black26,
-              blurRadius: 10,
-              offset: Offset(0, -4),
-            ),
-          ],
+        decoration: const BoxDecoration(
+          color: FitFlexTokens.canvas,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Header
-            Material(
-              child: Container(
-                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Grab handle
+              Container(
+                margin: const EdgeInsets.only(top: 10, bottom: 4),
+                width: 42,
+                height: 4,
                 decoration: BoxDecoration(
-                  border: Border(
-                    bottom: BorderSide(color: Colors.grey.shade300),
+                  color: FitFlexTokens.outlineVariant,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 10),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    "Select ${widget.pickerTitle.toLowerCase()}",
+                    style: const TextStyle(
+                      color: FitFlexTokens.ink,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    // IconButton.filled(
-                    //   style: ButtonStyle(
-                    //     backgroundColor: WidgetStateProperty.all(
-                    //       FitFlexTokens.error,
-                    //     ),
-                    //   ),
-                    //   // focusColor: FitFlexTokens.error,
-                    //   highlightColor: FitFlexTokens.error,
-                    //   color: Colors.white,
-                    //   onPressed: () {
-                    //     selectedValue = widget.options[currentIndex];
-                    //     Navigator.pop(context);
-                    //   },
-                    //   icon: Icon(Icons.close),
-                    // ),
-                    // GestureDetector(
-                    //   onTap: () {
-                    //     selectedValue = widget.options[currentIndex];
-                    //     Navigator.pop(context);
-                    //   },
-                    //   child: Text(
-                    //     "Cancel",
-                    //     style: TextStyle(
-                    //       color: FitFlexTokens.error,
-                    //       fontSize: 16,
-                    //       fontWeight: FontWeight.w600,
-                    //     ),
-                    //   ),
-                    // ),
-                    Text(
-                      "Select ${widget.pickerTitle}",
-                      style: TextStyle(
-                        color: Colors.black87,
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    // IconButton.filled(
-                    //   onPressed: () {
-                    //     selectedValue = widget.options[currentIndex];
-                    //     Navigator.pop(context);
-                    //   },
-                    //   icon: Icon(Icons.check),
-                    // ),
-                    // GestureDetector(
-                    //   onTap: () {
-                    //     selectedValue = widget.options[currentIndex];
-                    //     Navigator.pop(context);
-                    //   },
-                    //   child: Text(
-                    //     "Done",
-                    //     style: TextStyle(
-                    //       color: FitFlexTokens.ink,
-                    //       fontSize: 16,
-                    //       fontWeight: FontWeight.w800,
-                    //     ),
-                    //   ),
-                    // ),
-                  ],
-                ),
               ),
-            ),
-
-            // Simple Scrollable List
-            Expanded(
-              child: ListView.builder(
-                itemCount: widget.options.length,
-                itemBuilder: (context, index) {
-                  final option = widget.options[index];
-                  final isSelected = option == selectedValue;
-
-                  return GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        selectedValue = option;
-                        widget.onChanged(option);
-                      });
-                      context.pop(); // Close the modal or picker sheet
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          vertical: 16, horizontal: 20),
+              ...widget.options.map((option) {
+                final isSelected = option == selectedValue;
+                return GestureDetector(
+                  onTap: () {
+                    setState(() {
+                      selectedValue = option;
+                      widget.onChanged(option);
+                    });
+                    context.pop();
+                  },
+                  child: Container(
+                    margin: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 14),
+                    decoration: BoxDecoration(
                       color: isSelected
-                          ? FitFlexTokens.peach.withValues(alpha: 0.1)
-                          : Colors.transparent,
-                      child: Text(
-                        option.values.first,
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight:
-                              isSelected ? FontWeight.bold : FontWeight.normal,
-                          color: isSelected
-                              ? FitFlexTokens.redDeep
-                              : FitFlexTokens.ink,
-                        ),
+                          ? FitFlexTokens.peachTint
+                          : FitFlexTokens.card,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: isSelected
+                            ? FitFlexTokens.peachTintBorder
+                            : FitFlexTokens.cardBorder,
                       ),
                     ),
-                  );
-                },
-              ),
-            ),
-          ],
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            option.values.first,
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: isSelected
+                                  ? FontWeight.w600
+                                  : FontWeight.w400,
+                              color: FitFlexTokens.ink,
+                            ),
+                          ),
+                        ),
+                        if (isSelected)
+                          const Icon(
+                            Icons.check_circle_rounded,
+                            color: FitFlexTokens.peachDeep,
+                            size: 20,
+                          ),
+                      ],
+                    ),
+                  ),
+                );
+              }),
+              const SizedBox(height: 14),
+            ],
+          ),
         ),
       ),
     );
@@ -196,29 +151,28 @@ class _PlatformSpecificDropdownState extends State<PlatformSpecificDropdown> {
       return GestureDetector(
         onTap: () => _showIosPicker(context),
         child: Container(
-          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
           decoration: BoxDecoration(
-            color: Colors.transparent,
-            // borderRadius: BorderRadius.circular(8),
-            border: Border(
-              bottom: BorderSide(
-                color: widget.borderColor,
-              ),
-            ),
+            color: FitFlexTokens.card,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: FitFlexTokens.cardBorder, width: 1),
           ),
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            mainAxisSize: MainAxisSize.min,
             children: [
               Text(
                 selectedValue.values.first,
-                style: TextStyle(
-                  fontSize: 16,
-                  color: widget.selectedOptionColor.withValues(alpha: 0.7),
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: FitFlexTokens.ink,
                 ),
               ),
-              Icon(
-                CupertinoIcons.chevron_down,
-                color: widget.downArrowColor,
+              const SizedBox(width: 6),
+              const Icon(
+                Icons.keyboard_arrow_down_rounded,
+                size: 20,
+                color: FitFlexTokens.inkSoft,
               ),
             ],
           ),
