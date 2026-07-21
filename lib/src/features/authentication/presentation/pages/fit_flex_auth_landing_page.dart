@@ -1,3 +1,4 @@
+import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_appbar.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_button.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_dialog.dart';
@@ -84,12 +85,12 @@ class _FitFlexAuthLandingPageState extends State<FitFlexAuthLandingPage> {
                   children: [
                     PlatformButton().buildButton(
                       width: width * 0.8,
-                      backgroundColor: Color(0xFFFFCD7C),
+                      backgroundColor: FitFlexTokens.peach,
                       borderRadius: 100,
                       context: context,
                       type: ButtonType.primary,
                       textStyle: TextStyle(
-                        color: Color.fromARGB(255, 94, 87, 86),
+                        color: FitFlexTokens.ink,
                         fontWeight: FontWeight.bold,
                         fontSize: 20,
                       ),
@@ -102,9 +103,9 @@ class _FitFlexAuthLandingPageState extends State<FitFlexAuthLandingPage> {
                       width: width * 0.85,
                       borderRadius: 100,
                       context: context,
-                      backgroundColor: Color(0xFFFFCD7C),
+                      backgroundColor: FitFlexTokens.peach,
                       textStyle: TextStyle(
-                        color: Color.fromARGB(255, 94, 87, 86),
+                        color: FitFlexTokens.ink,
                         fontWeight: FontWeight.bold,
                         fontSize: 20,
                       ),

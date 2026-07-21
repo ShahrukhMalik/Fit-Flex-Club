@@ -1,3 +1,4 @@
+import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'dart:ui';
 
 import 'package:fit_flex_club/src/core/common/widgets/platform_appbar.dart';
@@ -77,7 +78,7 @@ class _FitFlexAuthForgotPasswordPageState
                                 border: Border(
                                   bottom: BorderSide(
                                     width: 2,
-                                    color: Color(0xFFFFCD7C),
+                                    color: FitFlexTokens.peach,
                                   ),
                                 ),
                               ),
@@ -110,9 +111,9 @@ class _FitFlexAuthForgotPasswordPageState
                                   context: context,
                                   isLoading: state is AuthenticationLoading,
                                   type: ButtonType.primary,
-                                  backgroundColor: Color(0xFFFFCD7C),
+                                  backgroundColor: FitFlexTokens.peach,
                                   textStyle: TextStyle(
-                                    color: Color.fromARGB(255, 94, 87, 86),
+                                    color: FitFlexTokens.ink,
                                     fontWeight: FontWeight.bold,
                                     fontSize: 20,
                                   ),

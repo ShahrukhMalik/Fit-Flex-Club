@@ -1,3 +1,4 @@
+import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'dart:ui';
 
 import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
@@ -162,7 +163,7 @@ class _FitFlexAuthSignUpPageState extends State<FitFlexAuthSignUpPage> {
                                       Text(
                                         "Full Name",
                                         style: TextStyle(
-                                            color: Color(0xFFFFCD7C),
+                                            color: FitFlexTokens.peach,
                                             fontSize: 18),
                                       ),
                                       AppTextFields.basicTextField(
@@ -174,7 +175,7 @@ class _FitFlexAuthSignUpPageState extends State<FitFlexAuthSignUpPage> {
                                           border: Border(
                                             bottom: BorderSide(
                                               width: 2,
-                                              color: Color(0xFFFFCD7C),
+                                              color: FitFlexTokens.peach,
                                             ),
                                           ),
                                         ),
@@ -185,7 +186,7 @@ class _FitFlexAuthSignUpPageState extends State<FitFlexAuthSignUpPage> {
                                       Text(
                                         "Email",
                                         style: TextStyle(
-                                            color: Color(0xFFFFCD7C),
+                                            color: FitFlexTokens.peach,
                                             fontSize: 18),
                                       ),
                                       AppTextFields.basicTextField(
@@ -197,7 +198,7 @@ class _FitFlexAuthSignUpPageState extends State<FitFlexAuthSignUpPage> {
                                           border: Border(
                                             bottom: BorderSide(
                                               width: 2,
-                                              color: Color(0xFFFFCD7C),
+                                              color: FitFlexTokens.peach,
                                             ),
                                           ),
                                         ),
@@ -208,7 +209,7 @@ class _FitFlexAuthSignUpPageState extends State<FitFlexAuthSignUpPage> {
                                       Text(
                                         "Gym",
                                         style: TextStyle(
-                                            color: Color(0xFFFFCD7C),
+                                            color: FitFlexTokens.peach,
                                             fontSize: 18),
                                       ),
                                       Padding(
@@ -265,7 +266,7 @@ class _FitFlexAuthSignUpPageState extends State<FitFlexAuthSignUpPage> {
                                       Text(
                                         "Trainer",
                                         style: TextStyle(
-                                            color: Color(0xFFFFCD7C),
+                                            color: FitFlexTokens.peach,
                                             fontSize: 18),
                                       ),
                                       Padding(
@@ -327,7 +328,7 @@ class _FitFlexAuthSignUpPageState extends State<FitFlexAuthSignUpPage> {
                                       Text(
                                         "Phone",
                                         style: TextStyle(
-                                            color: Color(0xFFFFCD7C),
+                                            color: FitFlexTokens.peach,
                                             fontSize: 18),
                                       ),
                                       CustomPhoneField(
@@ -343,7 +344,7 @@ class _FitFlexAuthSignUpPageState extends State<FitFlexAuthSignUpPage> {
                                           border: Border(
                                             bottom: BorderSide(
                                               width: 2,
-                                              color: Color(0xFFFFCD7C),
+                                              color: FitFlexTokens.peach,
                                             ),
                                           ),
                                         ),
@@ -354,7 +355,7 @@ class _FitFlexAuthSignUpPageState extends State<FitFlexAuthSignUpPage> {
                                       Text(
                                         "Enter Password",
                                         style: TextStyle(
-                                            color: Color(0xFFFFCD7C),
+                                            color: FitFlexTokens.peach,
                                             fontSize: 18),
                                       ),
                                       AppTextFields.passwordTextField(
@@ -367,7 +368,7 @@ class _FitFlexAuthSignUpPageState extends State<FitFlexAuthSignUpPage> {
                                           border: Border(
                                             bottom: BorderSide(
                                               width: 2,
-                                              color: Color(0xFFFFCD7C),
+                                              color: FitFlexTokens.peach,
                                             ),
                                           ),
                                         ),
@@ -375,7 +376,7 @@ class _FitFlexAuthSignUpPageState extends State<FitFlexAuthSignUpPage> {
                                       Text(
                                         "Confirm Password",
                                         style: TextStyle(
-                                          color: Color(0xFFFFCD7C),
+                                          color: FitFlexTokens.peach,
                                           fontSize: 18,
                                         ),
                                       ),
@@ -394,7 +395,7 @@ class _FitFlexAuthSignUpPageState extends State<FitFlexAuthSignUpPage> {
                                           border: Border(
                                             bottom: BorderSide(
                                               width: 2,
-                                              color: Color(0xFFFFCD7C),
+                                              color: FitFlexTokens.peach,
                                             ),
                                           ),
                                         ),
@@ -442,7 +443,7 @@ class _FitFlexAuthSignUpPageState extends State<FitFlexAuthSignUpPage> {
                                       padding: const EdgeInsets.symmetric(
                                           horizontal: 20),
                                       child: PlatformButton().buildButton(
-                                        backgroundColor: Color(0xFFFFCD7C),
+                                        backgroundColor: FitFlexTokens.peach,
                                         borderRadius: 100,
                                         context: context,
                                         isLoading:
@@ -450,7 +451,7 @@ class _FitFlexAuthSignUpPageState extends State<FitFlexAuthSignUpPage> {
                                         type: ButtonType.primary,
                                         textStyle: TextStyle(
                                           color:
-                                              Color.fromARGB(255, 94, 87, 86),
+                                              FitFlexTokens.ink,
                                           fontWeight: FontWeight.bold,
                                           fontSize: 20,
                                         ),
@@ -567,11 +568,11 @@ class FitFlexLoaderWidget extends StatelessWidget {
     return Container(
       height: height,
       width: width,
-      color: Color.fromARGB(143, 94, 87, 86),
+      color: FitFlexTokens.ink.withValues(alpha: 0.56),
       child: PlatformLoader().buildLoader(
         type: LoaderType.circular,
         size: 40,
-        color: Color(0xFFFFCD7C),
+        color: FitFlexTokens.peach,
       ),
     );
   }

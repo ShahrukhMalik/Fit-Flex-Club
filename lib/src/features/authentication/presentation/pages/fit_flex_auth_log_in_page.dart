@@ -1,3 +1,4 @@
+import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'dart:ui';
 
 import 'package:fit_flex_club/src/core/common/validators/textform_field_validators.dart';
@@ -89,7 +90,7 @@ class _FitFlexAuthLogInPageState extends State<FitFlexAuthLogInPage> {
                               Text(
                                 "Email",
                                 style: TextStyle(
-                                    color: Color(0xFFFFCD7C), fontSize: 18),
+                                    color: FitFlexTokens.peach, fontSize: 18),
                               ),
                               AppTextFields.basicTextField(
                                 textAlign: TextAlign.start,
@@ -100,7 +101,7 @@ class _FitFlexAuthLogInPageState extends State<FitFlexAuthLogInPage> {
                                   border: Border(
                                     bottom: BorderSide(
                                       width: 2,
-                                      color: Color(0xFFFFCD7C),
+                                      color: FitFlexTokens.peach,
                                     ),
                                   ),
                                 ),
@@ -111,7 +112,7 @@ class _FitFlexAuthLogInPageState extends State<FitFlexAuthLogInPage> {
                               Text(
                                 "Enter Password",
                                 style: TextStyle(
-                                    color: Color(0xFFFFCD7C), fontSize: 18),
+                                    color: FitFlexTokens.peach, fontSize: 18),
                               ),
                               ValueListenableBuilder(
                                 valueListenable: passwordVisible,
@@ -126,7 +127,7 @@ class _FitFlexAuthLogInPageState extends State<FitFlexAuthLogInPage> {
                                       border: Border(
                                         bottom: BorderSide(
                                           width: 2,
-                                          color: Color(0xFFFFCD7C),
+                                          color: FitFlexTokens.peach,
                                         ),
                                       ),
                                     ),
@@ -168,9 +169,9 @@ class _FitFlexAuthLogInPageState extends State<FitFlexAuthLogInPage> {
                             context: context,
                             isLoading: state is AuthenticationLoading,
                             type: ButtonType.primary,
-                            backgroundColor: Color(0xFFFFCD7C),
+                            backgroundColor: FitFlexTokens.peach,
                             textStyle: TextStyle(
-                              color: Color.fromARGB(255, 94, 87, 86),
+                              color: FitFlexTokens.ink,
                               fontWeight: FontWeight.bold,
                               fontSize: 20,
                             ),
@@ -198,7 +199,7 @@ class _FitFlexAuthLogInPageState extends State<FitFlexAuthLogInPage> {
                         type: ButtonType.primary,
                         backgroundColor: Colors.transparent,
                         textStyle: TextStyle(
-                          color: Color(0xFFFFCD7C),
+                          color: FitFlexTokens.peach,
                           fontWeight: FontWeight.bold,
                           fontSize: 20,
                         ),
