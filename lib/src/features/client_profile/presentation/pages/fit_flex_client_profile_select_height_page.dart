@@ -126,25 +126,49 @@ class _FitFlexClientProfileSelectHeightPageState
                     Expanded(
                       child: Column(
                         children: [
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 10),
-                            child: Text(
-                              "What is your height?",
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 25,
-                                fontWeight: FontWeight.bold,
+                          const SizedBox(height: 4),
+                          Row(
+                            children: List.generate(
+                              4,
+                              (i) => Expanded(
+                                child: Container(
+                                  height: 5,
+                                  margin: EdgeInsets.only(right: i < 3 ? 6 : 0),
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(3),
+                                    color: FitFlexTokens.peach,
+                                  ),
+                                ),
                               ),
                             ),
                           ),
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 25),
+                          const SizedBox(height: 24),
+                          const Text(
+                            "Step 4 of 4",
+                            style: TextStyle(
+                              color: FitFlexTokens.peachTextSoft,
+                              fontSize: 12,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          const Text(
+                            "What is your height?",
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 23,
+                              fontWeight: FontWeight.w600,
+                              color: FitFlexTokens.ink,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          const Padding(
+                            padding: EdgeInsets.only(bottom: 12),
                             child: Text(
                               "This is used in getting personlized results and plans",
                               textAlign: TextAlign.center,
                               style: TextStyle(
-                                // fontSize: 25,
-                                fontWeight: FontWeight.w300,
+                                fontSize: 13,
+                                color: FitFlexTokens.inkSoft,
                               ),
                             ),
                           ),
@@ -223,10 +247,10 @@ class _FitFlexClientProfileSelectHeightPageState
                           onPressed: () => context.pop(),
                         )!,
                         PlatformButton().buildButton(
-                          backgroundColor: Color(0xFFFFC26A),
-                          foregroundColor: FitFlexTokens.redDeep,
+                          backgroundColor: FitFlexTokens.peach,
+                          foregroundColor: FitFlexTokens.ink,
                           textStyle: TextStyle(
-                            color: FitFlexTokens.redDeep,
+                            color: FitFlexTokens.ink,
                             fontWeight: FontWeight.bold,
                           ),
                           context: context,

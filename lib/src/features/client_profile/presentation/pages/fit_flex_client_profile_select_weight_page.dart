@@ -92,7 +92,6 @@ class _FitFlexClientProfileSelectWeightPageState
 
   @override
   Widget build(BuildContext context) {
-    final double width = MediaQuery.of(context).size.width;
     final double height = MediaQuery.of(context).size.height;
     return PopScope(
       canPop: true,
@@ -110,25 +109,51 @@ class _FitFlexClientProfileSelectWeightPageState
                 Expanded(
                   child: Column(
                     children: [
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                        child: Text(
-                          "How much do you weigh?",
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 25,
-                            fontWeight: FontWeight.bold,
+                      const SizedBox(height: 4),
+                      Row(
+                        children: List.generate(
+                          4,
+                          (i) => Expanded(
+                            child: Container(
+                              height: 5,
+                              margin: EdgeInsets.only(right: i < 3 ? 6 : 0),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(3),
+                                color: i < 3
+                                    ? FitFlexTokens.peach
+                                    : FitFlexTokens.peachTintBorder,
+                              ),
+                            ),
                           ),
                         ),
                       ),
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 25),
+                      const SizedBox(height: 24),
+                      const Text(
+                        "Step 3 of 4",
+                        style: TextStyle(
+                          color: FitFlexTokens.peachTextSoft,
+                          fontSize: 12,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      const Text(
+                        "How much do you weigh?",
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 23,
+                          fontWeight: FontWeight.w600,
+                          color: FitFlexTokens.ink,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      const Padding(
+                        padding: EdgeInsets.only(bottom: 12),
                         child: Text(
                           "This is used in getting personlized results and plans",
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            // fontSize: 25,
-                            fontWeight: FontWeight.w300,
+                            fontSize: 13,
+                            color: FitFlexTokens.inkSoft,
                           ),
                         ),
                       ),
@@ -205,13 +230,13 @@ class _FitFlexClientProfileSelectWeightPageState
                       onPressed: () => context.pop(),
                     )!,
                     PlatformButton().buildButton(
-                      backgroundColor: Color(0xFFFFC26A),
-                      foregroundColor: FitFlexTokens.redDeep,
+                      backgroundColor: FitFlexTokens.peach,
+                      foregroundColor: FitFlexTokens.ink,
                       context: context,
                       type: ButtonType.iconText,
                       icon: Icons.arrow_forward_ios,
                       textStyle: TextStyle(
-                        color: FitFlexTokens.redDeep,
+                        color: FitFlexTokens.ink,
                         fontWeight: FontWeight.bold,
                       ),
                       text: "Continue",
