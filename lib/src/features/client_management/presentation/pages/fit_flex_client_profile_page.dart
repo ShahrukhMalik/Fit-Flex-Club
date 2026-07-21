@@ -1062,6 +1062,13 @@ class _FitFlexClientProfilePageState extends State<FitFlexClientProfilePage> {
     // context.read<GetclientweightsCubit>().getClientWeights();
   }
 
+  String _greeting() {
+    final hour = DateTime.now().hour;
+    if (hour < 12) return 'Good morning,';
+    if (hour < 17) return 'Good afternoon,';
+    return 'Good evening,';
+  }
+
   @override
   Widget build(BuildContext context) {
     final double height = MediaQuery.of(context).size.height;
@@ -1119,90 +1126,94 @@ class _FitFlexClientProfilePageState extends State<FitFlexClientProfilePage> {
                 ),
                 Container(
                   height: height * 0.3,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 40,
-                  ),
+                  padding: const EdgeInsets.fromLTRB(24, 0, 20, 0),
                   decoration: BoxDecoration(
-                    color: FitFlexTokens.ink,
                     gradient: LinearGradient(
-                      tileMode: TileMode.clamp,
-                      begin: Alignment.centerRight,
-                      end: Alignment.topLeft,
-                      stops: [0.0, 0.1, 0.35, 0.7, 0.8, 1.0],
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      stops: const [0.0, 0.5, 1.0],
                       colors: [
-                        FitFlexTokens.errorTextDeep,
-                        FitFlexTokens.errorTextDeep,
-                        FitFlexTokens.ink,
                         Colors.transparent,
-                        Colors.transparent,
-                        Colors.transparent, // Fully transparent
+                        FitFlexTokens.ink.withValues(alpha: 0.28),
+                        FitFlexTokens.ink.withValues(alpha: 0.86),
                       ],
                     ),
                     borderRadius: const BorderRadius.only(
                       bottomLeft: Radius.circular(50),
-                      bottomRight: Radius.circular(
-                        50,
-                      ),
+                      bottomRight: Radius.circular(50),
                     ),
                   ),
-                  child: Stack(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      SizedBox(height: height * .05),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
                         children: [
-                          SizedBox(
-                            height: height * .05,
-                          ),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
-                              PlatformButton().buildButton(
-                                context: context,
-                                type: ButtonType.icon,
-                                icon: Icons.settings,
-                                foregroundColor:
-                                    FitFlexTokens.peachSoft,
-                                text: "",
-                                onPressed: () =>
-                                    showAccountOptionsBottomSheet(context),
-                              )!,
-                            ],
-                          ),
-                          SizedBox(height: height * .1),
-                          Text(
-                            intl.DateFormat.MMMEd().format(DateTime.now()),
-                            style: TextStyle(
-                              color: Colors.grey[400],
-                              fontSize: 14,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          BlocConsumer<ClientProfileBloc, ClientProfileState>(
-                            listener: (context, state) {
-                              if (state is GetProfileComplete) {
-                                clientValue.value = state.entity;
-                                context
-                                    .read<GetclientweightsCubit>()
-                                    .getClientWeights(
-                                        getIt<FirebaseAuth>().currentUser?.uid);
-                              }
-                            },
-                            builder: (context, state) {
-                              if (state is GetProfileComplete) {
-                                final client = state.entity;
-                                return Text(
-                                  client.username ?? "User",
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 28,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                );
-                              }
-                              return Text('');
-                            },
-                          ),
+                          PlatformButton().buildButton(
+                            context: context,
+                            type: ButtonType.icon,
+                            icon: Icons.settings,
+                            foregroundColor: FitFlexTokens.peachSoft,
+                            text: "",
+                            onPressed: () =>
+                                showAccountOptionsBottomSheet(context),
+                          )!,
                         ],
+                      ),
+                      const Spacer(),
+                      Padding(
+                        padding: const EdgeInsets.only(right: 80, bottom: 22),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _greeting(),
+                              style: const TextStyle(
+                                color: FitFlexTokens.peach,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            BlocConsumer<ClientProfileBloc,
+                                ClientProfileState>(
+                              listener: (context, state) {
+                                if (state is GetProfileComplete) {
+                                  clientValue.value = state.entity;
+                                  context
+                                      .read<GetclientweightsCubit>()
+                                      .getClientWeights(getIt<FirebaseAuth>()
+                                          .currentUser
+                                          ?.uid);
+                                }
+                              },
+                              builder: (context, state) {
+                                if (state is GetProfileComplete) {
+                                  return Text(
+                                    state.entity.username ?? "User",
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: FitFlexTokens.onInk,
+                                      fontSize: 26,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  );
+                                }
+                                return const SizedBox(height: 32);
+                              },
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              intl.DateFormat.MMMEd().format(DateTime.now()),
+                              style: const TextStyle(
+                                color: FitFlexTokens.onInkMuted,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
