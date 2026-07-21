@@ -250,330 +250,205 @@ class _FitFlexClientWorkoutHistoryPageState
                 padding: EdgeInsets.zero,
                 itemBuilder: (context, index) {
                   final exercise = histories[index];
-                  return Container(
-                    padding: const EdgeInsets.symmetric(
-                        vertical: 8.0, horizontal: 10.0),
-                    margin: EdgeInsets.only(bottom: 10),
-                    decoration: BoxDecoration(
-                      color: FitFlexTokens.peach,
-                      borderRadius: BorderRadius.all(
-                        Radius.circular(
-                          10,
-                        ),
-                      ),
-                      border: Border.all(
-                        color: FitFlexTokens.peach,
-                        width: 2,
-                      ),
-                    ),
-                    child: Column(
-                      children: [
-                        Column(
-                          children: [
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                // Index Circle
-                                CircleAvatar(
-                                  radius: 16,
-                                  backgroundColor:
-                                      FitFlexTokens.ink,
-                                  child: Text(
-                                    '${index + 1}',
-                                    style: TextStyle(
-                                      color: FitFlexTokens.peachDeep,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                // Content Column
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      // Title and Subtitle
-                                      Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.spaceBetween,
-                                        children: [
-                                          Expanded(
-                                            child: Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
-                                              children: [
-                                                Text(
-                                                  exercise?.name ?? "",
-                                                  style: TextStyle(
-                                                    fontSize: 16,
-                                                    fontWeight: FontWeight.bold,
-                                                    color: FitFlexTokens.redDeep,
-                                                  ),
-                                                ),
-                                                Text(
-                                                  exercise?.muscleGroup ?? "",
-                                                  style: TextStyle(
-                                                    fontSize: 12,
-                                                    color: FitFlexTokens.red,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                          // Tag (e.g., Hypertrophy)
-                                          if (exercise?.category != null)
-                                            Container(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                horizontal: 8.0,
-                                                vertical: 4.0,
-                                              ),
-                                              decoration: BoxDecoration(
-                                                color: FitFlexTokens.ink,
-                                                borderRadius:
-                                                    BorderRadius.circular(16),
-                                              ),
-                                              child: Text(
-                                                exercise?.category ?? "",
-                                                style: TextStyle(
-                                                  color:
-                                                      FitFlexTokens.peach,
-                                                  fontSize: 12,
-                                                ),
-                                              ),
-                                            ),
-                                        ],
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                        Divider(),
-                        ...exercise!.sets.asMap().entries.map(
-                          (entry) {
-                            final index = entry.key;
-                            final set = entry.value;
-                            return Padding(
-                              padding:
-                                  const EdgeInsets.symmetric(vertical: 8.0),
-                              child: Table(
-                                border: TableBorder.all(
-                                    borderRadius: BorderRadius.circular(10),
-                                    width: 1,
-                                    color: FitFlexTokens.surface),
-                                defaultVerticalAlignment:
-                                    TableCellVerticalAlignment.middle,
-                                // border: TableBorder.all(color: Colors.grey),
-                                columnWidths:
-                                    (exercise.parameters?['weight'] ?? false) ||
-                                            (exercise.parameters?['duration'] ??
-                                                false)
-                                        ? {
-                                            0: FlexColumnWidth(2), // Set #
-                                            1: FlexColumnWidth(1), // Reps
-                                            2: FlexColumnWidth(1), // Weight
-                                            3: FlexColumnWidth(2), // Actions
-                                          }
-                                        : {
-                                            0: FlexColumnWidth(1), // Set #
-                                            1: FlexColumnWidth(2), // Reps
-                                            2: FlexColumnWidth(2), // Weight
-                                            3: FlexColumnWidth(2),
-                                          },
-                                children: [
-                                  // Table Header
-                                  TableRow(
-                                    // decoration: BoxDecoration(color: FitFlexTokens.coral),
-                                    children: [
-                                      Center(
-                                        child: Text(
-                                          'Set ${index + 1}',
-                                          style: TextStyle(fontSize: 12),
-                                        ),
-                                      ),
-                                      Center(
-                                        child: Text(
-                                          'Target',
-                                          style: TextStyle(
-                                              fontWeight: FontWeight.bold),
-                                        ),
-                                      ),
-                                      Center(
-                                        child: Text(
-                                          'Actual',
-                                          style: TextStyle(
-                                              fontWeight: FontWeight.bold),
-                                        ),
-                                      ),
-                                      Center(
-                                        child: Text(
-                                          'Completion',
-                                          style: TextStyle(
-                                              fontWeight: FontWeight.bold),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  if (exercise.parameters?['reps'] ?? false)
-                                    TableRow(
-                                      // decoration: BoxDecoration(color: FitFlexTokens.coral),
-                                      children: [
-                                        Center(
-                                          child: Text(
-                                            'Reps',
-                                            style: TextStyle(fontSize: 12),
-                                          ),
-                                        ),
-                                        Center(
-                                          child: Text(
-                                            set.targetReps.toString(),
-                                          ),
-                                        ),
-                                        Center(
-                                          child: Text(
-                                            set.actualReps != null
-                                                ? set.actualReps.toString()
-                                                : "0",
-                                            style: TextStyle(
-                                                fontWeight: FontWeight.bold,
-                                                color: FitFlexTokens.coralDeep),
-                                          ),
-                                        ),
-                                        Center(
-                                          child: Text(
-                                            '${(((set.actualReps ?? 0) / (set.targetReps ?? 0)) * 100).toStringAsFixed(2)} %',
-                                            style: TextStyle(
-                                                fontWeight: FontWeight.bold,
-                                                color:
-                                                    FitFlexTokens.red),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  if (exercise.parameters?['weight'] ?? false)
-                                    TableRow(
-                                      // decoration: BoxDecoration(color: FitFlexTokens.coral),
-                                      children: [
-                                        Center(
-                                          child: Text(
-                                            'Weights(in kgs)',
-                                            style: TextStyle(fontSize: 12),
-                                          ),
-                                        ),
-                                        Center(
-                                          child: Text(
-                                            set.targetWeight.toString(),
-                                          ),
-                                        ),
-                                        Center(
-                                          child: Text(
-                                            set.actualWeight != null
-                                                ? set.actualWeight.toString()
-                                                : "0",
-                                            style: TextStyle(
-                                                fontWeight: FontWeight.bold,
-                                                color: FitFlexTokens.coralDeep),
-                                          ),
-                                        ),
-                                        Center(
-                                          child: Text(
-                                            '${(((set.actualWeight ?? 0) / (set.targetWeight ?? 0)) * 100).toStringAsFixed(2)} %',
-                                            style: TextStyle(
-                                                fontWeight: FontWeight.bold,
-                                                color:
-                                                    FitFlexTokens.red),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  if (exercise.parameters?['duration'] ?? false)
-                                    TableRow(
-                                      // decoration: BoxDecoration(color: FitFlexTokens.coral),
-                                      children: [
-                                        Center(
-                                          child: Text(
-                                            'Duration(in mins)',
-                                            style: TextStyle(fontSize: 12),
-                                          ),
-                                        ),
-                                        Center(
-                                          child: Text(
-                                            (set.targetTime ?? Duration())
-                                                .inMinutes
-                                                .toString(),
-                                          ),
-                                        ),
-                                        Center(
-                                          child: Text(
-                                            (set.actualTime ?? Duration())
-                                                .inMinutes
-                                                .toString(),
-                                            style: TextStyle(
-                                              fontWeight: FontWeight.bold,
-                                              color: FitFlexTokens.coralDeep,
-                                            ),
-                                          ),
-                                        ),
-                                        Center(
-                                          child: Text(
-                                            '${(((set.actualTime!.inMinutes) / set.targetTime!.inMinutes) * 100).toStringAsFixed(2)} %',
-                                            style: TextStyle(
-                                                fontWeight: FontWeight.bold,
-                                                color:
-                                                    FitFlexTokens.red),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                ],
-                              ),
-                            );
-                          },
-                        ),
-                        // Column(
-                        //   children: List<Widget>.from(
-                        //     exercise!.sets.map(
-                        //       (e) => Column(
-                        //         crossAxisAlignment: CrossAxisAlignment.start,
-                        //         children: [
-                        //           Text('Set ${exercise.sets.indexOf(e)}'),
-                        //           if (exercise.parameters?['weight'] ?? false)
-                        //             _buildProgressRow(
-                        //               'Weight',
-                        //               e.targetWeight,
-                        //               e.actualWeight,
-                        //               e.weightProgress,
-                        //             ),
-                        //           if (exercise.parameters?['reps'] ?? false)
-                        //             _buildProgressRow(
-                        //               'Reps',
-                        //               e.targetReps,
-                        //               e.actualReps,
-                        //               e.weightProgress,
-                        //             ),
-                        //           if (exercise.parameters?['duration'] ?? false)
-                        //             _buildProgressRow(
-                        //               'Duration',
-                        //               e.targetTime?.inMinutes,
-                        //               e.actualTime?.inMinutes,
-                        //               e.weightProgress,
-                        //             ),
-                        //         ],
-                        //       ),
-                        //     ),
-                        //   ),
-                        // ),
-                      ],
-                    ),
-                  );
+                  if (exercise == null) return const SizedBox.shrink();
+                  return _buildHistoryCard(exercise, index);
                 },
               ),
             );
           }
         },
+      ),
+    );
+  }
+
+  String _numStr(num? v) {
+    if (v == null) return '0';
+    return v == v.roundToDouble() ? v.toInt().toString() : v.toString();
+  }
+
+  bool _tracks(ExerciseModel ex, String key) => ex.parameters?[key] == true;
+
+  double _setCompletion(ExerciseModel ex, dynamic set) {
+    final ratios = <double>[];
+    if (_tracks(ex, 'reps') && (set.targetReps ?? 0) > 0) {
+      ratios.add((set.actualReps ?? 0) / set.targetReps);
+    }
+    if (_tracks(ex, 'weight') && (set.targetWeight ?? 0) > 0) {
+      ratios.add((set.actualWeight ?? 0) / set.targetWeight);
+    }
+    if (_tracks(ex, 'duration') && (set.targetTime?.inSeconds ?? 0) > 0) {
+      ratios.add((set.actualTime?.inSeconds ?? 0) / set.targetTime.inSeconds);
+    }
+    if (ratios.isEmpty) return 0;
+    final avg = ratios.reduce((a, b) => a + b) / ratios.length * 100;
+    return avg.clamp(0, 100).toDouble();
+  }
+
+  String _setActual(ExerciseModel ex, dynamic set) {
+    if (_tracks(ex, 'weight') && _tracks(ex, 'reps')) {
+      return '${_numStr(set.actualWeight)}kg × ${set.actualReps ?? 0}';
+    }
+    if (_tracks(ex, 'reps')) return '${set.actualReps ?? 0} reps';
+    if (_tracks(ex, 'duration')) {
+      return '${(set.actualTime ?? Duration.zero).inMinutes} min';
+    }
+    if (_tracks(ex, 'weight')) return '${_numStr(set.actualWeight)}kg';
+    return '';
+  }
+
+  Widget _buildHistoryCard(ExerciseModel exercise, int index) {
+    final sets = exercise.sets;
+    final overall = sets.isEmpty
+        ? 0.0
+        : sets.map((s) => _setCompletion(exercise, s)).reduce((a, b) => a + b) /
+            sets.length;
+    final isDurationOnly = _tracks(exercise, 'duration') &&
+        !_tracks(exercise, 'weight') &&
+        !_tracks(exercise, 'reps');
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: FitFlexTokens.card,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: FitFlexTokens.cardBorder, width: 1),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: FitFlexTokens.peachTint,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  isDurationOnly
+                      ? Icons.timer_outlined
+                      : Icons.fitness_center_rounded,
+                  color: FitFlexTokens.peachDeep,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      exercise.name ?? '',
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: FitFlexTokens.ink,
+                      ),
+                    ),
+                    if ((exercise.muscleGroup ?? '').isNotEmpty)
+                      Text(
+                        exercise.muscleGroup!,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: FitFlexTokens.peachTextSoft,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                decoration: BoxDecoration(
+                  color: FitFlexTokens.peachTint,
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.verified_rounded,
+                        size: 14, color: FitFlexTokens.peachTextDeep),
+                    const SizedBox(width: 3),
+                    Text(
+                      '${overall.round()}%',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: FitFlexTokens.peachTextDeep,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Container(height: 1, color: FitFlexTokens.cardBorder),
+          ),
+          ...sets.asMap().entries.map((entry) {
+            final i = entry.key;
+            final set = entry.value;
+            final pct = _setCompletion(exercise, set).round();
+            final done = pct > 0;
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                children: [
+                  Container(
+                    width: 24,
+                    height: 24,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: done
+                          ? FitFlexTokens.peach
+                          : FitFlexTokens.neutralSurface,
+                    ),
+                    child: Icon(
+                      done ? Icons.check_rounded : Icons.remove_rounded,
+                      size: 14,
+                      color:
+                          done ? FitFlexTokens.ink : FitFlexTokens.neutralText,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  SizedBox(
+                    width: 46,
+                    child: Text(
+                      'Set ${i + 1}',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        color: FitFlexTokens.ink,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: Text(
+                      _setActual(exercise, set),
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: FitFlexTokens.inkSoft,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    '$pct%',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: pct >= 100
+                          ? FitFlexTokens.peachTextDeep
+                          : FitFlexTokens.coralTextDeep,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
+        ],
       ),
     );
   }

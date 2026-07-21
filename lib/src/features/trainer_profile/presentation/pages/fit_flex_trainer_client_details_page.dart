@@ -576,16 +576,14 @@ class _ClientEntityCompactWidgetState extends State<ClientEntityCompactWidget> {
                 height: MediaQuery.of(context).size.height * 0.35,
                 child: Card(
                   shape: RoundedRectangleBorder(
-                    borderRadius:
-                        BorderRadius.circular(16), // Slightly rounded corners
-                    side: BorderSide(
-                      color: FitFlexTokens.outline,
-                    ), // Soft border
+                    borderRadius: BorderRadius.circular(18),
+                    side: const BorderSide(
+                      color: FitFlexTokens.cardBorder,
+                    ),
                   ),
-                  color: widget.colorScheme.inversePrimary,
+                  color: FitFlexTokens.card,
                   margin: EdgeInsets.all(10),
-                  elevation: 4,
-                  shadowColor: widget.colorScheme.shadow,
+                  elevation: 0,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
                         horizontal: 16.0, vertical: 12.0),
@@ -601,12 +599,10 @@ class _ClientEntityCompactWidgetState extends State<ClientEntityCompactWidget> {
                               children: [
                                 CircleAvatar(
                                   radius: 24,
-                                  backgroundColor:
-                                      widget.colorScheme.primaryContainer,
-                                  child: Icon(
-                                    Icons.person,
-                                    color:
-                                        widget.colorScheme.onPrimaryContainer,
+                                  backgroundColor: FitFlexTokens.peachTint,
+                                  child: const Icon(
+                                    Icons.person_rounded,
+                                    color: FitFlexTokens.peachDeep,
                                   ),
                                 ),
                                 const SizedBox(width: 12),
@@ -762,15 +758,14 @@ class _ClientEntityCompactWidgetState extends State<ClientEntityCompactWidget> {
                   if (state is GetworkoutplanComplete) {
                     final workoutPlan = state.workoutPlan;
                     return Card(
-                      elevation: 4, // Subtle shadow for a cleaner look
+                      elevation: 0,
                       margin: const EdgeInsets.all(10),
-                      color: FitFlexTokens.peachSoft, // Surface color for a professional look
+                      color: FitFlexTokens.card,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(
-                            16), // Slightly rounded corners
-                        side: BorderSide(
-                          color: FitFlexTokens.outline,
-                        ), // Soft border
+                        borderRadius: BorderRadius.circular(18),
+                        side: const BorderSide(
+                          color: FitFlexTokens.cardBorder,
+                        ),
                       ),
                       child: Padding(
                         padding: const EdgeInsets.all(10.0),
@@ -1033,13 +1028,16 @@ class _ClientEntityCompactWidgetState extends State<ClientEntityCompactWidget> {
                 child: Padding(
                   padding: const EdgeInsets.all(10),
                   child: Card(
+                    elevation: 0,
                     child: ListTile(
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(16),
+                        side: const BorderSide(color: FitFlexTokens.cardBorder),
                       ),
-                      tileColor: FitFlexTokens.peachSoft,
-                      leading: Icon(Icons.history_outlined),
-                      title: Text('View workout history'),
+                      tileColor: FitFlexTokens.card,
+                      leading: const Icon(Icons.history_rounded,
+                          color: FitFlexTokens.peachDeep),
+                      title: const Text('View workout history'),
                       trailing: PlatformButton().buildButton(
                         context: context,
                         type: ButtonType.icon,
