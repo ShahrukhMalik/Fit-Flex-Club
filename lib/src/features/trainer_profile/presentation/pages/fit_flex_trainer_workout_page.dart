@@ -78,7 +78,7 @@ class _WorkoutProgramsOverviewState extends State<WorkoutProgramsOverview> {
                   'Workout program',
                   style: TextStyle(
                     fontSize: 12,
-                    color: FitFlexTokens.peachTextSoft,
+                    color: FitFlexTokens.peachTextDeep,
                   ),
                 ),
               ],

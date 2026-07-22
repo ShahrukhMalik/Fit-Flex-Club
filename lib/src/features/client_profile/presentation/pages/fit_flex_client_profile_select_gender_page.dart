@@ -139,7 +139,7 @@ class _FitFlexClientProfileSelectGenderPageState
                       const Text(
                         "Step 1 of 4",
                         style: TextStyle(
-                          color: FitFlexTokens.peachTextSoft,
+                          color: FitFlexTokens.peachTextDeep,
                           fontSize: 12,
                         ),
                       ),

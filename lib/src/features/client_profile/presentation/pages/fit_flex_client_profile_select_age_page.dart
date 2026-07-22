@@ -64,7 +64,7 @@ class _FitFlexClientProfileSelectAgePageState
                       const Text(
                         "Step 2 of 4",
                         style: TextStyle(
-                          color: FitFlexTokens.peachTextSoft,
+                          color: FitFlexTokens.peachTextDeep,
                           fontSize: 12,
                         ),
                       ),

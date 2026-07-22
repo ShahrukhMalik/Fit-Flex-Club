@@ -290,7 +290,7 @@ class _GymClientsDashboardState extends State<GymClientsDashboard> {
                   ),
                 ),
                 const Icon(Icons.chevron_right,
-                    color: FitFlexTokens.peachTextSoft, size: 22),
+                    color: FitFlexTokens.inkSoft, size: 22),
               ],
             ),
             Padding(

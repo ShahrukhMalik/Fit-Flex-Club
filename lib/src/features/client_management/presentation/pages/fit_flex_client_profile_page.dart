@@ -437,7 +437,7 @@ class _WeightTrackerScreenState extends State<WeightTrackerScreen> {
                               const Text(
                                 'kg',
                                 style: TextStyle(
-                                  color: FitFlexTokens.peachTextSoft,
+                                  color: FitFlexTokens.peachTextDeep,
                                   fontSize: 15,
                                 ),
                               ),

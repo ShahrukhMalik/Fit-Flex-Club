@@ -131,7 +131,7 @@ class _FitFlexClientProfileSelectWeightPageState
                       const Text(
                         "Step 3 of 4",
                         style: TextStyle(
-                          color: FitFlexTokens.peachTextSoft,
+                          color: FitFlexTokens.peachTextDeep,
                           fontSize: 12,
                         ),
                       ),

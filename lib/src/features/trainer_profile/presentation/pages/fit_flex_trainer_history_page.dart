@@ -352,7 +352,7 @@ class _FitFlexClientWorkoutHistoryPageState
                         exercise.muscleGroup!,
                         style: const TextStyle(
                           fontSize: 12,
-                          color: FitFlexTokens.peachTextSoft,
+                          color: FitFlexTokens.peachTextDeep,
                         ),
                       ),
                   ],

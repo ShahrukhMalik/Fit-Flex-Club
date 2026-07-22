@@ -578,7 +578,7 @@ class _SetTrakerWidgetState extends State<SetTrakerWidget> {
                 _targetLabel(set),
                 style: const TextStyle(
                   fontSize: 12,
-                  color: FitFlexTokens.peachTextSoft,
+                  color: FitFlexTokens.peachTextDeep,
                 ),
               ),
             ],
