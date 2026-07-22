@@ -1,7 +1,7 @@
 import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
+import 'package:fit_flex_club/src/features/workout_history/presentation/widgets/workout_history_card_widget.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:fit_flex_club/src/core/common/services/service_locator.dart';
-import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platfom_loader.dart';
 import 'package:fit_flex_club/src/features/workout_history/data/models/workout_history_model.dart';
 import 'package:fit_flex_club/src/features/workout_history/presentation/bloc/workout_history_bloc.dart';
@@ -89,8 +89,6 @@ class _FitFlexClientWorkoutHistoryPageState
 
   @override
   Widget build(BuildContext context) {
-    final height = MediaQuery.of(context).size.height;
-    final width = MediaQuery.of(context).size.width;
     return Scaffold(
       backgroundColor: FitFlexTokens.surface,
       // appBar: PreferredSize(
@@ -156,7 +154,7 @@ class _FitFlexClientWorkoutHistoryPageState
                         itemBuilder: (context, index) {
                           final exercise = histories[index];
                           if (exercise == null) return const SizedBox.shrink();
-                          return _buildHistoryCard(exercise, index);
+                          return WorkoutHistoryCard(exercise: exercise);
                         },
                       ),
                     );
@@ -165,199 +163,6 @@ class _FitFlexClientWorkoutHistoryPageState
               ),
             ),
           ),
-        ],
-      ),
-    );
-  }
-
-  String _numStr(num? v) {
-    if (v == null) return '0';
-    return v == v.roundToDouble() ? v.toInt().toString() : v.toString();
-  }
-
-  bool _tracks(ExerciseModel ex, String key) => ex.parameters?[key] == true;
-
-  double _setCompletion(ExerciseModel ex, dynamic set) {
-    final ratios = <double>[];
-    if (_tracks(ex, 'reps') && (set.targetReps ?? 0) > 0) {
-      ratios.add((set.actualReps ?? 0) / set.targetReps);
-    }
-    if (_tracks(ex, 'weight') && (set.targetWeight ?? 0) > 0) {
-      ratios.add((set.actualWeight ?? 0) / set.targetWeight);
-    }
-    if (_tracks(ex, 'duration') && (set.targetTime?.inSeconds ?? 0) > 0) {
-      ratios.add((set.actualTime?.inSeconds ?? 0) / set.targetTime.inSeconds);
-    }
-    if (ratios.isEmpty) return 0;
-    final avg = ratios.reduce((a, b) => a + b) / ratios.length * 100;
-    return avg.clamp(0, 100).toDouble();
-  }
-
-  String _setActual(ExerciseModel ex, dynamic set) {
-    if (_tracks(ex, 'weight') && _tracks(ex, 'reps')) {
-      return '${_numStr(set.actualWeight)}kg × ${set.actualReps ?? 0}';
-    }
-    if (_tracks(ex, 'reps')) return '${set.actualReps ?? 0} reps';
-    if (_tracks(ex, 'duration')) {
-      return '${(set.actualTime ?? Duration.zero).inMinutes} min';
-    }
-    if (_tracks(ex, 'weight')) return '${_numStr(set.actualWeight)}kg';
-    return '';
-  }
-
-  Widget _buildHistoryCard(ExerciseModel exercise, int index) {
-    final sets = exercise.sets;
-    final overall = sets.isEmpty
-        ? 0.0
-        : sets.map((s) => _setCompletion(exercise, s)).reduce((a, b) => a + b) /
-            sets.length;
-    final isDurationOnly = _tracks(exercise, 'duration') &&
-        !_tracks(exercise, 'weight') &&
-        !_tracks(exercise, 'reps');
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: FitFlexTokens.card,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: FitFlexTokens.cardBorder, width: 1),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: FitFlexTokens.peachTint,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(
-                  isDurationOnly
-                      ? Icons.timer_outlined
-                      : Icons.fitness_center_rounded,
-                  color: FitFlexTokens.peachDeep,
-                  size: 22,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      exercise.name ?? '',
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: FitFlexTokens.ink,
-                      ),
-                    ),
-                    if ((exercise.muscleGroup ?? '').isNotEmpty)
-                      Text(
-                        exercise.muscleGroup!,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: FitFlexTokens.peachTextDeep,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                decoration: BoxDecoration(
-                  color: FitFlexTokens.peachTint,
-                  borderRadius: BorderRadius.circular(11),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.verified_rounded,
-                        size: 14, color: FitFlexTokens.peachTextDeep),
-                    const SizedBox(width: 3),
-                    Text(
-                      '${overall.round()}%',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: FitFlexTokens.peachTextDeep,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Container(height: 1, color: FitFlexTokens.cardBorder),
-          ),
-          ...sets.asMap().entries.map((entry) {
-            final i = entry.key;
-            final set = entry.value;
-            final pct = _setCompletion(exercise, set).round();
-            final done = pct > 0;
-            return Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Row(
-                children: [
-                  Container(
-                    width: 24,
-                    height: 24,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: done
-                          ? FitFlexTokens.peach
-                          : FitFlexTokens.neutralSurface,
-                    ),
-                    child: Icon(
-                      done ? Icons.check_rounded : Icons.remove_rounded,
-                      size: 14,
-                      color: done
-                          ? FitFlexTokens.ink
-                          : FitFlexTokens.neutralText,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  SizedBox(
-                    width: 46,
-                    child: Text(
-                      'Set ${i + 1}',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        color: FitFlexTokens.ink,
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: Text(
-                      _setActual(exercise, set),
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: FitFlexTokens.inkSoft,
-                      ),
-                    ),
-                  ),
-                  Text(
-                    '$pct%',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      color: pct >= 100
-                          ? FitFlexTokens.peachTextDeep
-                          : FitFlexTokens.coralTextDeep,
-                    ),
-                  ),
-                ],
-              ),
-            );
-          }),
         ],
       ),
     );
