@@ -3,6 +3,51 @@ import 'package:fit_flex_club/src/features/workout_management/data/models/exerci
 import 'package:fit_flex_club/src/features/workout_management/data/models/set_model.dart';
 import 'package:flutter/material.dart';
 
+// --- Shared completion logic (used by the card and the history feed summary) ---
+
+bool historyTracks(ExerciseModel ex, String key) => ex.parameters?[key] == true;
+
+String _numStr(num? v) {
+  if (v == null) return '0';
+  return v == v.roundToDouble() ? v.toInt().toString() : v.toString();
+}
+
+/// Completion of a single set (0–100) against its tracked targets.
+double historySetCompletion(ExerciseModel ex, SetModel set) {
+  final ratios = <double>[];
+  if (historyTracks(ex, 'reps') && (set.targetReps ?? 0) > 0) {
+    ratios.add((set.actualReps ?? 0) / set.targetReps!);
+  }
+  if (historyTracks(ex, 'weight') && (set.targetWeight ?? 0) > 0) {
+    ratios.add((set.actualWeight ?? 0) / set.targetWeight!);
+  }
+  if (historyTracks(ex, 'duration') && (set.targetTime?.inSeconds ?? 0) > 0) {
+    ratios.add((set.actualTime?.inSeconds ?? 0) / set.targetTime!.inSeconds);
+  }
+  if (ratios.isEmpty) return 0;
+  final avg = ratios.reduce((a, b) => a + b) / ratios.length * 100;
+  return avg.clamp(0, 100).toDouble();
+}
+
+/// Average completion (0–100) across an exercise's sets.
+double historyExerciseCompletion(ExerciseModel ex) {
+  if (ex.sets.isEmpty) return 0;
+  return ex.sets.map((s) => historySetCompletion(ex, s)).reduce((a, b) => a + b) /
+      ex.sets.length;
+}
+
+String historySetActual(ExerciseModel ex, SetModel set) {
+  if (historyTracks(ex, 'weight') && historyTracks(ex, 'reps')) {
+    return '${_numStr(set.actualWeight)}kg × ${set.actualReps ?? 0}';
+  }
+  if (historyTracks(ex, 'reps')) return '${set.actualReps ?? 0} reps';
+  if (historyTracks(ex, 'duration')) {
+    return '${(set.actualTime ?? Duration.zero).inMinutes} min';
+  }
+  if (historyTracks(ex, 'weight')) return '${_numStr(set.actualWeight)}kg';
+  return '';
+}
+
 /// A single logged exercise in the workout-history view.
 ///
 /// Shared by the client and trainer history screens so both stay identical and
@@ -12,49 +57,12 @@ class WorkoutHistoryCard extends StatelessWidget {
 
   const WorkoutHistoryCard({super.key, required this.exercise});
 
-  bool _tracks(String key) => exercise.parameters?[key] == true;
-
-  String _numStr(num? v) {
-    if (v == null) return '0';
-    return v == v.roundToDouble() ? v.toInt().toString() : v.toString();
-  }
-
-  double _setCompletion(SetModel set) {
-    final ratios = <double>[];
-    if (_tracks('reps') && (set.targetReps ?? 0) > 0) {
-      ratios.add((set.actualReps ?? 0) / set.targetReps!);
-    }
-    if (_tracks('weight') && (set.targetWeight ?? 0) > 0) {
-      ratios.add((set.actualWeight ?? 0) / set.targetWeight!);
-    }
-    if (_tracks('duration') && (set.targetTime?.inSeconds ?? 0) > 0) {
-      ratios.add((set.actualTime?.inSeconds ?? 0) / set.targetTime!.inSeconds);
-    }
-    if (ratios.isEmpty) return 0;
-    final avg = ratios.reduce((a, b) => a + b) / ratios.length * 100;
-    return avg.clamp(0, 100).toDouble();
-  }
-
-  String _setActual(SetModel set) {
-    if (_tracks('weight') && _tracks('reps')) {
-      return '${_numStr(set.actualWeight)}kg × ${set.actualReps ?? 0}';
-    }
-    if (_tracks('reps')) return '${set.actualReps ?? 0} reps';
-    if (_tracks('duration')) {
-      return '${(set.actualTime ?? Duration.zero).inMinutes} min';
-    }
-    if (_tracks('weight')) return '${_numStr(set.actualWeight)}kg';
-    return '';
-  }
-
   @override
   Widget build(BuildContext context) {
-    final sets = exercise.sets;
-    final overall = sets.isEmpty
-        ? 0.0
-        : sets.map(_setCompletion).reduce((a, b) => a + b) / sets.length;
-    final isDurationOnly =
-        _tracks('duration') && !_tracks('weight') && !_tracks('reps');
+    final overall = historyExerciseCompletion(exercise);
+    final isDurationOnly = historyTracks(exercise, 'duration') &&
+        !historyTracks(exercise, 'weight') &&
+        !historyTracks(exercise, 'reps');
 
     return Container(
       margin: const EdgeInsets.only(bottom: FitFlexTokens.space12),
@@ -103,9 +111,13 @@ class WorkoutHistoryCard extends StatelessWidget {
             child: Divider(
                 height: 1, thickness: 1, color: FitFlexTokens.cardBorder),
           ),
-          ...sets.asMap().entries.map((entry) {
-            final pct = _setCompletion(entry.value).round();
-            return _SetRow(index: entry.key, actual: _setActual(entry.value), percent: pct);
+          ...exercise.sets.asMap().entries.map((entry) {
+            final pct = historySetCompletion(exercise, entry.value).round();
+            return _SetRow(
+              index: entry.key,
+              actual: historySetActual(exercise, entry.value),
+              percent: pct,
+            );
           }),
         ],
       ),

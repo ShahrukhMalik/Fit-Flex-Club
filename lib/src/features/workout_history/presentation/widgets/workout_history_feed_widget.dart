@@ -1,0 +1,253 @@
+import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
+import 'package:fit_flex_club/src/features/workout_history/data/models/workout_history_model.dart';
+import 'package:fit_flex_club/src/features/workout_history/presentation/widgets/workout_history_card_widget.dart';
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart' as intl;
+
+/// Reverse-chronological workout history: a slim date strip for quick jumping,
+/// and a feed grouped by day (newest first). Shared by client and trainer.
+class WorkoutHistoryFeed extends StatefulWidget {
+  final List<WorkoutHistoryModel> histories;
+  const WorkoutHistoryFeed({super.key, required this.histories});
+
+  @override
+  State<WorkoutHistoryFeed> createState() => _WorkoutHistoryFeedState();
+}
+
+class _WorkoutHistoryFeedState extends State<WorkoutHistoryFeed> {
+  DateTime? _selectedDay; // null = show the full feed
+
+  bool _sameDay(DateTime? a, DateTime? b) =>
+      a != null &&
+      b != null &&
+      a.year == b.year &&
+      a.month == b.month &&
+      a.day == b.day;
+
+  List<WorkoutHistoryModel> get _sorted {
+    return [...widget.histories]
+      ..sort((a, b) => b.workoutLogDate.compareTo(a.workoutLogDate));
+  }
+
+  bool _trainedOn(DateTime day) =>
+      _sorted.any((h) => _sameDay(h.workoutLogDate, day));
+
+  String _sectionLabel(DateTime d) {
+    final now = DateTime.now();
+    if (_sameDay(d, now)) return 'Today';
+    if (_sameDay(d, now.subtract(const Duration(days: 1)))) return 'Yesterday';
+    return intl.DateFormat('EEEE, d MMMM').format(d);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sorted = _sorted;
+    final visible = _selectedDay == null
+        ? sorted
+        : sorted
+            .where((h) => _sameDay(h.workoutLogDate, _selectedDay))
+            .toList();
+
+    return Column(
+      children: [
+        _dateStrip(),
+        Expanded(
+          child: visible.isEmpty
+              ? _emptyState()
+              : ListView.builder(
+                  padding: const EdgeInsets.fromLTRB(
+                    FitFlexTokens.space16,
+                    FitFlexTokens.space12,
+                    FitFlexTokens.space16,
+                    FitFlexTokens.space24,
+                  ),
+                  itemCount: visible.length,
+                  itemBuilder: (context, i) => _daySection(visible[i]),
+                ),
+        ),
+      ],
+    );
+  }
+
+  Widget _dateStrip() {
+    final days = List.generate(
+      14,
+      (i) => DateTime.now().subtract(Duration(days: i)),
+    );
+    return SizedBox(
+      height: 76,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(
+            horizontal: FitFlexTokens.space16, vertical: FitFlexTokens.space12),
+        children: [
+          _AllChip(
+            selected: _selectedDay == null,
+            onTap: () => setState(() => _selectedDay = null),
+          ),
+          const SizedBox(width: FitFlexTokens.space8),
+          ...days.map((d) => Padding(
+                padding: const EdgeInsets.only(right: FitFlexTokens.space8),
+                child: _DayChip(
+                  day: d,
+                  trained: _trainedOn(d),
+                  selected: _sameDay(d, _selectedDay),
+                  onTap: () => setState(() => _selectedDay = d),
+                ),
+              )),
+        ],
+      ),
+    );
+  }
+
+  Widget _daySection(WorkoutHistoryModel model) {
+    final exercises = model.exerciseModels;
+    final avg = exercises.isEmpty
+        ? 0
+        : (exercises.map(historyExerciseCompletion).reduce((a, b) => a + b) /
+                exercises.length)
+            .round();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(
+              left: FitFlexTokens.space4, bottom: FitFlexTokens.space8),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(_sectionLabel(model.workoutLogDate),
+                  style: FitFlexTokens.bodyStrong),
+              Text(
+                '${exercises.length} exercise${exercises.length == 1 ? '' : 's'} · $avg%',
+                style: FitFlexTokens.caption,
+              ),
+            ],
+          ),
+        ),
+        ...exercises.map((e) => WorkoutHistoryCard(exercise: e)),
+        const SizedBox(height: FitFlexTokens.space8),
+      ],
+    );
+  }
+
+  Widget _emptyState() {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 64,
+            height: 64,
+            decoration: const BoxDecoration(
+              color: FitFlexTokens.peachTint,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(Icons.history_rounded,
+                size: 32, color: FitFlexTokens.peachDeep),
+          ),
+          const SizedBox(height: FitFlexTokens.space16),
+          Text(
+            _selectedDay == null
+                ? 'No workouts logged yet'
+                : 'No workout on this day',
+            style: FitFlexTokens.titleSm,
+          ),
+          const SizedBox(height: FitFlexTokens.space4),
+          Text(
+            _selectedDay == null
+                ? 'Completed workouts will show up here.'
+                : 'Pick another day or tap All.',
+            style: FitFlexTokens.caption,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AllChip extends StatelessWidget {
+  final bool selected;
+  final VoidCallback onTap;
+  const _AllChip({required this.selected, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: FitFlexTokens.space16),
+        decoration: BoxDecoration(
+          color: selected ? FitFlexTokens.ink : FitFlexTokens.card,
+          borderRadius: BorderRadius.circular(FitFlexTokens.radiusMd),
+          border: Border.all(
+            color: selected ? FitFlexTokens.ink : FitFlexTokens.cardBorder,
+          ),
+        ),
+        child: Text(
+          'All',
+          style: FitFlexTokens.label.copyWith(
+            color: selected ? FitFlexTokens.onInk : FitFlexTokens.ink,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DayChip extends StatelessWidget {
+  final DateTime day;
+  final bool trained;
+  final bool selected;
+  final VoidCallback onTap;
+  const _DayChip({
+    required this.day,
+    required this.trained,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final Color bg = selected ? FitFlexTokens.ink : FitFlexTokens.card;
+    final Color dayColor = selected ? FitFlexTokens.onInk : FitFlexTokens.ink;
+    final Color dowColor =
+        selected ? FitFlexTokens.onInkMuted : FitFlexTokens.inkSoft;
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 48,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(FitFlexTokens.radiusMd),
+          border: Border.all(
+            color: selected ? FitFlexTokens.ink : FitFlexTokens.cardBorder,
+          ),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(intl.DateFormat('EEE').format(day),
+                style: FitFlexTokens.overline.copyWith(color: dowColor)),
+            const SizedBox(height: 2),
+            Text('${day.day}',
+                style: FitFlexTokens.bodyStrong.copyWith(color: dayColor)),
+            const SizedBox(height: 4),
+            Container(
+              width: 5,
+              height: 5,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: trained
+                    ? FitFlexTokens.peach
+                    : Colors.transparent,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
