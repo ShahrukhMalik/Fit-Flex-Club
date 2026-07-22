@@ -505,18 +505,39 @@ class _FitFlexClientDashboardPageState
         ],
       ),
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          _navItem(0, Icons.home_rounded, 'Home'),
-          _navItem(1, Icons.history_rounded, 'History'),
-          _navItem(2, Icons.campaign_rounded, 'Updates'),
-        ],
+      child: BlocBuilder<WatchChatStreamCubit, WatchChatStreamState>(
+        builder: (context, state) {
+          String unreadCount = '';
+          if (state is WatchChatStreamComplete) {
+            final currentUserId = getIt<FirebaseAuth>().currentUser?.uid;
+            final chats = state.chats
+                .where(
+                  (chat) => chat.members.any(
+                    (member) => member['userId'] == currentUserId,
+                  ),
+                )
+                .toList();
+            if (chats.isNotEmpty) {
+              final count = chats[0].unreadCount[currentUserId] ?? 0;
+              if (count > 0) unreadCount = count.toString();
+            }
+          }
+
+          return Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              _navItem(0, Icons.home_rounded, 'Home'),
+              _navItem(1, Icons.history_rounded, 'History'),
+              _navItem(2, Icons.campaign_rounded, 'Updates'),
+              _navItem(3, Icons.chat_bubble_outline_rounded, 'Chat', badge: unreadCount),
+            ],
+          );
+        },
       ),
     );
   }
 
-  Widget _navItem(int index, IconData icon, String label) {
+  Widget _navItem(int index, IconData icon, String label, {String badge = ''}) {
     return ValueListenableBuilder<int>(
       valueListenable: selectedIndex,
       builder: (context, current, _) {
@@ -547,11 +568,35 @@ class _FitFlexClientDashboardPageState
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  icon,
-                  size: 23,
-                  color:
-                      selected ? FitFlexTokens.ink : FitFlexTokens.onInkMuted,
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Icon(
+                      icon,
+                      size: 23,
+                      color:
+                          selected ? FitFlexTokens.ink : FitFlexTokens.onInkMuted,
+                    ),
+                    if (badge.isNotEmpty)
+                      Positioned(
+                        right: -6,
+                        top: -6,
+                        child: CircleAvatar(
+                          backgroundColor: FitFlexTokens.coralDeep,
+                          minRadius: 8,
+                          child: Center(
+                            child: Text(
+                              badge,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
                 AnimatedSize(
                   duration: const Duration(milliseconds: 260),
@@ -586,144 +631,6 @@ class _FitFlexClientDashboardPageState
         backgroundColor: FitFlexTokens.surface,
         bottomNavigationBar:
             widget.showBottomNavBar ? _buildBottomNav(context) : null,
-        floatingActionButton: !widget.showFloatingAction
-            ? null
-            : FloatingActionButton(
-                onPressed: () {},
-                child: BlocConsumer<WatchChatStreamCubit, WatchChatStreamState>(
-                  listener: (context, state) {},
-                  builder: (context, state) {
-                    // if (state is SubjectFailed) {
-                    //   return ErrorOutput(message: state.message);
-                    // }
-                    if (state is WatchChatStreamComplete) {
-                      final currentUserId =
-                          getIt<FirebaseAuth>().currentUser?.uid;
-
-                      final chats = state.chats
-                          .where(
-                            (chat) => chat.members.any(
-                              (member) => member['userId'] == currentUserId,
-                            ),
-                          )
-                          .toList();
-                      String unreadCount = '';
-                      ChatEntity? chat;
-
-                      if (chats.isNotEmpty) {
-                        chat = chats[0];
-                        unreadCount = (chat.unreadCount[getIt<FirebaseAuth>()
-                                        .currentUser
-                                        ?.uid] ??
-                                    0) >
-                                0
-                            ? (chat.unreadCount[getIt<FirebaseAuth>()
-                                        .currentUser
-                                        ?.uid] ??
-                                    0)
-                                .toString()
-                            : '';
-                      }
-                      return Stack(
-                        children: [
-                          BlocListener<StartChatCubit, StartChatState>(
-                            listener: (context, state) {
-                              if (state is StartChatLoading) {
-                                PlatformDialog.showLoadingDialog(
-                                  context: context,
-                                  message: "Initiating Chat...",
-                                );
-                              }
-
-                              if (state is StartChatComplete) {
-                                context.pop();
-                                context.push(
-                                  '${FitFlexClientProfilePage.route}/${FitFlexClientChatWindowPage.route}',
-                                  extra: {
-                                    'chat': chat,
-                                  },
-                                );
-                              }
-
-                              if (state is StartChatError) {
-                                context.pop(); // Dismiss loading dialog
-                                PlatformDialog.showAlertDialog(
-                                  context: context,
-                                  title: "Chat",
-                                  message: state.failure.message ??
-                                      "Failed to start chat",
-                                );
-                              }
-                            },
-                            child: IconButton(
-                              onPressed: () {
-                                if (chat != null) {
-                                  context.push(
-                                    '${FitFlexClientProfilePage.route}/${FitFlexClientChatWindowPage.route}',
-                                    extra: {
-                                      'chat': chat,
-                                    },
-                                  );
-                                } else {
-                                  final clientId = currentUserId ??
-                                      getIt<SharedPrefsUtil>().getAuthUid();
-                                  final clientName =
-                                      getIt<SharedPrefsUtil>().getUserName();
-                                  final trainerId =
-                                      getIt<SharedPrefsUtil>().getTrainerId();
-
-                                  final chat = ChatEntity(
-                                    id: '',
-                                    members: [
-                                      {
-                                        'userId': clientId,
-                                        'userName': clientName,
-                                      },
-                                      {
-                                        'userId': trainerId,
-                                        'userName': "Trainer",
-                                      },
-                                    ],
-                                    lastMessage: 'No messages yet..',
-                                    lastSender: clientId ?? '',
-                                    lastTimestamp: DateTime.now(),
-                                    unreadCount: {
-                                      clientId ?? 'N/A': 0,
-                                      trainerId ?? "N/A": 0
-                                    },
-                                  );
-                                  context
-                                      .read<StartChatCubit>()
-                                      .startChat(chat);
-                                }
-                              },
-                              icon: Icon(Icons.chat_bubble),
-                            ),
-                          ),
-                          if (unreadCount.isNotEmpty)
-                            Positioned(
-                              right: 0,
-                              top: 0,
-                              child: CircleAvatar(
-                                backgroundColor: FitFlexTokens.coralDeep,
-                                minRadius: 12,
-                                child: Center(
-                                  child: Text(
-                                    unreadCount,
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            )
-                        ],
-                      );
-                    }
-                    return CupertinoActivityIndicator();
-                  },
-                ),
-              ),
         body: widget.navigationShell,
       ),
     );

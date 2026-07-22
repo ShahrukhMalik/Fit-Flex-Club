@@ -138,8 +138,16 @@ class _FitFlexClientChatWindowPageState
         onPopInvokedWithResult: (didPop, result) {
           print(didPop);
         },
-        child: Scaffold(
-          body:
+        child: Container(
+          decoration: const BoxDecoration(
+            image: DecorationImage(
+              image: AssetImage('assets/images/chat_bg_fit_flex_club.png'),
+              fit: BoxFit.cover,
+            ),
+          ),
+          child: Scaffold(
+            backgroundColor: Colors.transparent,
+            body:
               // BlocConsumer<GetChatCubit, GetChatState>(
               //   listener: (context, state) {
               //     // if (state is GetChatComplete) {
@@ -171,17 +179,10 @@ class _FitFlexClientChatWindowPageState
               Expanded(
                 child: Stack(
                   children: [
-                    Positioned.fill(
-                      child: Image.asset(
-                        'assets/images/chat_bg_fit_flex_club.png',
-                        fit: BoxFit.cover,
-                      ),
-                    ),
-
                     ///
                     if (chat != null) ...[
                       Positioned.fill(
-                        bottom: 190,
+                        bottom: 76,
                         child: BlocConsumer<WatchMessagesbyChatIdCubit,
                             WatchMessagesbyChatIdState>(
                           listener: (context, state) {
@@ -400,7 +401,7 @@ class _FitFlexClientChatWindowPageState
 
                       ///
                       Positioned(
-                        bottom: 120,
+                        bottom: 12,
                         left: 20,
                         right: 70,
                         child: Row(
@@ -471,7 +472,7 @@ class _FitFlexClientChatWindowPageState
                         ),
                       ),
                       Positioned(
-                        bottom: 120,
+                        bottom: 12,
                         right: 10,
                         child: ValueListenableBuilder(
                           valueListenable: showMessageSendIcon,
@@ -588,6 +589,7 @@ class _FitFlexClientChatWindowPageState
                 ),
               ),
             ],
+          ),
           ),
         ),
       ),

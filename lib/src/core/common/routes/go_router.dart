@@ -14,6 +14,7 @@ import 'package:fit_flex_club/src/features/broadcast/presentation/pages/fit_flex
 import 'package:fit_flex_club/src/features/broadcast/presentation/pages/fit_flex_view_image_page.dart';
 import 'package:fit_flex_club/src/features/broadcast/presentation/pages/fit_flex_view_video_page.dart';
 import 'package:fit_flex_club/src/features/chat/presentation/pages/fit_flex_chat_window_page.dart';
+import 'package:fit_flex_club/src/features/chat/presentation/pages/fit_flex_client_chat_tab.dart';
 import 'package:fit_flex_club/src/features/chat/presentation/pages/fit_flex_client_chat_window_page.dart';
 import 'package:fit_flex_club/src/features/chat/presentation/pages/fit_flex_one_to_one_chat_page.dart';
 import 'package:fit_flex_club/src/features/client_management/presentation/pages/fit_flex_client_assigned_workout_plan_page.dart';
@@ -497,7 +498,7 @@ GoRouter goRouter(appState) {
           final showBottomNavBar = (route == FitFlexClientProfilePage.route) ||
               (route == FitFlexClientWorkoutHistoryPage.route ||
                   (route == FitFlexAnnouncementsPage.clientRoute)) ||
-              route!.contains(FitFlexClientChatWindowPage.route);
+              (route == FitFlexClientChatTab.route);
           return FitFlexClientDashboardPage(
             navigationShell: navigationShell,
             showBottomNavBar: showBottomNavBar,
@@ -646,6 +647,18 @@ GoRouter goRouter(appState) {
                 pageBuilder: (context, state) => TransitionPage(
                   key: state.pageKey,
                   child: FitFlexAnnouncementsPage(),
+                ),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            navigatorKey: GlobalKey<NavigatorState>(debugLabel: 'clientChat'),
+            routes: [
+              GoRoute(
+                path: FitFlexClientChatTab.route,
+                pageBuilder: (context, state) => TransitionPage(
+                  key: state.pageKey,
+                  child: FitFlexClientChatTab(),
                 ),
               ),
             ],
