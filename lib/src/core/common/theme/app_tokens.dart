@@ -80,4 +80,61 @@ class FitFlexTokens {
           offset: const Offset(0, 6),
         ),
       ];
+
+  // --- Spacing scale (4pt grid, 8pt rhythm) ---
+  // Every padding/margin/gap in the app must come from this scale. No ad-hoc
+  // values like 5, 9, 13, 15 — snap to the nearest step.
+  static const double space4 = 4;
+  static const double space8 = 8;
+  static const double space12 = 12;
+  static const double space16 = 16;
+  static const double space20 = 20;
+  static const double space24 = 24;
+  static const double space32 = 32;
+
+  // --- Radius scale ---
+  // sm: chips/tags · md: inputs/icon tiles · lg: cards · xl: sheets/heroes ·
+  // pill: fully-rounded controls.
+  static const double radiusSm = 8;
+  static const double radiusMd = 12;
+  static const double radiusLg = 16;
+  static const double radiusXl = 24;
+  static const double radiusHero = 32;
+  static const double radiusPill = 100;
+
+  // --- Component metrics ---
+  /// Standard interior padding for cards.
+  static const double cardPadding = 16;
+
+  /// Standard square icon tile inside cards.
+  static const double iconTile = 48;
+
+  /// Minimum tap-target dimension (Fitts's law / platform guidelines).
+  static const double minTouch = 48;
+
+  // --- Type scale ---
+  // Exactly three weights (w400 / w500 / w600) and a fixed set of sizes.
+  // Roles, not sizes, are the API: pick the role that matches the content.
+  static const TextStyle display = TextStyle(
+      fontSize: 28, fontWeight: FontWeight.w600, color: ink, height: 1.2);
+  static const TextStyle headline = TextStyle(
+      fontSize: 24, fontWeight: FontWeight.w600, color: ink, height: 1.25);
+  static const TextStyle title = TextStyle(
+      fontSize: 20, fontWeight: FontWeight.w600, color: ink, height: 1.3);
+  static const TextStyle titleSm = TextStyle(
+      fontSize: 17, fontWeight: FontWeight.w600, color: ink, height: 1.3);
+  static const TextStyle bodyStrong = TextStyle(
+      fontSize: 15, fontWeight: FontWeight.w600, color: ink, height: 1.4);
+  static const TextStyle body = TextStyle(
+      fontSize: 15, fontWeight: FontWeight.w400, color: ink, height: 1.5);
+  static const TextStyle label = TextStyle(
+      fontSize: 13, fontWeight: FontWeight.w500, color: ink, height: 1.4);
+  static const TextStyle caption = TextStyle(
+      fontSize: 12, fontWeight: FontWeight.w400, color: inkSoft, height: 1.4);
+  static const TextStyle overline = TextStyle(
+      fontSize: 11,
+      fontWeight: FontWeight.w500,
+      color: inkSoft,
+      height: 1.4,
+      letterSpacing: 0.5);
 }
