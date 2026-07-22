@@ -40,9 +40,6 @@ class _WorkoutHistoryFeedState extends State<WorkoutHistoryFeed> {
       ..sort((a, b) => b.workoutLogDate.compareTo(a.workoutLogDate));
   }
 
-  bool _trainedOn(DateTime day) =>
-      _sorted.any((h) => _sameDay(h.workoutLogDate, day));
-
   String _sectionLabel(DateTime d) {
     final now = DateTime.now();
     if (_sameDay(d, now)) return 'Today';
@@ -140,10 +137,9 @@ class _WorkoutHistoryFeedState extends State<WorkoutHistoryFeed> {
   }
 
   Widget _dateStrip() {
-    final days = List.generate(
-      14,
-      (i) => DateTime.now().subtract(Duration(days: i)),
-    );
+    // Every logged day (newest first), so the quick-jump reaches the whole
+    // history — not an arbitrary recent window.
+    final loggedDays = _sorted.map((h) => h.workoutLogDate).toList();
     return SizedBox(
       height: 60,
       child: ListView(
@@ -155,11 +151,10 @@ class _WorkoutHistoryFeedState extends State<WorkoutHistoryFeed> {
             onTap: () => setState(() => _selectedDay = null),
           ),
           const SizedBox(width: FitFlexTokens.space8),
-          ...days.map((d) => Padding(
+          ...loggedDays.map((d) => Padding(
                 padding: const EdgeInsets.only(right: FitFlexTokens.space8),
                 child: _DayChip(
                   day: d,
-                  trained: _trainedOn(d),
                   selected: _sameDay(d, _selectedDay),
                   onTap: () => setState(() => _selectedDay = d),
                 ),
@@ -266,12 +261,10 @@ class _AllChip extends StatelessWidget {
 
 class _DayChip extends StatelessWidget {
   final DateTime day;
-  final bool trained;
   final bool selected;
   final VoidCallback onTap;
   const _DayChip({
     required this.day,
-    required this.trained,
     required this.selected,
     required this.onTap,
   });
@@ -279,12 +272,12 @@ class _DayChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Color dayColor = selected ? FitFlexTokens.ink : FitFlexTokens.onInk;
-    final Color dowColor =
+    final Color monthColor =
         selected ? FitFlexTokens.peachTextDeep : FitFlexTokens.onInkMuted;
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        width: 46,
+        width: 50,
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: selected
@@ -295,22 +288,11 @@ class _DayChip extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text(intl.DateFormat('EEE').format(day),
-                style: FitFlexTokens.overline.copyWith(color: dowColor)),
-            const SizedBox(height: 1),
+            Text(intl.DateFormat('MMM').format(day).toUpperCase(),
+                style: FitFlexTokens.overline.copyWith(color: monthColor)),
+            const SizedBox(height: 2),
             Text('${day.day}',
                 style: FitFlexTokens.bodyStrong.copyWith(color: dayColor)),
-            const SizedBox(height: 4),
-            Container(
-              width: 5,
-              height: 5,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: trained
-                    ? (selected ? FitFlexTokens.ink : FitFlexTokens.peach)
-                    : Colors.transparent,
-              ),
-            ),
           ],
         ),
       ),
