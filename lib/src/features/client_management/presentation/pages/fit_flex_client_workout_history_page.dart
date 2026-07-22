@@ -35,59 +35,18 @@ class _FitFlexClientWorkoutHistoryPageState
       backgroundColor: FitFlexTokens.surface,
       body: BlocBuilder<WorkoutHistoryBloc, WorkoutHistoryState>(
         builder: (context, state) {
-          final complete = state is GetWorkoutHistoryComplete;
-          final histories = complete
-              ? (state.workoutHistory ?? const <WorkoutHistoryModel?>[])
-                  .whereType<WorkoutHistoryModel>()
-                  .toList()
-              : <WorkoutHistoryModel>[];
-          return Column(
-            children: [
-              _header(histories.length),
-              Expanded(
-                child: complete
-                    ? WorkoutHistoryFeed(histories: histories)
-                    : _loading(),
-              ),
-            ],
-          );
+          if (state is GetWorkoutHistoryComplete) {
+            final histories =
+                (state.workoutHistory ?? const <WorkoutHistoryModel?>[])
+                    .whereType<WorkoutHistoryModel>()
+                    .toList();
+            return WorkoutHistoryFeed(
+              title: 'Workout history',
+              histories: histories,
+            );
+          }
+          return SafeArea(child: _loading());
         },
-      ),
-    );
-  }
-
-  Widget _header(int count) {
-    return Container(
-      width: double.infinity,
-      decoration: const BoxDecoration(
-        color: FitFlexTokens.ink,
-        borderRadius: BorderRadius.vertical(
-            bottom: Radius.circular(FitFlexTokens.radiusXl)),
-      ),
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            FitFlexTokens.space20,
-            FitFlexTokens.space16,
-            FitFlexTokens.space20,
-            FitFlexTokens.space16,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Workout history',
-                  style:
-                      FitFlexTokens.title.copyWith(color: FitFlexTokens.onInk)),
-              const SizedBox(height: FitFlexTokens.space4),
-              Text(
-                '$count session${count == 1 ? '' : 's'} logged',
-                style: FitFlexTokens.caption
-                    .copyWith(color: FitFlexTokens.onInkMuted),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

@@ -4,11 +4,22 @@ import 'package:fit_flex_club/src/features/workout_history/presentation/widgets/
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' as intl;
 
-/// Reverse-chronological workout history: a slim date strip for quick jumping,
-/// and a feed grouped by day (newest first). Shared by client and trainer.
+/// Reverse-chronological workout history: an ink header with title, a stat and
+/// a slim date strip, over a feed grouped by day (newest first). Self-contained
+/// and shared by the client and trainer screens.
 class WorkoutHistoryFeed extends StatefulWidget {
   final List<WorkoutHistoryModel> histories;
-  const WorkoutHistoryFeed({super.key, required this.histories});
+  final String title;
+  final bool showBack;
+  final VoidCallback? onBack;
+
+  const WorkoutHistoryFeed({
+    super.key,
+    required this.histories,
+    required this.title,
+    this.showBack = false,
+    this.onBack,
+  });
 
   @override
   State<WorkoutHistoryFeed> createState() => _WorkoutHistoryFeedState();
@@ -50,14 +61,14 @@ class _WorkoutHistoryFeedState extends State<WorkoutHistoryFeed> {
 
     return Column(
       children: [
-        _dateStrip(),
+        _header(sorted.length),
         Expanded(
           child: visible.isEmpty
               ? _emptyState()
               : ListView.builder(
                   padding: const EdgeInsets.fromLTRB(
                     FitFlexTokens.space16,
-                    FitFlexTokens.space12,
+                    FitFlexTokens.space16,
                     FitFlexTokens.space16,
                     FitFlexTokens.space24,
                   ),
@@ -69,17 +80,75 @@ class _WorkoutHistoryFeedState extends State<WorkoutHistoryFeed> {
     );
   }
 
+  Widget _header(int count) {
+    return Container(
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        color: FitFlexTokens.ink,
+        borderRadius: BorderRadius.vertical(
+            bottom: Radius.circular(FitFlexTokens.radiusXl)),
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.only(
+            top: FitFlexTokens.space16,
+            bottom: FitFlexTokens.space16,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: FitFlexTokens.space16),
+                child: Row(
+                  children: [
+                    if (widget.showBack) ...[
+                      GestureDetector(
+                        onTap: widget.onBack,
+                        child: const Icon(Icons.arrow_back_rounded,
+                            color: FitFlexTokens.onInk, size: 22),
+                      ),
+                      const SizedBox(width: FitFlexTokens.space12),
+                    ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(widget.title,
+                              style: FitFlexTokens.title
+                                  .copyWith(color: FitFlexTokens.onInk)),
+                          const SizedBox(height: 2),
+                          Text(
+                            '$count session${count == 1 ? '' : 's'} logged',
+                            style: FitFlexTokens.caption
+                                .copyWith(color: FitFlexTokens.onInkMuted),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: FitFlexTokens.space16),
+              _dateStrip(),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _dateStrip() {
     final days = List.generate(
       14,
       (i) => DateTime.now().subtract(Duration(days: i)),
     );
     return SizedBox(
-      height: 76,
+      height: 60,
       child: ListView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(
-            horizontal: FitFlexTokens.space16, vertical: FitFlexTokens.space12),
+        padding: const EdgeInsets.symmetric(horizontal: FitFlexTokens.space16),
         children: [
           _AllChip(
             selected: _selectedDay == null,
@@ -179,16 +248,15 @@ class _AllChip extends StatelessWidget {
         alignment: Alignment.center,
         padding: const EdgeInsets.symmetric(horizontal: FitFlexTokens.space16),
         decoration: BoxDecoration(
-          color: selected ? FitFlexTokens.ink : FitFlexTokens.card,
+          color: selected
+              ? FitFlexTokens.peach
+              : FitFlexTokens.onInk.withValues(alpha: 0.10),
           borderRadius: BorderRadius.circular(FitFlexTokens.radiusMd),
-          border: Border.all(
-            color: selected ? FitFlexTokens.ink : FitFlexTokens.cardBorder,
-          ),
         ),
         child: Text(
           'All',
           style: FitFlexTokens.label.copyWith(
-            color: selected ? FitFlexTokens.onInk : FitFlexTokens.ink,
+            color: selected ? FitFlexTokens.ink : FitFlexTokens.onInk,
           ),
         ),
       ),
@@ -210,28 +278,26 @@ class _DayChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color bg = selected ? FitFlexTokens.ink : FitFlexTokens.card;
-    final Color dayColor = selected ? FitFlexTokens.onInk : FitFlexTokens.ink;
+    final Color dayColor = selected ? FitFlexTokens.ink : FitFlexTokens.onInk;
     final Color dowColor =
-        selected ? FitFlexTokens.onInkMuted : FitFlexTokens.inkSoft;
+        selected ? FitFlexTokens.peachTextDeep : FitFlexTokens.onInkMuted;
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        width: 48,
+        width: 46,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: bg,
+          color: selected
+              ? FitFlexTokens.peach
+              : FitFlexTokens.onInk.withValues(alpha: 0.08),
           borderRadius: BorderRadius.circular(FitFlexTokens.radiusMd),
-          border: Border.all(
-            color: selected ? FitFlexTokens.ink : FitFlexTokens.cardBorder,
-          ),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(intl.DateFormat('EEE').format(day),
                 style: FitFlexTokens.overline.copyWith(color: dowColor)),
-            const SizedBox(height: 2),
+            const SizedBox(height: 1),
             Text('${day.day}',
                 style: FitFlexTokens.bodyStrong.copyWith(color: dayColor)),
             const SizedBox(height: 4),
@@ -241,7 +307,7 @@ class _DayChip extends StatelessWidget {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: trained
-                    ? FitFlexTokens.peach
+                    ? (selected ? FitFlexTokens.ink : FitFlexTokens.peach)
                     : Colors.transparent,
               ),
             ),

@@ -48,17 +48,26 @@ String historySetActual(ExerciseModel ex, SetModel set) {
   return '';
 }
 
-/// A single logged exercise in the workout-history view.
+/// A single logged exercise in the workout-history feed.
 ///
-/// Shared by the client and trainer history screens so both stay identical and
-/// consistent with the exercise/plan card language (token scales + type roles).
-class WorkoutHistoryCard extends StatelessWidget {
+/// Collapsed by default to a scannable summary row (icon · name · %); tapping
+/// expands the per-set breakdown (progressive disclosure). Shared by the client
+/// and trainer history screens.
+class WorkoutHistoryCard extends StatefulWidget {
   final ExerciseModel exercise;
 
   const WorkoutHistoryCard({super.key, required this.exercise});
 
   @override
+  State<WorkoutHistoryCard> createState() => _WorkoutHistoryCardState();
+}
+
+class _WorkoutHistoryCardState extends State<WorkoutHistoryCard> {
+  bool _expanded = false;
+
+  @override
   Widget build(BuildContext context) {
+    final exercise = widget.exercise;
     final overall = historyExerciseCompletion(exercise);
     final isDurationOnly = historyTracks(exercise, 'duration') &&
         !historyTracks(exercise, 'weight') &&
@@ -66,59 +75,100 @@ class WorkoutHistoryCard extends StatelessWidget {
 
     return Container(
       margin: const EdgeInsets.only(bottom: FitFlexTokens.space12),
-      padding: const EdgeInsets.all(FitFlexTokens.cardPadding),
       decoration: BoxDecoration(
         color: FitFlexTokens.card,
         borderRadius: BorderRadius.circular(FitFlexTokens.radiusLg),
         border: Border.all(color: FitFlexTokens.cardBorder, width: 1),
       ),
+      clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                width: FitFlexTokens.iconTile,
-                height: FitFlexTokens.iconTile,
-                decoration: BoxDecoration(
-                  color: FitFlexTokens.peachTint,
-                  borderRadius: BorderRadius.circular(FitFlexTokens.radiusMd),
-                ),
-                child: Icon(
-                  isDurationOnly
-                      ? Icons.timer_outlined
-                      : Icons.fitness_center_rounded,
-                  color: FitFlexTokens.peachDeep,
-                  size: 24,
-                ),
+          InkWell(
+            onTap: () => setState(() => _expanded = !_expanded),
+            child: Padding(
+              padding: const EdgeInsets.all(FitFlexTokens.space12),
+              child: Row(
+                children: [
+                  Container(
+                    width: FitFlexTokens.iconTile,
+                    height: FitFlexTokens.iconTile,
+                    decoration: BoxDecoration(
+                      color: FitFlexTokens.peachTint,
+                      borderRadius:
+                          BorderRadius.circular(FitFlexTokens.radiusMd),
+                    ),
+                    child: Icon(
+                      isDurationOnly
+                          ? Icons.timer_outlined
+                          : Icons.fitness_center_rounded,
+                      color: FitFlexTokens.peachDeep,
+                      size: 24,
+                    ),
+                  ),
+                  const SizedBox(width: FitFlexTokens.space12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(exercise.name ?? '',
+                            style: FitFlexTokens.bodyStrong),
+                        Text(
+                          '${exercise.sets.length} set${exercise.sets.length == 1 ? '' : 's'}'
+                          '${(exercise.muscleGroup ?? '').isNotEmpty ? ' · ${exercise.muscleGroup}' : ''}',
+                          style: FitFlexTokens.caption,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: FitFlexTokens.space8),
+                  _CompletionBadge(percent: overall.round()),
+                  const SizedBox(width: FitFlexTokens.space4),
+                  Icon(
+                    _expanded
+                        ? Icons.keyboard_arrow_up_rounded
+                        : Icons.keyboard_arrow_down_rounded,
+                    color: FitFlexTokens.inkSoft,
+                    size: 20,
+                  ),
+                ],
               ),
-              const SizedBox(width: FitFlexTokens.space12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(exercise.name ?? '', style: FitFlexTokens.bodyStrong),
-                    if ((exercise.muscleGroup ?? '').isNotEmpty)
-                      Text(exercise.muscleGroup!, style: FitFlexTokens.caption),
-                  ],
-                ),
-              ),
-              _CompletionBadge(percent: overall.round()),
-            ],
+            ),
           ),
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: FitFlexTokens.space12),
-            child: Divider(
-                height: 1, thickness: 1, color: FitFlexTokens.cardBorder),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOut,
+            alignment: Alignment.topCenter,
+            child: _expanded
+                ? Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      FitFlexTokens.space12,
+                      0,
+                      FitFlexTokens.space12,
+                      FitFlexTokens.space8,
+                    ),
+                    child: Column(
+                      children: [
+                        const Divider(
+                            height: 1,
+                            thickness: 1,
+                            color: FitFlexTokens.cardBorder),
+                        const SizedBox(height: FitFlexTokens.space8),
+                        ...exercise.sets.asMap().entries.map((entry) {
+                          final pct =
+                              historySetCompletion(exercise, entry.value)
+                                  .round();
+                          return _SetRow(
+                            index: entry.key,
+                            actual: historySetActual(exercise, entry.value),
+                            percent: pct,
+                          );
+                        }),
+                      ],
+                    ),
+                  )
+                : const SizedBox(width: double.infinity),
           ),
-          ...exercise.sets.asMap().entries.map((entry) {
-            final pct = historySetCompletion(exercise, entry.value).round();
-            return _SetRow(
-              index: entry.key,
-              actual: historySetActual(exercise, entry.value),
-              percent: pct,
-            );
-          }),
         ],
       ),
     );

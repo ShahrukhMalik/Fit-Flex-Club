@@ -1,5 +1,4 @@
 import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
-import 'package:fit_flex_club/src/core/common/widgets/platform_appbar.dart';
 import 'package:fit_flex_club/src/features/client_profile/domain/entities/client_entity.dart';
 import 'package:fit_flex_club/src/features/workout_history/data/models/workout_history_model.dart';
 import 'package:fit_flex_club/src/features/workout_history/presentation/widgets/workout_history_feed_widget.dart';
@@ -23,13 +22,12 @@ class FitFlexTrainerHistoryPage extends StatelessWidget {
     final name = client.username;
     return Scaffold(
       backgroundColor: FitFlexTokens.surface,
-      appBar: PlatformAppbar.basicAppBar(
+      body: WorkoutHistoryFeed(
         title: name == null ? 'Workout history' : "$name's history",
-        context: context,
-        onLeadingPressed: () => context.pop(),
-        backgroundColor: FitFlexTokens.ink,
+        showBack: true,
+        onBack: () => context.pop(),
+        histories: histories,
       ),
-      body: WorkoutHistoryFeed(histories: histories),
     );
   }
 }
