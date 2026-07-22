@@ -40,6 +40,32 @@ class _WorkoutHistoryFeedState extends State<WorkoutHistoryFeed> {
       ..sort((a, b) => b.workoutLogDate.compareTo(a.workoutLogDate));
   }
 
+  Future<void> _pickDate(BuildContext context) async {
+    final now = DateTime.now();
+    final sorted = _sorted;
+    final earliest =
+        sorted.isEmpty ? DateTime(now.year - 1) : sorted.last.workoutLogDate;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDay ?? now,
+      firstDate: DateTime(earliest.year, earliest.month, earliest.day),
+      lastDate: now,
+      helpText: 'Jump to a date',
+      builder: (context, child) => Theme(
+        data: Theme.of(context).copyWith(
+          colorScheme: const ColorScheme.light(
+            primary: FitFlexTokens.peach,
+            onPrimary: FitFlexTokens.ink,
+            surface: FitFlexTokens.surface,
+            onSurface: FitFlexTokens.ink,
+          ),
+        ),
+        child: child!,
+      ),
+    );
+    if (picked != null && mounted) setState(() => _selectedDay = picked);
+  }
+
   String _sectionLabel(DateTime d) {
     final now = DateTime.now();
     if (_sameDay(d, now)) return 'Today';
@@ -122,6 +148,20 @@ class _WorkoutHistoryFeedState extends State<WorkoutHistoryFeed> {
                                 .copyWith(color: FitFlexTokens.onInkMuted),
                           ),
                         ],
+                      ),
+                    ),
+                    const SizedBox(width: FitFlexTokens.space12),
+                    GestureDetector(
+                      onTap: () => _pickDate(context),
+                      child: Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: FitFlexTokens.onInk.withValues(alpha: 0.10),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.calendar_month_rounded,
+                            color: FitFlexTokens.onInk, size: 20),
                       ),
                     ),
                   ],
