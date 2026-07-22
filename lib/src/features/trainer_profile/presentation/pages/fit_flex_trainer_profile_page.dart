@@ -1,8 +1,7 @@
 import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
+import 'package:fit_flex_club/src/core/common/widgets/fit_flex_header.dart';
 import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platfom_loader.dart';
-import 'package:fit_flex_club/src/core/common/widgets/platform_appbar.dart';
-import 'package:fit_flex_club/src/core/common/widgets/platform_button.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_textfields.dart';
 import 'package:fit_flex_club/src/features/authentication/presentation/bloc/authentication_bloc.dart';
 import 'package:fit_flex_club/src/features/authentication/presentation/widgets/settings_bottomsheet.dart';
@@ -77,22 +76,19 @@ class _GymClientsDashboardState extends State<GymClientsDashboard> {
       },
       child: Scaffold(
         backgroundColor: widget.colorScheme.surface,
-        appBar: PlatformAppbar.basicAppBar(
-          automaticallyImplyLeading: false,
-          backgroundColor: FitFlexTokens.ink,
-          title: "Client Profiles",
-          context: context,
-          trailing: PlatformButton().buildButton(
-            context: context,
-            type: ButtonType.icon,
-            icon: Icons.settings,
-            foregroundColor: FitFlexTokens.peachSoft,
-            text: "",
-            onPressed: () => showAccountOptionsBottomSheet(context),
-          )!,
-        ),
-        body: SafeArea(
-          child: Padding(
+        body: Column(
+          children: [
+            FitFlexHeader(
+              title: 'Client profiles',
+              actions: [
+                FitFlexHeaderAction(
+                  icon: Icons.settings,
+                  onTap: () => showAccountOptionsBottomSheet(context),
+                ),
+              ],
+            ),
+            Expanded(
+              child: Padding(
             padding: const EdgeInsets.all(16.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -184,6 +180,8 @@ class _GymClientsDashboardState extends State<GymClientsDashboard> {
             ),
           ),
         ),
+            ],
+          ),
         // FAB for quick actions
         // floatingActionButton: FloatingActionButton(
         //   onPressed: () {},

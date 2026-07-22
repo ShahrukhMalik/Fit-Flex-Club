@@ -1,9 +1,9 @@
 import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
+import 'package:fit_flex_club/src/core/common/widgets/fit_flex_header.dart';
 import 'dart:io';
 
 import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platfom_loader.dart';
-import 'package:fit_flex_club/src/core/common/widgets/platform_appbar.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_button.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_dialog.dart';
 import 'package:fit_flex_club/src/features/client_management/presentation/pages/fit_flex_client_profile_page.dart';
@@ -379,20 +379,22 @@ class _FitFlexTrainerClientDetailsPageState
         if (context.canPop() && !didPop) context.pop();
       },
       child: Scaffold(
-        appBar: PlatformAppbar.basicAppBar(
-          title: "Client Details Page",
-          context: context,
-          backgroundColor: FitFlexTokens.ink,
-          onLeadingPressed: () {
-            if (context.canPop()) context.pop();
-            if (fetchClients.value) {
-              context.read<TrainerProfileBloc>().add(
-                    TrainerProfileGetClientsEvent(),
-                  );
-            }
-          },
-        ),
-        body: ClientEntityCompactWidget(
+        body: Column(
+          children: [
+            FitFlexHeader(
+              title: 'Client details',
+              showBack: true,
+              onBack: () {
+                if (context.canPop()) context.pop();
+                if (fetchClients.value) {
+                  context.read<TrainerProfileBloc>().add(
+                        TrainerProfileGetClientsEvent(),
+                      );
+                }
+              },
+            ),
+            Expanded(
+              child: ClientEntityCompactWidget(
           exercises: exercises,
           fetchClients: fetchClients,
           isUserActive: isUserActive,
@@ -424,6 +426,9 @@ class _FitFlexTrainerClientDetailsPageState
               },
             );
           },
+        ),
+            ),
+          ],
         ),
       ),
     );

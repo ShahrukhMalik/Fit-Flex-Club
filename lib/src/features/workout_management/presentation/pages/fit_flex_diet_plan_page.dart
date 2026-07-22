@@ -1,9 +1,9 @@
 import 'dart:convert';
+import 'package:fit_flex_club/src/core/common/widgets/fit_flex_header.dart';
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platfom_loader.dart';
-import 'package:fit_flex_club/src/core/common/widgets/platform_appbar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_pdfview/flutter_pdfview.dart';
 import 'package:go_router/go_router.dart';
@@ -54,13 +54,15 @@ class _FitFlexDietPlanPageState extends State<FitFlexDietPlanPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: FitFlexTokens.surface,
-      appBar: PlatformAppbar.basicAppBar(
-        title: "Diet Plan",
-        context: context,
-        backgroundColor: FitFlexTokens.ink,
-        onLeadingPressed: () => context.pop(),
-      ),
-      body: ValueListenableBuilder(
+      body: Column(
+        children: [
+          FitFlexHeader(
+            title: 'Diet plan',
+            showBack: true,
+            onBack: () => context.pop(),
+          ),
+          Expanded(
+            child: ValueListenableBuilder(
         valueListenable: _pdfFilePath,
         builder: (context, pdfFilePath, _) {
           if (pdfFilePath == null) {
@@ -153,6 +155,9 @@ class _FitFlexDietPlanPageState extends State<FitFlexDietPlanPage> {
             );
           }
         },
+      ),
+          ),
+        ],
       ),
     );
   }
