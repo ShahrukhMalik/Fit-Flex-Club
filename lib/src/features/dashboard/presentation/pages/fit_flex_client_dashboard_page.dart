@@ -455,167 +455,126 @@ class _FitFlexClientDashboardPageState
     extends State<FitFlexClientDashboardPage> {
   final ValueNotifier<int> selectedIndex = ValueNotifier<int>(0);
 
-  // Track icon positions/sizes
-  final List<GlobalKey> _iconKeys = List.generate(3, (_) => GlobalKey());
-  double _indicatorX = 0;
-  double _indicatorSize = 10; // default size
-
-  final GlobalKey _parentKey = GlobalKey();
-
   @override
   void initState() {
     super.initState();
     selectedIndex.value = widget.navigationShell.currentIndex;
     context.read<WatchChatStreamCubit>().getChats();
-
-    // calculate initial position after first build
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _moveIndicatorTo(selectedIndex.value);
-    });
   }
 
-  void _moveIndicatorTo(int index) {
-    final key = _iconKeys[index];
-    final box = key.currentContext?.findRenderObject() as RenderBox?;
-    final parentBox =
-        _parentKey.currentContext?.findRenderObject() as RenderBox?;
-
-    if (box != null && parentBox != null) {
-      // Get the icon position relative to the parent container
-      final position = box.localToGlobal(Offset.zero, ancestor: parentBox);
-
-      setState(() {
-        // icon center relative to parent
-        final iconCenterX = position.dx + box.size.width / 2;
-
-        // indicator should align its center with icon center
-        _indicatorSize = box.size.width; // OR clamp if you want
-        _indicatorX = iconCenterX - _indicatorSize / 2;
-      });
+  void _onTabTap(int index) {
+    selectedIndex.value = index;
+    widget.navigationShell.goBranch(
+      index,
+      initialLocation: index == widget.navigationShell.currentIndex,
+    );
+    if (index == 0) {
+      context.read<WorkoutManagementBloc>().add(
+            GetWorkoutPlansForClientEvent(
+              clientId: getIt<FirebaseAuth>().currentUser!.uid,
+            ),
+          );
+    }
+    if (index == 1) {
+      context.read<WorkoutHistoryBloc>().add(
+            GetWorkoutHistoryEvent(
+              cliendId: getIt<FirebaseAuth>().currentUser?.uid,
+            ),
+          );
     }
   }
 
-  Widget _buildBottomNavOverlay(BuildContext context) {
+  Widget _buildBottomNav(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 75, vertical: 10),
-      padding: const EdgeInsets.all(5),
       decoration: BoxDecoration(
-        color: FitFlexTokens.ink,
-        borderRadius: BorderRadius.circular(100),
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF33374A), FitFlexTokens.ink],
+        ),
+        // borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+        border: Border(
+          top: BorderSide(color: FitFlexTokens.onInk.withValues(alpha: 0.06)),
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.2),
-            spreadRadius: 2,
-            blurRadius: 10,
-            offset: const Offset(0, 3),
+            color: FitFlexTokens.ink.withValues(alpha: 0.18),
+            blurRadius: 20,
+            offset: const Offset(0, -6),
           ),
         ],
       ),
-      child: Stack(
-        alignment: Alignment.center,
-        key: _parentKey,
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          // moving indicator
-          ValueListenableBuilder<int>(
-            valueListenable: selectedIndex,
-            builder: (context, currentIndex, _) {
-              return AnimatedPositioned(
-                duration: const Duration(milliseconds: 300),
-                curve: Curves.easeInOut,
-                left: _indicatorX,
-                child: Container(
-                  width: 35,
-                  height: 35,
-                  decoration: BoxDecoration(
-                    color: FitFlexTokens.surface
-                        .withValues(alpha: 0.2),
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              );
-            },
-          ),
-          // icons
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              _buildIcon(0, Icons.person, widget.navigationShell),
-              _buildIcon(1, Icons.history_rounded, widget.navigationShell),
-              _buildIcon(2, Icons.campaign_rounded, widget.navigationShell),
-            ],
-          ),
+          _navItem(0, Icons.home_rounded, 'Home'),
+          _navItem(1, Icons.history_rounded, 'History'),
+          _navItem(2, Icons.campaign_rounded, 'Updates'),
         ],
       ),
     );
   }
 
-  Widget _buildIcon(
-    int index,
-    IconData icon,
-    StatefulNavigationShell navigationShell,
-  ) {
-    return GestureDetector(
-      onTap: () {
-        selectedIndex.value = index;
-        navigationShell.goBranch(
-          index,
-          initialLocation: index == navigationShell.currentIndex,
-        );
-        _moveIndicatorTo(index); // update indicator position
-
-        if (index == 0) {
-          context.read<WorkoutManagementBloc>().add(
-                GetWorkoutPlansForClientEvent(
-                  clientId: getIt<FirebaseAuth>().currentUser!.uid,
-                ),
-              );
-        }
-        if (index == 1) {
-          context.read<WorkoutHistoryBloc>().add(
-                GetWorkoutHistoryEvent(
-                  cliendId: getIt<FirebaseAuth>().currentUser?.uid,
-                ),
-              );
-        }
-      },
-      child: ValueListenableBuilder<int>(
-        valueListenable: selectedIndex,
-        builder: (context, currentIndex, _) {
-          final isSelected = currentIndex == index;
-          return Container(
-            key: _iconKeys[index], // 👈 attach key here
-            child: Material(
-              color: Colors.transparent,
-              shape: const CircleBorder(),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(50),
-                splashColor:
-                    FitFlexTokens.redDeep.withValues(alpha: 0.4),
-                highlightColor:
-                    FitFlexTokens.surface.withValues(alpha: 0.2),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 300),
-                  curve: Curves.easeInOut,
-                  decoration: isSelected
-                      ? BoxDecoration(
-                          color: FitFlexTokens.surface,
-                          shape: BoxShape.circle,
-                        )
-                      : null,
-                  padding: const EdgeInsets.all(15),
-                  child: Icon(
-                    icon,
-                    color: isSelected
-                        ? FitFlexTokens.redDeep
-                        : FitFlexTokens.surface,
-                    size: isSelected ? 28 : 24,
-                  ),
-                ),
-              ),
+  Widget _navItem(int index, IconData icon, String label) {
+    return ValueListenableBuilder<int>(
+      valueListenable: selectedIndex,
+      builder: (context, current, _) {
+        final selected = current == index;
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => _onTabTap(index),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 260),
+            curve: Curves.easeOutCubic,
+            padding: EdgeInsets.symmetric(
+              horizontal: selected ? 18 : 20,
+              vertical: 10,
             ),
-          );
-        },
-      ),
+            decoration: BoxDecoration(
+              color: selected ? FitFlexTokens.peach : Colors.transparent,
+              borderRadius: BorderRadius.circular(22),
+              boxShadow: selected
+                  ? [
+                      BoxShadow(
+                        color: FitFlexTokens.peach.withValues(alpha: 0.28),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ]
+                  : null,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  icon,
+                  size: 23,
+                  color:
+                      selected ? FitFlexTokens.ink : FitFlexTokens.onInkMuted,
+                ),
+                AnimatedSize(
+                  duration: const Duration(milliseconds: 260),
+                  curve: Curves.easeOutCubic,
+                  child: selected
+                      ? Padding(
+                          padding: const EdgeInsets.only(left: 8),
+                          child: Text(
+                            label,
+                            style: const TextStyle(
+                              color: FitFlexTokens.ink,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        )
+                      : const SizedBox.shrink(),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -624,7 +583,9 @@ class _FitFlexClientDashboardPageState
     return SafeArea(
       top: false,
       child: Scaffold(
-        backgroundColor: Colors.transparent,
+        backgroundColor: FitFlexTokens.surface,
+        bottomNavigationBar:
+            widget.showBottomNavBar ? _buildBottomNav(context) : null,
         floatingActionButton: !widget.showFloatingAction
             ? null
             : FloatingActionButton(
@@ -744,8 +705,7 @@ class _FitFlexClientDashboardPageState
                               right: 0,
                               top: 0,
                               child: CircleAvatar(
-                                backgroundColor:
-                                    FitFlexTokens.coralDeep,
+                                backgroundColor: FitFlexTokens.coralDeep,
                                 minRadius: 12,
                                 child: Center(
                                   child: Text(
@@ -764,42 +724,7 @@ class _FitFlexClientDashboardPageState
                   },
                 ),
               ),
-        body: Stack(
-          children: [
-            Positioned.fill(child: widget.navigationShell),
-            if (widget.showBottomNavBar)
-              Positioned(
-                bottom: 0,
-                left: 0,
-                right: 0,
-                child: widget.showBlurEffectBottomNavbar
-                    ? ClipRRect(
-                        borderRadius: const BorderRadius.only(
-                          topLeft: Radius.circular(20),
-                          topRight: Radius.circular(20),
-                        ),
-                        child: BackdropFilter(
-                          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-                          child: Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.15),
-                              borderRadius: const BorderRadius.only(
-                                topLeft: Radius.circular(20),
-                                topRight: Radius.circular(20),
-                              ),
-                              border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.2),
-                              ),
-                            ),
-                            child: _buildBottomNavOverlay(context),
-                          ),
-                        ),
-                      )
-                    : _buildBottomNavOverlay(context),
-              ),
-          ],
-        ),
+        body: widget.navigationShell,
       ),
     );
   }
