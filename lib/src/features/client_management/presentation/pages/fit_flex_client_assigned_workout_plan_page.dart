@@ -1,10 +1,9 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:fit_flex_club/src/core/common/services/service_locator.dart';
-import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
 import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
+import 'package:fit_flex_club/src/core/common/widgets/fit_flex_header.dart';
 import 'package:fit_flex_club/src/features/workout_management/presentation/widgets/workout_progress_header_widget.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platfom_loader.dart';
-import 'package:fit_flex_club/src/core/common/widgets/platform_appbar.dart';
 import 'package:fit_flex_club/src/features/client_management/presentation/pages/fit_flex_client_profile_page.dart';
 import 'package:fit_flex_club/src/features/workout_management/data/models/day_model.dart';
 import 'package:fit_flex_club/src/features/workout_management/data/models/exercise_model.dart';
@@ -200,7 +199,6 @@ class _FitFlexClientAssignedWorkoutPlanPageState
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = globalColorScheme;
 
     return PopScope(
       canPop: false,
@@ -214,84 +212,90 @@ class _FitFlexClientAssignedWorkoutPlanPageState
           backgroundColor: FitFlexTokens.canvas,
           resizeToAvoidBottomInset: true,
           floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
-          appBar: PlatformAppbar.basicAppBar(
-            title: "Workout Plan",
-            context: context,
-            backgroundColor: colorScheme.onPrimaryContainer,
-            onLeadingPressed: () => context.go(FitFlexClientProfilePage.route),
-          ),
-          body: BlocListener<WorkoutManagementBloc, WorkoutManagementState>(
-            listener: (context, state) {
-              if (state is GetWorkoutPlansForClientComplete) {
-                _workoutPlanBp.value = state.workoutPlan!;
-                _initialzeWorkoutPlan();
-              }
-              // if (state is UpdateWorkoutLoading) {
-              //   PlatformDialog.showLoadingDialog(
-              //     context: context,
-              //     message: "Processing your request...",
-              //   );
-              // }
-              // if (state is WorkoutManagementLoading) {
-              //   PlatformDialog.showLoadingDialog(
-              //     context: context,
-              //     message: "Processing your request...",
-              //   );
-              // }
+          body: Column(
+            children: [
+              FitFlexHeader(
+                title: 'Workout plan',
+                showBack: true,
+                onBack: () => context.go(FitFlexClientProfilePage.route),
+              ),
+              Expanded(
+                child:
+                    BlocListener<WorkoutManagementBloc, WorkoutManagementState>(
+                  listener: (context, state) {
+                    if (state is GetWorkoutPlansForClientComplete) {
+                      _workoutPlanBp.value = state.workoutPlan!;
+                      _initialzeWorkoutPlan();
+                    }
+                    // if (state is UpdateWorkoutLoading) {
+                    //   PlatformDialog.showLoadingDialog(
+                    //     context: context,
+                    //     message: "Processing your request...",
+                    //   );
+                    // }
+                    // if (state is WorkoutManagementLoading) {
+                    //   PlatformDialog.showLoadingDialog(
+                    //     context: context,
+                    //     message: "Processing your request...",
+                    //   );
+                    // }
 
-              // if (state is WorkoutManagementError) {
-              //   PlatformDialog.showAlertDialog(
-              //     context: context,
-              //     title: "Add Workout Plan",
-              //     message: state.failures.message ?? "Something Went Wrong!",
-              //     onConfirm: () => Navigator.pop(context),
-              //   );
-              // }
+                    // if (state is WorkoutManagementError) {
+                    //   PlatformDialog.showAlertDialog(
+                    //     context: context,
+                    //     title: "Add Workout Plan",
+                    //     message: state.failures.message ?? "Something Went Wrong!",
+                    //     onConfirm: () => Navigator.pop(context),
+                    //   );
+                    // }
 
-              // if (state is CreateWorkoutComplete) {
-              //   PlatformDialog.showAlertDialog(
-              //     context: context,
-              //     title: "Add Workout Plan",
-              //     message: "Workout Plan Created Successfully!",
-              //     onConfirm: () {
-              //       context.go(FitFlexTrainerWorkoutPage.route);
-              //       context
-              //           .read<WorkoutManagementBloc>()
-              //           .add(GetWorkoutPlansEvent());
-              //     },
-              //   );
-              // }
-              // if (state is UpdateWorkoutComplete) {
-              //   PlatformDialog.showAlertDialog(
-              //     context: context,
-              //     title: "Add Workout Plan",
-              //     message: "Workout Plan updated Successfully!",
-              //     onConfirm: () {
-              //       context.go(FitFlexTrainerWorkoutPage.route);
-              //       context
-              //           .read<WorkoutManagementBloc>()
-              //           .add(GetWorkoutPlansEvent());
-              //     },
-              //   );
-              // }
+                    // if (state is CreateWorkoutComplete) {
+                    //   PlatformDialog.showAlertDialog(
+                    //     context: context,
+                    //     title: "Add Workout Plan",
+                    //     message: "Workout Plan Created Successfully!",
+                    //     onConfirm: () {
+                    //       context.go(FitFlexTrainerWorkoutPage.route);
+                    //       context
+                    //           .read<WorkoutManagementBloc>()
+                    //           .add(GetWorkoutPlansEvent());
+                    //     },
+                    //   );
+                    // }
+                    // if (state is UpdateWorkoutComplete) {
+                    //   PlatformDialog.showAlertDialog(
+                    //     context: context,
+                    //     title: "Add Workout Plan",
+                    //     message: "Workout Plan updated Successfully!",
+                    //     onConfirm: () {
+                    //       context.go(FitFlexTrainerWorkoutPage.route);
+                    //       context
+                    //           .read<WorkoutManagementBloc>()
+                    //           .add(GetWorkoutPlansEvent());
+                    //     },
+                    //   );
+                    // }
 
-              // if (state is UpdateAssignedWorkoutComplete) {
-              //   PlatformDialog.showAlertDialog(
-              //     context: context,
-              //     title: "Add Workout Plan",
-              //     message: "Workout Plan updated Successfully!",
-              //     onConfirm: () {
-              //       context.go(
-              //         FitFlexTrainerClientDetailsPage.route,
-              //         extra: {
-              //           'client': widget.clientEntity,
-              //         },
-              //       );
-              //     },
-              //   );
-              // }
-            },
-            child: _buildContent(context),
+                    // if (state is UpdateAssignedWorkoutComplete) {
+                    //   PlatformDialog.showAlertDialog(
+                    //     context: context,
+                    //     title: "Add Workout Plan",
+                    //     message: "Workout Plan updated Successfully!",
+                    //     onConfirm: () {
+                    //       context.go(
+                    //         FitFlexTrainerClientDetailsPage.route,
+                    //         extra: {
+                    //           'client': widget.clientEntity,
+                    //         },
+                    //       );
+                    //     },
+                    //   );
+                    // }
+                  },
+                  child: _buildContent(context),
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -330,9 +334,8 @@ class _FitFlexClientAssignedWorkoutPlanPageState
                                 _currentWeek.value?.weekNumber ?? 1,
                             totalWeeks: _weeks.value.length,
                             currentDayNumber: _currentDay.value?.dayNumber ?? 1,
-                            exercisesDoneToday: today
-                                .where((e) => e.completed ?? false)
-                                .length,
+                            exercisesDoneToday:
+                                today.where((e) => e.completed ?? false).length,
                             exercisesTotalToday: today.length,
                             overallCompleted: allExercises
                                 .where((e) => e.completed ?? false)

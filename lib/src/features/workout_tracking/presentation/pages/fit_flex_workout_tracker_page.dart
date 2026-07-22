@@ -1,5 +1,5 @@
 import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
-import 'package:fit_flex_club/src/core/common/widgets/platform_appbar.dart';
+import 'package:fit_flex_club/src/core/common/widgets/fit_flex_header.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_dialog.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_textfields.dart';
 import 'package:fit_flex_club/src/features/workout_history/presentation/bloc/workout_history_bloc.dart';
@@ -96,15 +96,14 @@ class _FitFlexWorkoutTrackerPageState extends State<FitFlexWorkoutTrackerPage>
       },
       child: Scaffold(
         backgroundColor: FitFlexTokens.canvas,
-        appBar: PlatformAppbar.basicAppBar(
-          title: "Workout Plan",
-          context: context,
-          backgroundColor: FitFlexTokens.ink,
-          onLeadingPressed: _confirmExit,
-        ),
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            FitFlexHeader(
+              title: widget.exercise.name ?? 'Workout',
+              showBack: true,
+              onBack: _confirmExit,
+            ),
             if (!isKeyboardVisible) _buildHeroHeader(),
             Expanded(
               child: BlocListener<WorkoutHistoryBloc, WorkoutHistoryState>(

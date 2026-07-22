@@ -1,4 +1,5 @@
 import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
+import 'package:fit_flex_club/src/core/common/widgets/fit_flex_header.dart';
 import 'package:fit_flex_club/src/features/workout_history/data/models/workout_history_model.dart';
 import 'package:fit_flex_club/src/features/workout_history/presentation/widgets/workout_history_card_widget.dart';
 import 'package:flutter/material.dart';
@@ -104,75 +105,18 @@ class _WorkoutHistoryFeedState extends State<WorkoutHistoryFeed> {
   }
 
   Widget _header(int count) {
-    return Container(
-      width: double.infinity,
-      decoration: const BoxDecoration(
-        color: FitFlexTokens.ink,
-        borderRadius: BorderRadius.vertical(
-            bottom: Radius.circular(FitFlexTokens.radiusXl)),
-      ),
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.only(
-            top: FitFlexTokens.space16,
-            bottom: FitFlexTokens.space16,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                    horizontal: FitFlexTokens.space16),
-                child: Row(
-                  children: [
-                    if (widget.showBack) ...[
-                      GestureDetector(
-                        onTap: widget.onBack,
-                        child: const Icon(Icons.arrow_back_rounded,
-                            color: FitFlexTokens.onInk, size: 22),
-                      ),
-                      const SizedBox(width: FitFlexTokens.space12),
-                    ],
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(widget.title,
-                              style: FitFlexTokens.title
-                                  .copyWith(color: FitFlexTokens.onInk)),
-                          const SizedBox(height: 2),
-                          Text(
-                            '$count session${count == 1 ? '' : 's'} logged',
-                            style: FitFlexTokens.caption
-                                .copyWith(color: FitFlexTokens.onInkMuted),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: FitFlexTokens.space12),
-                    GestureDetector(
-                      onTap: () => _pickDate(context),
-                      child: Container(
-                        width: 42,
-                        height: 42,
-                        decoration: BoxDecoration(
-                          color: FitFlexTokens.onInk.withValues(alpha: 0.10),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(Icons.calendar_month_rounded,
-                            color: FitFlexTokens.onInk, size: 20),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: FitFlexTokens.space16),
-              _dateStrip(),
-            ],
-          ),
+    return FitFlexHeader(
+      title: widget.title,
+      subtitle: '$count session${count == 1 ? '' : 's'} logged',
+      showBack: widget.showBack,
+      onBack: widget.onBack,
+      actions: [
+        FitFlexHeaderAction(
+          icon: Icons.calendar_month_rounded,
+          onTap: () => _pickDate(context),
         ),
-      ),
+      ],
+      bottom: _dateStrip(),
     );
   }
 
