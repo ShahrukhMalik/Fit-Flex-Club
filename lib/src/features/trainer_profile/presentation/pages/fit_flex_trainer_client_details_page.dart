@@ -461,22 +461,11 @@ class _ClientEntityCompactWidgetState extends State<ClientEntityCompactWidget> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          title,
-          style: TextStyle(
-            fontSize: 12,
-            color: widget.colorScheme.onSurfaceVariant,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-        const SizedBox(height: 4),
+        Text(title.toUpperCase(), style: FitFlexTokens.overline),
+        const SizedBox(height: FitFlexTokens.space4),
         Text(
           value ?? 'N/A',
-          style: TextStyle(
-            fontSize: 14,
-            color: widget.colorScheme.onSurface,
-            fontWeight: FontWeight.bold,
-          ),
+          style: FitFlexTokens.label.copyWith(fontWeight: FontWeight.w600),
         ),
       ],
     );
@@ -611,23 +600,54 @@ class _ClientEntityCompactWidgetState extends State<ClientEntityCompactWidget> {
                                   children: [
                                     Text(
                                       widget.client.username ?? 'Unknown User',
-                                      style: TextStyle(
-                                        fontSize: 18,
-                                        fontWeight: FontWeight.bold,
-                                        color: widget.colorScheme.onSurface,
-                                      ),
+                                      style: FitFlexTokens.title,
                                       overflow: TextOverflow.ellipsis,
                                     ),
+                                    const SizedBox(height: FitFlexTokens.space4),
                                     ValueListenableBuilder(
                                       valueListenable: widget.isUserActive,
                                       builder: (context, isUserActive, _) {
-                                        return Text(
-                                          isUserActive ? 'Active' : 'Inactive',
-                                          style: TextStyle(
-                                            fontSize: 14,
+                                        return Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: FitFlexTokens.space8,
+                                            vertical: FitFlexTokens.space4,
+                                          ),
+                                          decoration: BoxDecoration(
                                             color: isUserActive
-                                                ? widget.colorScheme.secondary
-                                                : widget.colorScheme.error,
+                                                ? FitFlexTokens.peachTint
+                                                : FitFlexTokens.errorTint,
+                                            borderRadius: BorderRadius.circular(
+                                                FitFlexTokens.radiusSm),
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Container(
+                                                width: 6,
+                                                height: 6,
+                                                decoration: BoxDecoration(
+                                                  shape: BoxShape.circle,
+                                                  color: isUserActive
+                                                      ? FitFlexTokens.peachDeep
+                                                      : FitFlexTokens.error,
+                                                ),
+                                              ),
+                                              const SizedBox(
+                                                  width: FitFlexTokens.space4),
+                                              Text(
+                                                isUserActive
+                                                    ? 'Active'
+                                                    : 'Inactive',
+                                                style:
+                                                    FitFlexTokens.overline.copyWith(
+                                                  color: isUserActive
+                                                      ? FitFlexTokens
+                                                          .peachTextDeep
+                                                      : FitFlexTokens
+                                                          .errorTextDeep,
+                                                ),
+                                              ),
+                                            ],
                                           ),
                                         );
                                       },
@@ -771,13 +791,13 @@ class _ClientEntityCompactWidgetState extends State<ClientEntityCompactWidget> {
                         padding: const EdgeInsets.all(10.0),
                         child: Column(
                           children: [
-                            Padding(
-                              padding: const EdgeInsets.all(8.0),
-                              child: Text(
-                                'Current Assigned Program',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 16,
+                            const Padding(
+                              padding: EdgeInsets.all(FitFlexTokens.space8),
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  'Current assigned program',
+                                  style: FitFlexTokens.titleSm,
                                 ),
                               ),
                             ),
