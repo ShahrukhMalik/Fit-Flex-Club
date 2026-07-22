@@ -84,11 +84,11 @@ class ExerciseTileWidget extends StatelessWidget {
     final completed = _isCompleted;
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.only(bottom: FitFlexTokens.space12),
+      padding: const EdgeInsets.all(FitFlexTokens.cardPadding),
       decoration: BoxDecoration(
         color: completed ? FitFlexTokens.peachTint : FitFlexTokens.card,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(FitFlexTokens.radiusLg),
         border: Border.all(
           color: completed
               ? FitFlexTokens.peachTintBorder
@@ -100,7 +100,7 @@ class ExerciseTileWidget extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           _LeadingTile(completed: completed),
-          const SizedBox(width: 12),
+          const SizedBox(width: FitFlexTokens.space12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -111,17 +111,14 @@ class ExerciseTileWidget extends StatelessWidget {
                     Expanded(
                       child: Text(
                         exercise.name ?? '',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          color: FitFlexTokens.ink,
+                        style: FitFlexTokens.bodyStrong.copyWith(
                           decoration:
                               completed ? TextDecoration.lineThrough : null,
                           decorationColor: FitFlexTokens.inkSoft,
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: FitFlexTokens.space8),
                     _TrailingTag(
                       completed: completed,
                       category: exercise.category,
@@ -129,25 +126,19 @@ class ExerciseTileWidget extends StatelessWidget {
                   ],
                 ),
                 if ((exercise.muscleGroup ?? '').isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    exercise.muscleGroup!,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: FitFlexTokens.peachTextSoft,
-                    ),
-                  ),
+                  const SizedBox(height: FitFlexTokens.space4),
+                  Text(exercise.muscleGroup!, style: FitFlexTokens.caption),
                 ],
-                const SizedBox(height: 8),
+                const SizedBox(height: FitFlexTokens.space8),
                 completed ? _buildLoggedRow() : _buildTargetRow(),
               ],
             ),
           ),
           if (!completed && isClientSideView) ...[
-            const SizedBox(width: 4),
+            const SizedBox(width: FitFlexTokens.space4),
             const Icon(
               Icons.chevron_right,
-              color: FitFlexTokens.peachTextSoft,
+              color: FitFlexTokens.inkSoft,
               size: 22,
             ),
           ],
@@ -166,7 +157,11 @@ class ExerciseTileWidget extends StatelessWidget {
       if (_weightSummary() != null)
         _MetaChip(icon: Icons.fitness_center_rounded, label: _weightSummary()!),
     ];
-    return Wrap(spacing: 14, runSpacing: 6, children: chips);
+    return Wrap(
+      spacing: FitFlexTokens.space16,
+      runSpacing: FitFlexTokens.space8,
+      children: chips,
+    );
   }
 
   Widget _buildLoggedRow() {
@@ -192,13 +187,11 @@ class _LeadingTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 48,
-      height: 48,
+      width: FitFlexTokens.iconTile,
+      height: FitFlexTokens.iconTile,
       decoration: BoxDecoration(
-        color: completed
-            ? FitFlexTokens.peach
-            : FitFlexTokens.peachTint,
-        borderRadius: BorderRadius.circular(12),
+        color: completed ? FitFlexTokens.peach : FitFlexTokens.peachTint,
+        borderRadius: BorderRadius.circular(FitFlexTokens.radiusMd),
       ),
       child: Icon(
         completed ? Icons.check_rounded : Icons.fitness_center_rounded,
@@ -219,10 +212,11 @@ class _TrailingTag extends StatelessWidget {
   Widget build(BuildContext context) {
     if (completed) {
       return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        padding: const EdgeInsets.symmetric(
+            horizontal: FitFlexTokens.space8, vertical: FitFlexTokens.space4),
         decoration: BoxDecoration(
           color: FitFlexTokens.peach,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(FitFlexTokens.radiusSm),
         ),
         child: const Text(
           'Done',
@@ -236,10 +230,11 @@ class _TrailingTag extends StatelessWidget {
     }
     if (category == null || category!.isEmpty) return const SizedBox.shrink();
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      padding: const EdgeInsets.symmetric(
+          horizontal: FitFlexTokens.space8, vertical: FitFlexTokens.space4),
       decoration: BoxDecoration(
         color: FitFlexTokens.coralTint,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(FitFlexTokens.radiusSm),
       ),
       child: Text(
         category!,
@@ -263,15 +258,9 @@ class _MetaChip extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 15, color: FitFlexTokens.inkSoft),
-        const SizedBox(width: 4),
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 13,
-            color: FitFlexTokens.inkSoft,
-          ),
-        ),
+        Icon(icon, size: 16, color: FitFlexTokens.inkSoft),
+        const SizedBox(width: FitFlexTokens.space4),
+        Text(label, style: FitFlexTokens.label.copyWith(color: FitFlexTokens.inkSoft)),
       ],
     );
   }
