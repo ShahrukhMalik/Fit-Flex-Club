@@ -16,6 +16,9 @@ class FitFlexHeader extends StatelessWidget {
   final List<Widget> actions;
   final Widget? bottom;
 
+  /// Optional widget shown before the title (e.g. an icon tile or avatar).
+  final Widget? leading;
+
   const FitFlexHeader({
     super.key,
     required this.title,
@@ -24,6 +27,7 @@ class FitFlexHeader extends StatelessWidget {
     this.onBack,
     this.actions = const [],
     this.bottom,
+    this.leading,
   });
 
   @override
@@ -63,6 +67,10 @@ class FitFlexHeader extends StatelessWidget {
                     const SizedBox(width: FitFlexTokens.space4),
                   ] else
                     const SizedBox(width: FitFlexTokens.space4),
+                  if (leading != null) ...[
+                    leading!,
+                    const SizedBox(width: FitFlexTokens.space12),
+                  ],
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,

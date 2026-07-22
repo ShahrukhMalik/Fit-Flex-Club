@@ -43,11 +43,17 @@ class _FitFlexAnnouncementsPageState extends State<FitFlexAnnouncementsPage> {
   // ScrollController for infinite scroll pagination
   late ScrollController _scrollController;
 
+  // Header search + category filter.
+  final TextEditingController _searchCtrl = TextEditingController();
+  String _query = '';
+  PostType? _typeFilter; // null = All
+
   @override
   void initState() {
     super.initState();
     _scrollController = ScrollController();
     _scrollController.addListener(_onScroll);
+    _searchCtrl.addListener(() => setState(() => _query = _searchCtrl.text));
     context.read<WatchAnnouncementCubit>().getAnnouncements();
     context.read<GetEmojisCubit>().getEmojis();
   }
@@ -56,7 +62,131 @@ class _FitFlexAnnouncementsPageState extends State<FitFlexAnnouncementsPage> {
   void dispose() {
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
+    _searchCtrl.dispose();
     super.dispose();
+  }
+
+  List<Announcement> _applyFilters(List<Announcement> list) {
+    final q = _query.trim().toLowerCase();
+    return list.where((a) {
+      final matchesType = _typeFilter == null || a.postType == _typeFilter;
+      final matchesQuery =
+          q.isEmpty || (a.content ?? '').toLowerCase().contains(q);
+      return matchesType && matchesQuery;
+    }).toList();
+  }
+
+  bool get _filtersActive => _query.trim().isNotEmpty || _typeFilter != null;
+
+  Widget _buildHeader() {
+    return BlocBuilder<WatchAnnouncementCubit, WatchAnnouncementState>(
+      builder: (context, state) {
+        final count = state is WatchAnnouncementComplete
+            ? state.announcements.length
+            : 0;
+        return FitFlexHeader(
+          title: 'Announcements',
+          subtitle:
+              '${widget.isTrainer ? 'Your posts' : 'Updates from your coach'} · $count post${count == 1 ? '' : 's'}',
+          showBack: widget.isTrainer,
+          onBack: () => context.pop(),
+          leading: Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(
+              color: FitFlexTokens.peach.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(FitFlexTokens.radiusMd),
+            ),
+            child: const Icon(Icons.campaign_rounded,
+                color: FitFlexTokens.peach, size: 26),
+          ),
+          bottom: _headerBottom(),
+        );
+      },
+    );
+  }
+
+  Widget _headerBottom() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: FitFlexTokens.space16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            height: 44,
+            padding:
+                const EdgeInsets.symmetric(horizontal: FitFlexTokens.space12),
+            decoration: BoxDecoration(
+              color: FitFlexTokens.onInk.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(FitFlexTokens.radiusMd),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.search,
+                    color: FitFlexTokens.onInkMuted, size: 20),
+                const SizedBox(width: FitFlexTokens.space8),
+                Expanded(
+                  child: TextField(
+                    controller: _searchCtrl,
+                    style: FitFlexTokens.body
+                        .copyWith(color: FitFlexTokens.onInk, fontSize: 14),
+                    cursorColor: FitFlexTokens.peach,
+                    decoration: InputDecoration(
+                      isCollapsed: true,
+                      border: InputBorder.none,
+                      hintText: 'Search announcements',
+                      hintStyle: FitFlexTokens.body.copyWith(
+                          color: FitFlexTokens.onInkMuted, fontSize: 14),
+                    ),
+                  ),
+                ),
+                if (_query.isNotEmpty)
+                  GestureDetector(
+                    onTap: () => _searchCtrl.clear(),
+                    child: const Icon(Icons.close_rounded,
+                        color: FitFlexTokens.onInkMuted, size: 18),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: FitFlexTokens.space12),
+          Row(
+            children: [
+              _filterChip('All', null),
+              const SizedBox(width: FitFlexTokens.space8),
+              _filterChip('Text', PostType.text),
+              const SizedBox(width: FitFlexTokens.space8),
+              _filterChip('Photos', PostType.image),
+              const SizedBox(width: FitFlexTokens.space8),
+              _filterChip('Videos', PostType.video),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _filterChip(String label, PostType? type) {
+    final selected = _typeFilter == type;
+    return GestureDetector(
+      onTap: () => setState(() => _typeFilter = type),
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+            horizontal: FitFlexTokens.space16, vertical: 7),
+        decoration: BoxDecoration(
+          color: selected
+              ? FitFlexTokens.peach
+              : FitFlexTokens.onInk.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(FitFlexTokens.radiusMd),
+        ),
+        child: Text(
+          label,
+          style: FitFlexTokens.label.copyWith(
+            color: selected ? FitFlexTokens.ink : FitFlexTokens.onInk,
+          ),
+        ),
+      ),
+    );
   }
 
   /// Scroll listener for infinite scroll - triggers load more when near bottom
@@ -152,11 +282,7 @@ class _FitFlexAnnouncementsPageState extends State<FitFlexAnnouncementsPage> {
           : null,
       body: Column(
         children: [
-          FitFlexHeader(
-            title: 'Announcements',
-            showBack: widget.isTrainer,
-            onBack: () => context.pop(),
-          ),
+          _buildHeader(),
           Expanded(
             child: BlocListener<GetEmojisCubit, GetEmojisState>(
               listener: (context, state) {
@@ -184,7 +310,7 @@ class _FitFlexAnnouncementsPageState extends State<FitFlexAnnouncementsPage> {
         child: BlocConsumer<WatchAnnouncementCubit, WatchAnnouncementState>(
           builder: (context, state) {
             if (state is WatchAnnouncementComplete) {
-              final announcements = state.announcements;
+              final announcements = _applyFilters(state.announcements);
 
               if (announcements.isEmpty) {
                 return Center(
@@ -235,7 +361,9 @@ class _FitFlexAnnouncementsPageState extends State<FitFlexAnnouncementsPage> {
                         Text(
                           state.loadFailed
                               ? "Couldn't load announcements.\nCheck your connection and try again."
-                              : 'No announcements yet',
+                              : _filtersActive
+                                  ? 'No matching announcements'
+                                  : 'No announcements yet',
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w800,
