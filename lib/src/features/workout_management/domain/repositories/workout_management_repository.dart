@@ -13,6 +13,11 @@ abstract class WorkoutManagementRepository {
     String clientId,
   );
 
+  /// Fully hydrates a trainer plan (with its subcollections) by id, for editing.
+  Future<Either<Failures, WorkoutPlanModel?>?>? getWorkoutPlanById(
+    String planId,
+  );
+
   ///
   Future<Either<Failures, List<ExerciseEntity>?>?>? getExercises();
 

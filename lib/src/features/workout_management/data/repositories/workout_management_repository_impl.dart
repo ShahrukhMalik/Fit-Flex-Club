@@ -279,6 +279,28 @@ class WorkoutManagementRepositoryImpl extends WorkoutManagementRepository {
   }
 
   @override
+  Future<Either<Failures, WorkoutPlanModel?>?>? getWorkoutPlanById(
+    String planId,
+  ) async {
+    try {
+      final isNetworkConnected = await networkInfo.isConnected;
+      if (isNetworkConnected == null || !isNetworkConnected) {
+        return const Left(NetworkFailure(message: 'No internet Connection'));
+      }
+      final plan = await remote.getWorkoutPlanById(planId);
+      return Right(plan);
+    } on ServerException catch (error) {
+      return Left(
+        ServerFailure(message: error.errorMessage, code: error.errorCode),
+      );
+    } on CacheException catch (error) {
+      return Left(
+        CacheFailure(message: error.errorMessage, code: error.errorCode),
+      );
+    }
+  }
+
+  @override
   Future<Either<Failures, void>>? updateAssignedWorkoutPlan(
       WorkoutPlanModel workoutPlan) async {
     try {

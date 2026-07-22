@@ -22,6 +22,15 @@ class GetWorkoutPlansForClientEvent extends WorkoutManagementEvent {
   List<Object?> get props => [clientId];
 }
 
+/// Fully hydrate a trainer plan (with subcollections) by id, before editing it.
+class GetWorkoutPlanByIdEvent extends WorkoutManagementEvent {
+  final String planId;
+
+  const GetWorkoutPlanByIdEvent({required this.planId});
+  @override
+  List<Object?> get props => [planId];
+}
+
 class UpdateWorkoutPlanEvent extends WorkoutManagementEvent {
   final WorkoutPlanModel workoutPlan;
 

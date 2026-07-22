@@ -9,38 +9,57 @@ import 'package:fit_flex_club/src/features/workout_management/data/models/workou
 import 'package:injectable/injectable.dart';
 import 'package:uuid_v4/uuid_v4.dart';
 
+class ChunkedBatch {
+  final FirebaseFirestore db;
+  WriteBatch _batch;
+  int _operationCount = 0;
+
+  ChunkedBatch(this.db) : _batch = db.batch();
+
+  Future<void> set(DocumentReference ref, Map<String, dynamic> data, [SetOptions? options]) async {
+    _batch.set(ref, data, options);
+    _operationCount++;
+    if (_operationCount >= 450) {
+      await _batch.commit();
+      _batch = db.batch();
+      _operationCount = 0;
+    }
+  }
+
+  Future<void> delete(DocumentReference ref) async {
+    _batch.delete(ref);
+    _operationCount++;
+    if (_operationCount >= 450) {
+      await _batch.commit();
+      _batch = db.batch();
+      _operationCount = 0;
+    }
+  }
+
+  Future<void> commit() async {
+    if (_operationCount > 0) {
+      await _batch.commit();
+      _batch = db.batch();
+      _operationCount = 0;
+    }
+  }
+}
+
 abstract class WorkoutPlanManagementRemotedatasource {
-  ///
   Future<List<WorkoutPlanModel>?>? getWorkoutPlans();
-
-  ///
+  Future<WorkoutPlanModel?> getWorkoutPlanById(String planId);
   Future<WorkoutPlanModel?>? getWorkoutPlanforClient(String clientId);
-
-  ///
   Future<void> createWorkoutPlan(WorkoutPlanModel workoutPlanModel);
-
-  ///
   Future<void> assignWorkoutPlan(WorkoutPlanModel workoutPlanModel);
-
-  ///
   Future<void> updateWorkoutPlan(WorkoutPlanModel workoutPlanModel);
-
-  ///
   Future<void> updateAssignedWorkoutPlan(WorkoutPlanModel workoutPlanModel);
-
-  ///
   Future<List<ExerciseBpModel>?>? getExercises();
-
-  ///
   Future<void>? deleteWorkoutPlan(WorkoutPlanModel workoutPlan);
-
-  ///
   Future<void>? deleteAssignedWorkoutPlan(WorkoutPlanModel workoutPlan);
 }
 
 @Singleton(as: WorkoutPlanManagementRemotedatasource)
-class WorkoutPlanManagementRemotedatasourceImpl
-    extends WorkoutPlanManagementRemotedatasource {
+class WorkoutPlanManagementRemotedatasourceImpl extends WorkoutPlanManagementRemotedatasource {
   final FirebaseAuth auth;
   final FirebaseFirestore db;
 
@@ -49,63 +68,143 @@ class WorkoutPlanManagementRemotedatasourceImpl
     required this.db,
   });
 
+  /// Recursively deletes [ref] and every document beneath it.
+  /// [childCollections] names the ordered descendant subcollections (e.g. a week
+  /// has ['days','exercises','sets']). Firestore does NOT cascade-delete
+  /// subcollections, so orphaned children must be removed explicitly.
+  Future<void> _deleteDocDeep(
+    DocumentReference ref,
+    List<String> childCollections,
+    ChunkedBatch chunkedBatch,
+  ) async {
+    if (childCollections.isNotEmpty) {
+      final children = await ref.collection(childCollections.first).get();
+      for (final child in children.docs) {
+        await _deleteDocDeep(
+          child.reference,
+          childCollections.sublist(1),
+          chunkedBatch,
+        );
+      }
+    }
+    await chunkedBatch.delete(ref);
+  }
+
+  /// Deletes every document in [collection] whose id is not in [keepIds], along
+  /// with its whole subtree ([childCollections]). Used on update to remove the
+  /// weeks/days/exercises the trainer deleted while editing, so they are not
+  /// resurrected by the ordered subcollection reads.
+  Future<void> _pruneMissing(
+    CollectionReference collection,
+    Set<String> keepIds,
+    List<String> childCollections,
+    ChunkedBatch chunkedBatch,
+  ) async {
+    final snapshot = await collection.get();
+    for (final doc in snapshot.docs) {
+      if (!keepIds.contains(doc.id)) {
+        await _deleteDocDeep(doc.reference, childCollections, chunkedBatch);
+      }
+    }
+  }
+
+  /// Deletes all week/day/exercise/set documents beneath a plan document.
+  Future<void> _deletePlanSubcollections(
+    DocumentReference planRef,
+    ChunkedBatch chunkedBatch,
+  ) async {
+    final weeks = await planRef.collection('weeks').get();
+    for (final weekDoc in weeks.docs) {
+      await _deleteDocDeep(
+        weekDoc.reference,
+        const ['days', 'exercises', 'sets'],
+        chunkedBatch,
+      );
+    }
+  }
+
+  Future<void> _writePlanSubcollections(
+      DocumentReference planRef, WorkoutPlanModel plan, ChunkedBatch chunkedBatch, bool isUpdate) async {
+    if (isUpdate) {
+      await _pruneMissing(
+        planRef.collection('weeks'),
+        plan.weeks.map((w) => w.id.toString()).toSet(),
+        const ['days', 'exercises', 'sets'],
+        chunkedBatch,
+      );
+    }
+    for (var week in plan.weeks) {
+      DocumentReference weekRef = planRef.collection('weeks').doc(week.id.toString());
+      final weekMap = week.toMap();
+      weekMap.remove('days');
+      await chunkedBatch.set(weekRef, weekMap, SetOptions(merge: true));
+
+      if (isUpdate) {
+        await _pruneMissing(
+          weekRef.collection('days'),
+          week.days.map((d) => d.id.toString()).toSet(),
+          const ['exercises', 'sets'],
+          chunkedBatch,
+        );
+      }
+      for (var day in week.days) {
+        DocumentReference dayRef = weekRef.collection('days').doc(day.id.toString());
+        final dayMap = day.toMap();
+        dayMap.remove('exercises');
+        await chunkedBatch.set(dayRef, dayMap, SetOptions(merge: true));
+
+        if (isUpdate) {
+          await _pruneMissing(
+            dayRef.collection('exercises'),
+            day.exercises.map((e) => e.id.toString()).toSet(),
+            const ['sets'],
+            chunkedBatch,
+          );
+        }
+        for (var i = 0; i < day.exercises.length; i++) {
+          final exercise = day.exercises[i];
+          DocumentReference exerciseRef = dayRef.collection('exercises').doc(exercise.id.toString());
+          final exerciseMap = exercise.toMap();
+          exerciseMap.remove('sets');
+          exerciseMap['exerciseOrder'] = i + 1;
+          await chunkedBatch.set(exerciseRef, exerciseMap, SetOptions(merge: true));
+
+          CollectionReference setsRef = exerciseRef.collection('sets');
+
+          for (var j = 0; j < exercise.sets.length; j++) {
+            final set = exercise.sets[j];
+            DocumentReference setRef = setsRef.doc(set.id.toString());
+            final setMap = set.toMap();
+            setMap['setNumber'] = j + 1;
+            await chunkedBatch.set(setRef, setMap, SetOptions(merge: true));
+          }
+
+          if (isUpdate) {
+            await _pruneMissing(
+              setsRef,
+              exercise.sets.map((s) => s.id.toString()).toSet(),
+              const [],
+              chunkedBatch,
+            );
+          }
+        }
+      }
+    }
+  }
+
   @override
   Future<void> updateWorkoutPlan(WorkoutPlanModel workoutPlanModel) async {
     try {
-      final DocumentReference workoutPlanRef =
-          db.collection('WorkoutPlans').doc(workoutPlanModel.uid);
+      final DocumentReference workoutPlanRef = db.collection('WorkoutPlans').doc(workoutPlanModel.uid);
+      final chunkedBatch = ChunkedBatch(db);
 
-      // Start a batch for main document and nested updates
-      WriteBatch mainBatch = db.batch();
+      final planMap = workoutPlanModel.toMap();
+      planMap.remove('weeks'); // Strip massive sub-arrays
+      await chunkedBatch.set(workoutPlanRef, planMap, SetOptions(merge: true));
 
-      // Update main workout plan document
-      mainBatch.set(
-          workoutPlanRef, workoutPlanModel.toMap(), SetOptions(merge: true));
+      await _writePlanSubcollections(workoutPlanRef, workoutPlanModel, chunkedBatch, true);
 
-      // Process updates for weeks, days, and exercises in a more efficient manner
-      // for (var week in workoutPlanModel.weeks) {
-      //   DocumentReference weekRef =
-      //       workoutPlanRef.collection('weeks').doc(week.id.toString());
-
-      //   for (var day in week.days) {
-      //     DocumentReference dayRef =
-      //         weekRef.collection('days').doc(day.id.toString());
-
-      //     for (var exercise in day.exercises) {
-      //       DocumentReference exerciseRef =
-      //           dayRef.collection('exercises').doc(exercise.id.toString());
-
-      //       // Batch update exercise
-      //       mainBatch.set(
-      //           exerciseRef, exercise.toMap(), SetOptions(merge: true));
-
-      //       // Batch handle sets
-      //       CollectionReference setsRef = exerciseRef.collection('sets');
-
-      //       // Add or update sets
-      //       for (var set in exercise.sets) {
-      //         DocumentReference setRef = setsRef.doc(set.id.toString());
-      //         mainBatch.set(setRef, set.toMap(), SetOptions(merge: true));
-      //       }
-
-      //       // Batch delete obsolete sets
-      //       final setsSnapshot = await setsRef.get();
-      //       final existingSetIds =
-      //           setsSnapshot.docs.map((doc) => doc.id).toList();
-      //       final currentSetIds =
-      //           exercise.sets.map((set) => set.id.toString()).toList();
-
-      //       for (var setId in existingSetIds) {
-      //         if (!currentSetIds.contains(setId)) {
-      //           mainBatch.delete(setsRef.doc(setId));
-      //         }
-      //       }
-      //     }
-      //   }
-      // }
-
-      // Commit all batched operations
-      await mainBatch.commit();
+      await chunkedBatch.commit();
     } on FirebaseException catch (err) {
       throw ServerException(
         errorMessage: err.message ?? "Failed to update workout plan",
@@ -119,8 +218,7 @@ class WorkoutPlanManagementRemotedatasourceImpl
     try {
       final CollectionReference ref = db.collection('WorkoutPlans');
       final documents = await ref.get();
-
-      // Using await in the map to ensure async calls complete
+      // Only returns shallow models without weeks. Subcollections are loaded when viewed.
       final List<WorkoutPlanModel> workouts = documents.docs
           .map(
             (doc) => WorkoutPlanModel.fromMap(
@@ -139,21 +237,36 @@ class WorkoutPlanManagementRemotedatasourceImpl
   }
 
   @override
+  Future<WorkoutPlanModel?> getWorkoutPlanById(String planId) async {
+    try {
+      // getWorkoutPlans() returns shallow models (no weeks) for list speed;
+      // this hydrates the full plan on demand — e.g. before editing it.
+      final doc = await db.collection('WorkoutPlans').doc(planId).get();
+      if (!doc.exists) return null;
+      return await WorkoutPlanModel.fromFirestore(doc);
+    } on FirebaseException catch (err) {
+      throw ServerException(
+        errorMessage: err.message ?? "Something went wrong!",
+        errorCode: err.code,
+      );
+    }
+  }
+
+  @override
   Future<void> createWorkoutPlan(WorkoutPlanModel workoutPlanModel) async {
     try {
       final CollectionReference ref = db.collection('WorkoutPlans');
-      WriteBatch batch = db.batch(); // Initialize batch write
+      final chunkedBatch = ChunkedBatch(db);
 
-      // Save the workout plan model
       DocumentReference workoutPlanRef = ref.doc(workoutPlanModel.uid);
-      batch.set(
-        workoutPlanRef,
-        workoutPlanModel.toMap(),
-        SetOptions(
-          merge: true,
-        ),
-      );
-      await batch.commit();
+      
+      final planMap = workoutPlanModel.toMap();
+      planMap.remove('weeks');
+      await chunkedBatch.set(workoutPlanRef, planMap, SetOptions(merge: true));
+
+      await _writePlanSubcollections(workoutPlanRef, workoutPlanModel, chunkedBatch, false);
+
+      await chunkedBatch.commit();
     } on FirebaseException catch (err) {
       throw ServerException(
         errorMessage: err.message ?? "Something went wrong!",
@@ -165,14 +278,9 @@ class WorkoutPlanManagementRemotedatasourceImpl
   @override
   Future<List<ExerciseBpModel>?>? getExercises() async {
     try {
-      print(
-          "Request reached remote db: ${DateTime.now().millisecondsSinceEpoch}");
       final CollectionReference ref = db.collection('Exercises');
       final documents = await ref.get();
 
-      print(
-          "Response from remote db: ${DateTime.now().millisecondsSinceEpoch}");
-      // Using await in the map to ensure async calls complete
       final List<ExerciseBpModel> exercises = documents.docs
           .map(
             (doc) => ExerciseBpModel.fromFirestore(
@@ -181,8 +289,6 @@ class WorkoutPlanManagementRemotedatasourceImpl
             ),
           )
           .toList();
-      print(
-          "Response from remote db processed to models: ${DateTime.now().millisecondsSinceEpoch}");
       return exercises;
     } on FirebaseException catch (err) {
       throw ServerException(
@@ -197,60 +303,20 @@ class WorkoutPlanManagementRemotedatasourceImpl
     try {
       final CollectionReference ref = db.collection('Users');
       final listenerRef = db.collection('ListenerEvents');
-      WriteBatch batch = db.batch(); // Initialize batch write
+      final chunkedBatch = ChunkedBatch(db);
 
-      // Save the workout plan model
       DocumentReference clientRef = ref
           .doc(workoutPlanModel.clientId)
           .collection('workoutPlans')
           .doc(workoutPlanModel.uid);
 
-      // final allExercises = workoutPlanModel.weeks
-      //     .expand((week) => week.days)
-      //     .expand(
-      //       (day) => day.exercises,
-      //     )
-      //     .toList();
+      final planMap = workoutPlanModel.toMap();
+      planMap.remove('weeks');
+      await chunkedBatch.set(clientRef, planMap, SetOptions(merge: true));
 
-      batch.set(clientRef, workoutPlanModel.toMap(), SetOptions(merge: true));
+      await _writePlanSubcollections(clientRef, workoutPlanModel, chunkedBatch, false);
 
-      // Iterate through weeks
-      // for (var week in workoutPlanModel.weeks) {
-      //   // Save week
-      //   DocumentReference weekRef =
-      //       clientRef.collection('weeks').doc(week.id.toString());
-      //   batch.set(weekRef, week.toMap(), SetOptions(merge: true));
-
-      //   // Iterate through days
-      //   for (var day in week.days) {
-      //     // Save day
-      //     DocumentReference dayRef =
-      //         weekRef.collection('days').doc(day.id.toString());
-      //     batch.set(dayRef, day.toMap(), SetOptions(merge: true));
-
-      //     // Iterate through exercises
-      //     for (var exercise in day.exercises) {
-      //       // Save exercise
-      //       final exerciseMap = exercise.toMap();
-      //       exerciseMap['exerciseOrder'] = day.exercises.indexOf(exercise) + 1;
-      //       DocumentReference exerciseRef =
-      //           dayRef.collection('exercises').doc(exercise.id.toString());
-      //       batch.set(exerciseRef, exerciseMap, SetOptions(merge: true));
-
-      //       // Iterate through sets
-      //       for (var set in exercise.sets) {
-      //         // Save set
-      //         final setMap = set.toMap();
-      //         setMap['setNumber'] = exercise.sets.indexOf(set) + 1;
-      //         DocumentReference setRef =
-      //             exerciseRef.collection('sets').doc(set.id.toString());
-      //         batch.set(setRef, setMap, SetOptions(merge: true));
-      //       }
-      //     }
-      //   }
-      // }
-
-      batch.set(
+      await chunkedBatch.set(
         listenerRef.doc(UUIDv4().toString()),
         {
           'clientId': workoutPlanModel.clientId,
@@ -259,7 +325,8 @@ class WorkoutPlanManagementRemotedatasourceImpl
           'isListendAlready': false,
         },
       );
-      await batch.commit();
+      
+      await chunkedBatch.commit();
     } on FirebaseException catch (err) {
       throw ServerException(
         errorMessage: err.message ?? "Something went wrong!",
@@ -272,16 +339,12 @@ class WorkoutPlanManagementRemotedatasourceImpl
   Future<WorkoutPlanModel?>? getWorkoutPlanforClient(String clientId) async {
     try {
       final CollectionReference ref = db.collection('Users');
-      final documents =
-          await ref.doc(clientId).collection('workoutPlans').get();
+      final documents = await ref.doc(clientId).collection('workoutPlans').get();
 
-      // Using await in the map to ensure async calls complete
       if (documents.docs.isNotEmpty) {
         final workoutPlanDoc = documents.docs.first;
-        //
-        final workoutPlanModel = WorkoutPlanModel.fromMap(
-          workoutPlanDoc.data(),
-        );
+        // MUST load fromFirestore to dynamically fetch the subcollections
+        final workoutPlanModel = await WorkoutPlanModel.fromFirestore(workoutPlanDoc);
         return workoutPlanModel;
       } else {
         return null;
@@ -295,72 +358,21 @@ class WorkoutPlanManagementRemotedatasourceImpl
   }
 
   @override
-  Future<void> updateAssignedWorkoutPlan(
-    WorkoutPlanModel workoutPlanModel,
-  ) async {
+  Future<void> updateAssignedWorkoutPlan(WorkoutPlanModel workoutPlanModel) async {
     try {
-      final DocumentReference userRef =
-          db.collection('Users').doc(workoutPlanModel.clientId);
-      final DocumentReference workoutPlanRef =
-          userRef.collection('workoutPlans').doc(workoutPlanModel.uid);
+      final DocumentReference userRef = db.collection('Users').doc(workoutPlanModel.clientId);
+      final DocumentReference workoutPlanRef = userRef.collection('workoutPlans').doc(workoutPlanModel.uid);
       final listenerRef = db.collection('ListenerEvents');
-      // .add({'clientId': workoutPlanModel.clientId, 'eventType': ListenerEvents.updateAssignedWorkoutPlan.name,},);
-      // Start a batch for main document and nested updates
-      WriteBatch mainBatch = db.batch();
+      
+      final chunkedBatch = ChunkedBatch(db);
 
-      // Update main workout plan document
-      mainBatch.set(
-        workoutPlanRef,
-        workoutPlanModel.toMap(),
-        SetOptions(merge: true),
-      );
+      final planMap = workoutPlanModel.toMap();
+      planMap.remove('weeks');
+      await chunkedBatch.set(workoutPlanRef, planMap, SetOptions(merge: true));
 
-      // // Process updates for weeks, days, and exercises in a more efficient manner
-      // for (var week in workoutPlanModel.weeks) {
-      //   DocumentReference weekRef =
-      //       workoutPlanRef.collection('weeks').doc(week.id.toString());
+      await _writePlanSubcollections(workoutPlanRef, workoutPlanModel, chunkedBatch, true);
 
-      //   for (var day in week.days) {
-      //     DocumentReference dayRef =
-      //         weekRef.collection('days').doc(day.id.toString());
-
-      //     for (var exercise in day.exercises) {
-      //       DocumentReference exerciseRef =
-      //           dayRef.collection('exercises').doc(exercise.id.toString());
-
-      //       // Batch update exercise
-      //       mainBatch.set(
-      //           exerciseRef, exercise.toMap(), SetOptions(merge: true));
-
-      //       // Batch handle sets
-      //       CollectionReference setsRef = exerciseRef.collection('sets');
-
-      //       // Add or update sets
-      //       for (var set in exercise.sets) {
-      //         DocumentReference setRef = setsRef.doc(set.id.toString());
-      //         final setMap = set.toMap();
-      //         setMap['setNumber'] = exercise.sets.indexOf(set) + 1;
-      //         mainBatch.set(setRef, setMap, SetOptions(merge: true));
-      //       }
-
-      //       // Batch delete obsolete sets
-      //       final setsSnapshot = await setsRef.get();
-      //       final existingSetIds =
-      //           setsSnapshot.docs.map((doc) => doc.id).toList();
-      //       final currentSetIds =
-      //           exercise.sets.map((set) => set.id.toString()).toList();
-
-      //       for (var setId in existingSetIds) {
-      //         if (!currentSetIds.contains(setId)) {
-      //           mainBatch.delete(setsRef.doc(setId));
-      //         }
-      //       }
-      //     }
-      //   }
-      // }
-
-      // Commit all batched operations
-      mainBatch.set(
+      await chunkedBatch.set(
         listenerRef.doc(UUIDv4().toString()),
         {
           'clientId': workoutPlanModel.clientId,
@@ -369,7 +381,8 @@ class WorkoutPlanManagementRemotedatasourceImpl
           'isListendAlready': false,
         },
       );
-      await mainBatch.commit();
+
+      await chunkedBatch.commit();
     } on FirebaseException catch (err) {
       throw ServerException(
         errorMessage: err.message ?? "Failed to update workout plan",
@@ -381,18 +394,28 @@ class WorkoutPlanManagementRemotedatasourceImpl
   @override
   Future<void>? deleteAssignedWorkoutPlan(WorkoutPlanModel workoutPlan) async {
     try {
-      final CollectionReference clientRef = db.collection('Users');
-      final CollectionReference workoutPlanRef =
-          clientRef.doc(workoutPlan.clientId).collection('workoutPlans');
+      final DocumentReference planRef = db
+          .collection('Users')
+          .doc(workoutPlan.clientId)
+          .collection('workoutPlans')
+          .doc(workoutPlan.uid);
       final listenerRef = db.collection('ListenerEvents');
+      final chunkedBatch = ChunkedBatch(db);
 
-      await workoutPlanRef.doc(workoutPlan.uid).delete();
-      await listenerRef.add({
-        'clientId': workoutPlan.clientId,
-        'eventType': ListenerEvents.deleteAssignedWorkoutPlan.name,
-        'timestamp': DateTime.now().millisecondsSinceEpoch,
-        'isListendAlready': false,
-      });
+      // Cascade-delete the plan's subcollections, then the plan doc itself, and
+      // enqueue the client sync event within the same chunked batch.
+      await _deletePlanSubcollections(planRef, chunkedBatch);
+      await chunkedBatch.delete(planRef);
+      await chunkedBatch.set(
+        listenerRef.doc(UUIDv4().toString()),
+        {
+          'clientId': workoutPlan.clientId,
+          'eventType': ListenerEvents.deleteAssignedWorkoutPlan.name,
+          'timestamp': DateTime.now().millisecondsSinceEpoch,
+          'isListendAlready': false,
+        },
+      );
+      await chunkedBatch.commit();
     } on FirebaseException catch (err) {
       throw ServerException(
         errorMessage: err.message ?? "Failed to update workout plan",
@@ -404,8 +427,15 @@ class WorkoutPlanManagementRemotedatasourceImpl
   @override
   Future<void>? deleteWorkoutPlan(WorkoutPlanModel workoutPlan) async {
     try {
-      final CollectionReference workoutPlanRef = db.collection('WorkoutPlans');
-      await workoutPlanRef.doc(workoutPlan.uid).delete();
+      final DocumentReference planRef =
+          db.collection('WorkoutPlans').doc(workoutPlan.uid);
+      final chunkedBatch = ChunkedBatch(db);
+
+      // Firestore does not cascade-delete subcollections; remove the plan's
+      // weeks/days/exercises/sets first so they are not left orphaned.
+      await _deletePlanSubcollections(planRef, chunkedBatch);
+      await chunkedBatch.delete(planRef);
+      await chunkedBatch.commit();
     } on FirebaseException catch (err) {
       throw ServerException(
         errorMessage: err.message ?? "Failed to update workout plan",

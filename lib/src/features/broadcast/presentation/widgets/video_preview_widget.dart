@@ -12,6 +12,34 @@ import 'package:video_player/video_player.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 
+/// Ensures at most one feed video plays at a time. When a preview starts
+/// playback it claims the coordinator, which pauses whichever preview was
+/// previously active. Without this, several partly-visible videos autoplay at
+/// once while the client scrolls (reported on Android).
+class VideoPlaybackCoordinator {
+  VideoPlaybackCoordinator._();
+  static final VideoPlaybackCoordinator instance =
+      VideoPlaybackCoordinator._();
+
+  VoidCallback? _pauseActive;
+
+  /// The caller is about to play. Pause the previously-active preview (if any
+  /// and different) and record [pauseActive] as the new active player.
+  void requestPlay(VoidCallback pauseActive) {
+    if (_pauseActive != pauseActive) {
+      _pauseActive?.call();
+      _pauseActive = pauseActive;
+    }
+  }
+
+  /// Clear the active slot if [pauseActive] currently owns it.
+  void release(VoidCallback pauseActive) {
+    if (_pauseActive == pauseActive) {
+      _pauseActive = null;
+    }
+  }
+}
+
 /// YouTube-style video preview widget with auto-play/pause and clean design
 class VideoPreview extends StatefulWidget {
   final String? filePath;
@@ -62,7 +90,25 @@ class _VideoPreviewState extends State<VideoPreview> {
     super.dispose();
   }
 
+  /// Start playback and claim the single-active-video slot so any other
+  /// currently-playing preview is paused.
+  void _play() {
+    if (_controller == null) return;
+    VideoPlaybackCoordinator.instance.requestPlay(_pauseSelf);
+    _controller!.play();
+    _isPlayingNotifier.value = true;
+  }
+
+  /// Pause callback the coordinator invokes when another preview claims
+  /// playback. Kept as a stable instance tear-off so it compares equal across
+  /// calls. Does not set [_wasManuallyPaused] — this is an automatic pause.
+  void _pauseSelf() {
+    _controller?.pause();
+    _isPlayingNotifier.value = false;
+  }
+
   Future<void> _disposeController() async {
+    VideoPlaybackCoordinator.instance.release(_pauseSelf);
     if (_controller != null) {
       final oldController = _controller;
       _controller = null;
@@ -113,8 +159,7 @@ class _VideoPreviewState extends State<VideoPreview> {
 
         // Critical fix: Only play if still visible and mounted
         if (_isVisible) {
-          _controller!.play();
-          _isPlayingNotifier.value = true;
+          _play();
         } else {
           _controller!.pause();
           _isPlayingNotifier.value = false;
@@ -143,12 +188,17 @@ class _VideoPreviewState extends State<VideoPreview> {
       _initializeController();
     } else if (info.visibleFraction >= 0.5) {
       if (_isInitialized && !_isPlayingNotifier.value && !_wasManuallyPaused) {
-        _controller?.play();
+        _play();
       }
     } else if (info.visibleFraction < 0.2) {
       if (_isInitialized && _isPlayingNotifier.value) {
         _controller?.pause();
+        _isPlayingNotifier.value = false;
       }
+      // Released so this preview no longer owns the single-active slot; also
+      // clear the manual-pause intent so re-entering the viewport autoplays.
+      VideoPlaybackCoordinator.instance.release(_pauseSelf);
+      _wasManuallyPaused = false;
       // Removed manual disposal to prevent re-init lag/loader when scrolling back.
       // Widget.dispose() handles cleanup when ListView recycles it.
     }
@@ -158,10 +208,12 @@ class _VideoPreviewState extends State<VideoPreview> {
     if (_controller == null) return;
     if (_isPlayingNotifier.value) {
       _controller!.pause();
+      _isPlayingNotifier.value = false;
       _wasManuallyPaused = true;
+      VideoPlaybackCoordinator.instance.release(_pauseSelf);
     } else {
-      _controller!.play();
       _wasManuallyPaused = false;
+      _play();
     }
   }
 
@@ -180,11 +232,19 @@ class _VideoPreviewState extends State<VideoPreview> {
   }
 
   void _openFullscreen() {
-    _controller?.pause();
+    // Fully release the inline controller before opening fullscreen so only one
+    // player (and one audio track) is ever alive at a time. On iOS a
+    // paused-but-still-alive inline controller overlapped audio with the
+    // fullscreen player. The VisibilityDetector re-initialises this preview when
+    // we return to the feed.
+    _disposeController();
+    VideoPlaybackCoordinator.instance.release(_pauseSelf);
     final route = widget.isTrainer
         ? '${FitFlexTrainerHubPage.route}/${FitFlexAnnouncementsPage.route}/${FitFlexViewVideoPage.route}'
         : '${FitFlexAnnouncementsPage.clientRoute}/${FitFlexViewVideoPage.route}';
-    context.go(route,
+    // push (not go) so fullscreen is a poppable overlay that returns to the
+    // feed; go replaced the navigation stack and left the screen stuck on iOS.
+    context.push(route,
         extra: {'mediaUrl': widget.networkUrl, 'mediaBytes': widget.bytes});
   }
 

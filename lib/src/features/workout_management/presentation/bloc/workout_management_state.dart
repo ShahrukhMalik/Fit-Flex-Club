@@ -25,6 +25,16 @@ class AssigneWorkoutPlanLoading extends WorkoutManagementState {}
 
 class GetWorkoutPlansForClientLoading extends WorkoutManagementState {}
 
+class GetWorkoutPlanByIdLoading extends WorkoutManagementState {}
+
+class GetWorkoutPlanByIdComplete extends WorkoutManagementState {
+  final WorkoutPlanModel workoutPlan;
+
+  const GetWorkoutPlanByIdComplete({required this.workoutPlan});
+  @override
+  List<Object?> get props => [workoutPlan];
+}
+
 class GetWorkoutPlansComplete extends WorkoutManagementState {
   final List<WorkoutPlanModel> workoutPlans;
 

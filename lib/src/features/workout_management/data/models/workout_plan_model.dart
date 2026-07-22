@@ -45,9 +45,14 @@ class WorkoutPlanModel extends WorkoutPlan {
     );
   }
 
+  /// Hydrates a full plan (including its weeks/days/exercises/sets
+  /// subcollections) from a single plan document. Accepts any
+  /// [DocumentSnapshot] so it works both for a client's assigned-plan query doc
+  /// and for a trainer plan fetched by id via `.doc(id).get()`. Callers must
+  /// ensure the document exists before calling.
   static Future<WorkoutPlanModel> fromFirestore(
-      QueryDocumentSnapshot<Map<String, dynamic>> snapshot) async {
-    final data = snapshot.data();
+      DocumentSnapshot<Map<String, dynamic>> snapshot) async {
+    final data = snapshot.data()!;
 
     // Get weeks from Firestore subcollection, ordered by weekNumber
     final weeksSnapshot = await snapshot.reference

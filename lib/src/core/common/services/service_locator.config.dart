@@ -213,6 +213,8 @@ import '../../../features/workout_management/domain/usecases/delete_workout_plan
     as _i711;
 import '../../../features/workout_management/domain/usecases/get_exercises_usecase.dart'
     as _i139;
+import '../../../features/workout_management/domain/usecases/get_workout_plan_by_id_usecase.dart'
+    as _i439;
 import '../../../features/workout_management/domain/usecases/get_workout_plan_for_client_usecase.dart'
     as _i91;
 import '../../../features/workout_management/domain/usecases/get_workout_plans_usecase.dart'
@@ -350,6 +352,10 @@ extension GetItInjectableX on _i174.GetIt {
         _i711.DeleteWorkoutPlanUsecaseImpl(
             workoutManagementRepository:
                 gh<_i530.WorkoutManagementRepository>()));
+    gh.singleton<_i439.GetWorkoutPlanByIdUsecase>(() =>
+        _i439.GetWorkoutPlanByIdUsecaseImpl(
+            workoutManagementRepository:
+                gh<_i530.WorkoutManagementRepository>()));
     gh.singleton<_i139.GetExercisesUsecase>(() => _i139.GetExercisesUsecaseImpl(
         workoutManagementRepository: gh<_i530.WorkoutManagementRepository>()));
     gh.singleton<_i627.ClientProfileRepository>(
@@ -413,17 +419,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.singleton<_i535.GetClientWeightsUsecase>(() =>
         _i535.GetClientWeightsUsecaseImpl(
             clientProfileRepository: gh<_i627.ClientProfileRepository>()));
-    gh.factory<_i41.WorkoutManagementBloc>(() => _i41.WorkoutManagementBloc(
-          gh<_i139.GetExercisesUsecase>(),
-          gh<_i853.CreateWorkoutPlanUsecase>(),
-          gh<_i120.GetWorkoutPlansUsecase>(),
-          gh<_i430.UpdateWorkoutPlanUsecase>(),
-          gh<_i282.AssignWorkoutPlanUsecase>(),
-          gh<_i91.GetWorkoutPlansForClientUsecase>(),
-          gh<_i175.DeleteAssignedWorkoutPlanUsecase>(),
-          gh<_i711.DeleteWorkoutPlanUsecase>(),
-          gh<_i661.UpdateAssignedWorkoutPlanUsecase>(),
-        ));
     gh.singleton<_i988.ForgotPasswordUsecase>(() =>
         _i988.ForgotPasswordUsecaseImpl(
             authRepository: gh<_i20.AuthRepository>()));
@@ -515,6 +510,18 @@ extension GetItInjectableX on _i174.GetIt {
             broadcastRepository: gh<_i196.BroadcastRepository>()));
     gh.factory<_i441.GetworkoutplanCubit>(() =>
         _i441.GetworkoutplanCubit(gh<_i91.GetWorkoutPlansForClientUsecase>()));
+    gh.factory<_i41.WorkoutManagementBloc>(() => _i41.WorkoutManagementBloc(
+          gh<_i139.GetExercisesUsecase>(),
+          gh<_i853.CreateWorkoutPlanUsecase>(),
+          gh<_i120.GetWorkoutPlansUsecase>(),
+          gh<_i430.UpdateWorkoutPlanUsecase>(),
+          gh<_i282.AssignWorkoutPlanUsecase>(),
+          gh<_i91.GetWorkoutPlansForClientUsecase>(),
+          gh<_i175.DeleteAssignedWorkoutPlanUsecase>(),
+          gh<_i711.DeleteWorkoutPlanUsecase>(),
+          gh<_i661.UpdateAssignedWorkoutPlanUsecase>(),
+          gh<_i439.GetWorkoutPlanByIdUsecase>(),
+        ));
     gh.singleton<_i1069.GetEmojisUsecase>(() => _i1069.GetEmojisUsecaseImpl(
         broadcastRepository: gh<_i196.BroadcastRepository>()));
     gh.factory<_i695.GetGymsCubit>(

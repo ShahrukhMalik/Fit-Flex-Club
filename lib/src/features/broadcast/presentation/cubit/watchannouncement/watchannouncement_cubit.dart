@@ -93,21 +93,26 @@ class WatchAnnouncementCubit extends Cubit<WatchAnnouncementState> {
   }
 
   Future<void> _seedFromCache() async {
-    final result = await watchAnnouncementUsecase(NoParams());
-    if (isClosed) return;
-    await result?.fold(
-      (_) async {}, // cache miss/errors are non-fatal; remote fetch follows
-      (cacheStream) async {
-        try {
-          final cached = await cacheStream.first;
-          if (isClosed || cached.isEmpty) return;
-          _upsertAll(cached);
-          _emitComplete();
-        } catch (_) {
-          // Ignore cache read errors; the remote fetch will populate the feed.
-        }
-      },
-    );
+    try {
+      final result = await watchAnnouncementUsecase(NoParams());
+      if (isClosed) return;
+      await result?.fold(
+        (_) async {}, // cache miss/errors are non-fatal; remote fetch follows
+        (cacheStream) async {
+          try {
+            final cached = await cacheStream.first;
+            if (isClosed || cached.isEmpty) return;
+            _upsertAll(cached);
+            _emitComplete();
+          } catch (_) {
+            // Ignore cache read errors; the remote fetch will populate the feed.
+          }
+        },
+      );
+    } catch (_) {
+      // Cache seeding is best-effort and must never stall cold start; the
+      // remote fetch that follows populates the feed.
+    }
   }
 
   Future<void> _fetchPage({required bool reset}) async {
@@ -119,74 +124,92 @@ class WatchAnnouncementCubit extends Cubit<WatchAnnouncementState> {
       emit((state as WatchAnnouncementComplete).copyWith(isLoadingMore: true));
     }
 
-    final result = await fetchAnnouncementsPaginatedUsecase(
-      FetchAnnouncementsPaginatedParams(
-        lastCreatedAt: reset ? null : _oldestCreatedAt,
-        lastAnnouncementId: reset ? null : _oldestAnnouncementId,
-        limit: _pageSize,
-      ),
-    );
-    _isLoadingMore = false;
-    if (isClosed) return;
+    try {
+      final result = await fetchAnnouncementsPaginatedUsecase(
+        FetchAnnouncementsPaginatedParams(
+          lastCreatedAt: reset ? null : _oldestCreatedAt,
+          lastAnnouncementId: reset ? null : _oldestAnnouncementId,
+          limit: _pageSize,
+        ),
+      );
+      if (isClosed) return;
 
-    result?.fold(
-      (failure) {
-        // Non-fatal: the in-memory list stays on screen. Never trip the page's
-        // fatal error handler for a failed remote page (e.g. offline). Flag the
-        // failure so an empty feed is not misreported as "No announcements".
+      if (result == null) {
         _emitComplete(hasMoreOverride: false, loadFailed: true);
-      },
-      (page) {
-        _upsertAll(page.announcements);
-        _hasMore = page.hasMore;
-        if (reset) {
-          // Cache entries are only for immediate display. They must never
-          // define a server pagination cursor because they can be stale, from
-          // an older app session, or far beyond the first server page.
-          _oldestCreatedAt = page.lastCreatedAt;
-          _oldestAnnouncementId = page.lastAnnouncementId;
-          _newestCreatedAt = page.announcements.isNotEmpty
-              ? page.announcements.first.createdAt.millisecondsSinceEpoch
-              : null;
-        } else {
-          _oldestCreatedAt = page.lastCreatedAt ?? _oldestCreatedAt;
-          _oldestAnnouncementId =
-              page.lastAnnouncementId ?? _oldestAnnouncementId;
-        }
-        _emitComplete();
-      },
-    );
+        return;
+      }
+
+      result.fold(
+        (failure) {
+          // Non-fatal: the in-memory list stays on screen. Never trip the
+          // page's fatal error handler for a failed remote page (e.g. offline).
+          // Flag the failure so an empty feed is not misreported as "No
+          // announcements".
+          _emitComplete(hasMoreOverride: false, loadFailed: true);
+        },
+        (page) {
+          _upsertAll(page.announcements);
+          _hasMore = page.hasMore;
+          if (reset) {
+            // Cache entries are only for immediate display. They must never
+            // define a server pagination cursor because they can be stale, from
+            // an older app session, or far beyond the first server page.
+            _oldestCreatedAt = page.lastCreatedAt;
+            _oldestAnnouncementId = page.lastAnnouncementId;
+            _newestCreatedAt = page.announcements.isNotEmpty
+                ? page.announcements.first.createdAt.millisecondsSinceEpoch
+                : null;
+          } else {
+            _oldestCreatedAt = page.lastCreatedAt ?? _oldestCreatedAt;
+            _oldestAnnouncementId =
+                page.lastAnnouncementId ?? _oldestAnnouncementId;
+          }
+          _emitComplete();
+        },
+      );
+    } catch (_) {
+      // Any thrown error (not just a Left failure) must resolve to a Complete
+      // state; otherwise the cubit is stuck in Loading and the feed stays blank
+      // with an endless spinner — the reported iOS symptom.
+      if (!isClosed) _emitComplete(hasMoreOverride: false, loadFailed: true);
+    } finally {
+      _isLoadingMore = false;
+    }
   }
 
   Future<void> _armNewPostsListener() async {
-    await _newPostsSubscription?.cancel();
-    _newPostsSubscription = null;
+    try {
+      await _newPostsSubscription?.cancel();
+      _newPostsSubscription = null;
 
-    final result = await watchNewAnnouncementsUsecase(
-      WatchNewAnnouncementsParams(afterCreatedAt: _newestCreatedAt ?? 0),
-    );
-    if (isClosed) return;
+      final result = await watchNewAnnouncementsUsecase(
+        WatchNewAnnouncementsParams(afterCreatedAt: _newestCreatedAt ?? 0),
+      );
+      if (isClosed) return;
 
-    result?.fold(
-      (_) {}, // offline / not-available: nothing to stream, cache already shown
-      (newPostsStream) {
-        _newPostsSubscription = newPostsStream.listen(
-          (newItems) {
-            if (isClosed || newItems.isEmpty) return;
-            _upsertAll(newItems);
-            final newestIncoming = newItems
-                .map((item) => item.createdAt.millisecondsSinceEpoch)
-                .reduce((a, b) => a > b ? a : b);
-            _newestCreatedAt =
-                _newestCreatedAt == null || newestIncoming > _newestCreatedAt!
-                    ? newestIncoming
-                    : _newestCreatedAt;
-            _emitComplete();
-          },
-          onError: (_) {},
-        );
-      },
-    );
+      result?.fold(
+        (_) {}, // offline / not-available: nothing to stream, cache already shown
+        (newPostsStream) {
+          _newPostsSubscription = newPostsStream.listen(
+            (newItems) {
+              if (isClosed || newItems.isEmpty) return;
+              _upsertAll(newItems);
+              final newestIncoming = newItems
+                  .map((item) => item.createdAt.millisecondsSinceEpoch)
+                  .reduce((a, b) => a > b ? a : b);
+              _newestCreatedAt =
+                  _newestCreatedAt == null || newestIncoming > _newestCreatedAt!
+                      ? newestIncoming
+                      : _newestCreatedAt;
+              _emitComplete();
+            },
+            onError: (_) {},
+          );
+        },
+      );
+    } catch (_) {
+      // Real-time listener is best-effort; the already-loaded page stays shown.
+    }
   }
 
   /// Merge items into the feed by id (server data replaces cached data for the

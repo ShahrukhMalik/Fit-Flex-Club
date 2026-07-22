@@ -101,61 +101,88 @@ class WorkoutHistoryRemoteDataSourceImpl
       ///
       final clientUid = getIt<FirebaseAuth>().currentUser?.uid;
 
-      ///
-      final CollectionReference ref = db.collection('Users');
-      WriteBatch batch = db.batch();
+      // Resolve the owner of the plan/history. When a trainer logs on behalf
+      // of a client [clientId] is set; otherwise it's the signed-in user.
+      final ownerId = clientId ?? clientUid;
 
-      ///
-      final historyCollection =
-          ref.doc(clientId ?? clientUid).collection('workoutHistory');
+      final userDoc = db.collection('Users').doc(ownerId);
+      final historyCollection = userDoc.collection('workoutHistory');
+      final WriteBatch batch = db.batch();
 
-      final documents =
-          await ref.doc(clientUid).collection('workoutPlans').get();
-
-      // Using await in the map to ensure async calls complete
-      // if (documents.exists) {
-      final workoutPlanData = documents.docs.first.data();
-      //
-      final workoutPlanModel = WorkoutPlanModel.fromMap(
-        workoutPlanData,
-      );
-      // return workoutPlanModel;
-      final updatedWeeks = workoutPlanModel.weeks.map((week) {
-        return week.copyWith(
-          days: week.days.map((day) {
-            return day.copyWith(
-              exercises: day.exercises.map((exercise) {
-                if (exercise.id == exerciseId) {
-                  return exercise.copyWith(
-                    completed: true,
-                    updatedAt: DateTime.now().millisecondsSinceEpoch,
-                    sets: sets,
-                  );
-                }
-                return exercise;
-              }).toList(),
-            );
-          }).toList(),
+      final plansSnapshot = await userDoc.collection('workoutPlans').get();
+      if (plansSnapshot.docs.isEmpty) {
+        throw ServerException(
+          errorMessage: "No workout plan found to log against.",
+          errorCode: "plan-not-found",
         );
-      }).toList();
+      }
 
-      final updatedWorkoutPlan = workoutPlanModel.copyWith(
-        weeks: updatedWeeks,
+      // Plans store weeks/days/exercises/sets as subcollections, so the plan
+      // document alone has no `weeks`. Hydrate the full tree from Firestore
+      // before searching for the exercise being logged.
+      final planDoc = plansSnapshot.docs.first;
+      final workoutPlanModel = await WorkoutPlanModel.fromFirestore(planDoc);
+
+      // Locate the exercise and remember the week/day it lives under so we can
+      // write the completion back to the right subcollection document.
+      String? targetWeekId;
+      String? targetDayId;
+      ExerciseModel? targetExercise;
+      for (final week in workoutPlanModel.weeks) {
+        for (final day in week.days) {
+          for (final exercise in day.exercises) {
+            if (exercise.id == exerciseId) {
+              targetWeekId = week.id;
+              targetDayId = day.id;
+              targetExercise = exercise;
+              break;
+            }
+          }
+          if (targetExercise != null) break;
+        }
+        if (targetExercise != null) break;
+      }
+
+      // The exercise being logged may not exist in the fetched plan
+      // (e.g. an inactive plan was selected). Fail with a typed error
+      // instead of throwing "Bad state: No element".
+      if (targetExercise == null ||
+          targetWeekId == null ||
+          targetDayId == null) {
+        throw ServerException(
+          errorMessage: "Couldn't find the exercise to log in your plan.",
+          errorCode: "exercise-not-found",
+        );
+      }
+
+      final completedExercise = targetExercise.copyWith(
+        completed: true,
+        updatedAt: DateTime.now().millisecondsSinceEpoch,
+        sets: sets,
       );
 
-      batch.set(
-        documents.docs.first.reference,
-        updatedWorkoutPlan.toMap(),
-        SetOptions(merge: true),
-      );
-      final completedExercise = updatedWorkoutPlan.weeks
-          .expand((week) => week.days.expand((day) => day.exercises.where(
-                (element) => element.completed ?? false,
-              )))
-          .firstWhere(
-            (element) => element.id == exerciseId,
-          );
+      // Mark the exercise completed in the plan subcollection (without
+      // re-embedding a stale `weeks` array into the plan document).
+      final exerciseRef = planDoc.reference
+          .collection('weeks')
+          .doc(targetWeekId)
+          .collection('days')
+          .doc(targetDayId)
+          .collection('exercises')
+          .doc(targetExercise.id);
 
+      final exerciseMap = completedExercise.toMap()..remove('sets');
+      batch.set(exerciseRef, exerciseMap, SetOptions(merge: true));
+
+      for (final set in sets) {
+        batch.set(
+          exerciseRef.collection('sets').doc(set.id),
+          set.toMap(),
+          SetOptions(merge: true),
+        );
+      }
+
+      // Record the completed exercise in the flat workoutHistory collection.
       batch.set(
         historyCollection.doc(completedExercise.id),
         completedExercise.toMap(),
@@ -163,7 +190,6 @@ class WorkoutHistoryRemoteDataSourceImpl
           merge: true,
         ),
       );
-      // }
 
       ///
       await batch.commit();

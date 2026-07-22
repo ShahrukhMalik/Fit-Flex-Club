@@ -1,5 +1,4 @@
 import 'dart:typed_data';
-import 'dart:ui';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -16,28 +15,15 @@ class AnnouncementImageWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The image already fills the frame with BoxFit.cover, so the previous
+    // frosted-glass BackdropFilter behind it was never visible — and on iOS
+    // (Impeller) that BackdropFilter rendered the image color-inverted
+    // ("negative"). Render the image directly on a solid backdrop instead.
     return ClipRRect(
-      // borderRadius: BorderRadius.circular(16),
-      child: Stack(
-        children: [
-          // Glass Background (random image)
-          Image.asset(
-            'assets/images/fit_flex_logo.png',
-            fit: BoxFit.cover,
-            width: double.infinity,
-            height: double.infinity,
-          ),
-
-          // Frosted Glass Effect
-          BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-            child: Container(
-              color: Colors.black.withValues(alpha: 0.3),
-              alignment: Alignment.center,
-              child: _buildImage(),
-            ),
-          ),
-        ],
+      child: Container(
+        color: Colors.black,
+        alignment: Alignment.center,
+        child: _buildImage(),
       ),
     );
   }

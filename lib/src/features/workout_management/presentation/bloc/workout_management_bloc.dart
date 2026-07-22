@@ -13,6 +13,8 @@ import 'package:fit_flex_club/src/features/workout_management/domain/usecases/de
 import 'package:fit_flex_club/src/features/workout_management/domain/usecases/get_exercises_usecase.dart';
 import 'package:fit_flex_club/src/features/workout_management/domain/usecases/get_workout_plan_for_client_usecase.dart'
     as clientWorkoutPlan;
+import 'package:fit_flex_club/src/features/workout_management/domain/usecases/get_workout_plan_by_id_usecase.dart'
+    as plan_by_id;
 import 'package:fit_flex_club/src/features/workout_management/domain/usecases/get_workout_plans_usecase.dart';
 import 'package:fit_flex_club/src/features/workout_management/domain/usecases/assign_workout_plan_usecase.dart'
     as assign;
@@ -33,6 +35,7 @@ class WorkoutManagementBloc
   final assign.AssignWorkoutPlanUsecase assignWorkoutPlanUsecase;
   final clientWorkoutPlan.GetWorkoutPlansForClientUsecase
       getWorkoutPlansForClientUsecase;
+  final plan_by_id.GetWorkoutPlanByIdUsecase getWorkoutPlanByIdUsecase;
   final GetWorkoutPlansUsecase getWorkoutPlansUsecase;
   final update.UpdateWorkoutPlanUsecase updateWorkoutPlanUsecase;
   final delete_assigned.DeleteAssignedWorkoutPlanUsecase
@@ -50,6 +53,7 @@ class WorkoutManagementBloc
     this.deleteAssignedWorkoutPlanUsecase,
     this.deleteWorkoutPlanUsecase,
     this.updateAssignedWorkoutPlanUsecase,
+    this.getWorkoutPlanByIdUsecase,
   ) : super(WorkoutManagementInitial()) {
     on<WorkoutManagementEvent>(
       (event, emit) async {
@@ -73,6 +77,9 @@ class WorkoutManagementBloc
         }
         if (event is GetWorkoutPlansForClientEvent) {
           await _getWorkoutPlanForClient(event, emit);
+        }
+        if (event is GetWorkoutPlanByIdEvent) {
+          await _getWorkoutPlanById(event, emit);
         }
         if (event is DeleteAssignedWorkoutPlanEvent) {
           await _deleteAssignedWorkout(event, emit);
@@ -284,6 +291,41 @@ class WorkoutManagementBloc
               workoutPlan: r,
             ),
           );
+        },
+      );
+    }
+  }
+
+  Future<void> _getWorkoutPlanById(
+    GetWorkoutPlanByIdEvent event,
+    Emitter<WorkoutManagementState> emit,
+  ) async {
+    emit(GetWorkoutPlanByIdLoading());
+    final result = await getWorkoutPlanByIdUsecase(
+      plan_by_id.Params(planId: event.planId),
+    );
+
+    if (result == null) {
+      emit(
+        WorkoutManagementError(
+          failures: ServerFailure(message: "Something went wrong"),
+        ),
+      );
+    } else {
+      result.fold(
+        (l) {
+          emit(WorkoutManagementError(failures: l));
+        },
+        (r) {
+          if (r == null) {
+            emit(
+              WorkoutManagementError(
+                failures: ServerFailure(message: "Workout plan not found"),
+              ),
+            );
+          } else {
+            emit(GetWorkoutPlanByIdComplete(workoutPlan: r));
+          }
         },
       );
     }
