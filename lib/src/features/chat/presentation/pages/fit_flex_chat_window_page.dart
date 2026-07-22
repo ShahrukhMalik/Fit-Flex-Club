@@ -1,4 +1,5 @@
 import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
+import 'package:fit_flex_club/src/core/common/widgets/fit_flex_header.dart';
 // ignore_for_file: public_member_api_docs, sort_constructors_first, curly_braces_in_flow_control_structures
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:fit_flex_club/src/core/common/services/service_locator.dart';
@@ -15,7 +16,6 @@ import 'package:fit_flex_club/src/features/chat/presentation/widgets/audio_recor
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
-import 'package:fit_flex_club/src/core/common/widgets/platform_appbar.dart';
 import 'package:fit_flex_club/src/features/chat/domain/entities/chat_entity.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -130,31 +130,18 @@ class _FitFlexChatWindowPageState extends State<FitFlexChatWindowPage> {
         )
         .first['userName'];
     return Scaffold(
-      appBar: PlatformAppbar.basicAppBar(
-        title: userName,
-        foregroundColor: FitFlexTokens.peach,
-        context: context,
-        backgroundColor: FitFlexTokens.ink,
-        onLeadingPressed: context.pop,
-        trailing: IconButton(onPressed: () {}, icon: Icon(Icons.more_vert)),
-        leadingWidget: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 5),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.start,
-            children: [
-              Icon(
-                Icons.arrow_back_ios,
-                size: 20,
-                color: FitFlexTokens.peach,
-              ),
-              CircleAvatar(
-                child: Icon(Icons.person_2_sharp),
-              )
+      body: Column(
+        children: [
+          FitFlexHeader(
+            title: userName?.toString() ?? 'Chat',
+            showBack: true,
+            onBack: () => context.pop(),
+            actions: [
+              FitFlexHeaderAction(icon: Icons.more_vert, onTap: () {}),
             ],
           ),
-        ),
-      ),
-      body: Stack(
+          Expanded(
+            child: Stack(
         children: [
           Positioned.fill(
             child: Image.asset(
@@ -459,6 +446,9 @@ class _FitFlexChatWindowPageState extends State<FitFlexChatWindowPage> {
                 },
               ),
             ),
+            ],
+          ),
+          ),
         ],
       ),
     );

@@ -1,6 +1,6 @@
 import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
+import 'package:fit_flex_club/src/core/common/widgets/fit_flex_header.dart';
 import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
-import 'package:fit_flex_club/src/core/common/widgets/platform_appbar.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_dialog.dart';
 import 'package:fit_flex_club/src/features/broadcast/domain/entities/announcement_entity.dart';
 import 'package:fit_flex_club/src/features/broadcast/domain/entities/emoji_entity.dart';
@@ -126,23 +126,6 @@ class _FitFlexAnnouncementsPageState extends State<FitFlexAnnouncementsPage> {
     return Scaffold(
       resizeToAvoidBottomInset: false,
       backgroundColor: FitFlexTokens.surface,
-      appBar: PlatformAppbar.basicAppBar(
-        title: "Announcements",
-        foregroundColor: FitFlexTokens.peach,
-        context: context,
-        backgroundColor: FitFlexTokens.surface,
-        automaticallyImplyLeading: widget.isTrainer,
-        onLeadingPressed: widget.isTrainer
-            ? () {
-                if (widget.isTrainer) {
-                  context.pop();
-                } else {
-                  context.go('/');
-                }
-              }
-            : null,
-        // trailing: IconButton(onPressed: () {}, icon: Icon(Icons.more_vert)),
-      ),
       floatingActionButton: widget.isTrainer
           ? FloatingActionButton.extended(
               onPressed: () => context.go(
@@ -167,10 +150,18 @@ class _FitFlexAnnouncementsPageState extends State<FitFlexAnnouncementsPage> {
               ),
             )
           : null,
-      body: BlocListener<GetEmojisCubit, GetEmojisState>(
-        listener: (context, state) {
-          if (state is GetEmojisComplete) {
-            emojisNotifier.value = state.emojis;
+      body: Column(
+        children: [
+          FitFlexHeader(
+            title: 'Announcements',
+            showBack: widget.isTrainer,
+            onBack: () => context.pop(),
+          ),
+          Expanded(
+            child: BlocListener<GetEmojisCubit, GetEmojisState>(
+              listener: (context, state) {
+                if (state is GetEmojisComplete) {
+                  emojisNotifier.value = state.emojis;
             // context.pop();
           }
 
@@ -497,6 +488,9 @@ class _FitFlexAnnouncementsPageState extends State<FitFlexAnnouncementsPage> {
           },
         ),
       ),
+            ),
+          ],
+        ),
     );
   }
 }
