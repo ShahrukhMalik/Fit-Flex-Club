@@ -18,6 +18,7 @@ class ClientModel extends ClientEntity {
     super.fcmToken,
     super.currentWorkoutPlanName,
     super.trainerImageUrl,
+    super.trainerName,
   });
   @override
   List<Object?> get props {
@@ -35,7 +36,8 @@ class ClientModel extends ClientEntity {
       phone,
       fcmToken,
       currentWorkoutPlanName,
-      trainerImageUrl
+      trainerImageUrl,
+      trainerName
     ];
   }
 
@@ -54,10 +56,12 @@ class ClientModel extends ClientEntity {
     String? fcmToken,
     String? currentWorkoutPlanName,
     String? trainerImageUrl,
+    String? trainerName,
     Map<String, dynamic>? phone,
   }) {
     return ClientModel(
         trainerImageUrl: trainerImageUrl ?? this.trainerImageUrl,
+        trainerName: trainerName ?? this.trainerName,
         currentWorkoutPlanName:
             currentWorkoutPlanName ?? this.currentWorkoutPlanName,
         phone: phone ?? this.phone,
@@ -122,6 +126,7 @@ class ClientModel extends ClientEntity {
     return ClientModel(
       currentWorkoutPlanName: data['currentWorkoutPlanName'],
       trainerImageUrl: data['trainerImageUrl'],
+      trainerName: data['trainerName'],
       phone: data['phone'],
       email: data['email'],
       id: id,
@@ -141,6 +146,7 @@ class ClientModel extends ClientEntity {
   factory ClientModel.fromClientEntity(ClientEntity clientEntity) {
     return ClientModel(
       trainerImageUrl: clientEntity.trainerImageUrl,
+      trainerName: clientEntity.trainerName,
       currentWorkoutPlanName: clientEntity.currentWorkoutPlanName,
       phone: clientEntity.phone,
       email: clientEntity.email,

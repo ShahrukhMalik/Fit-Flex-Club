@@ -1,7 +1,7 @@
 import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'package:fit_flex_club/src/core/common/widgets/fit_flex_header.dart';
 import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
-import 'package:fit_flex_club/src/core/common/widgets/platfom_loader.dart';
+import 'package:fit_flex_club/src/core/common/widgets/fit_flex_skeleton.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_dialog.dart';
 import 'package:fit_flex_club/src/features/authentication/presentation/bloc/authentication_bloc.dart';
 import 'package:fit_flex_club/src/features/workout_management/data/models/workout_plan_model.dart';
@@ -350,19 +350,7 @@ class _FitFlexTrainerWorkoutPageState extends State<FitFlexTrainerWorkoutPage> {
                 }
 
                 if (state is GetWorkoutPlansLoading) {
-                  return SingleChildScrollView(
-                    child: Column(
-                      children: List.generate(
-                        8,
-                        (index) => Padding(
-                          padding: const EdgeInsets.all(10),
-                          child: PlatformLoader().buildLoader(
-                            type: LoaderType.shimmer,
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
+                  return const SkeletonList(itemCount: 6, trailing: true);
                 }
 
                 if (state is WorkoutManagementError) {
@@ -373,19 +361,7 @@ class _FitFlexTrainerWorkoutPageState extends State<FitFlexTrainerWorkoutPage> {
                     ),
                   );
                 }
-                return SingleChildScrollView(
-                  child: Column(
-                    children: List.generate(
-                      8,
-                      (index) => Padding(
-                        padding: const EdgeInsets.all(10),
-                        child: PlatformLoader().buildLoader(
-                          type: LoaderType.shimmer,
-                        ),
-                      ),
-                    ),
-                  ),
-                );
+                return const SkeletonList(itemCount: 6, trailing: true);
               },
             ),
           ),

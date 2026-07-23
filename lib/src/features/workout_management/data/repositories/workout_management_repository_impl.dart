@@ -250,11 +250,9 @@ class WorkoutManagementRepositoryImpl extends WorkoutManagementRepository {
             if (remoteWorkoutPlan != null) {
               await local.assignWorkoutPlan(remoteWorkoutPlan);
             }
-            return Right(
-              await remote.getWorkoutPlanforClient(
-                clientId,
-              ),
-            );
+            // Reuse the already-hydrated plan instead of fetching the entire
+            // weeks/days/exercises/sets tree a second time.
+            return Right(remoteWorkoutPlan);
           }
         },
         (r) {

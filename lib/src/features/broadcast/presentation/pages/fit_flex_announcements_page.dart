@@ -421,13 +421,16 @@ class _FitFlexAnnouncementsPageState extends State<FitFlexAnnouncementsPage> {
                       .read<WatchAnnouncementCubit>()
                       .refreshAnnouncements();
                 },
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 104),
-                  child: ListView.builder(
-                    scrollCacheExtent: ScrollCacheExtent.pixels(
-                        MediaQuery.of(context).size.height * 2),
-                    controller: _scrollController,
-                    physics: const AlwaysScrollableScrollPhysics(),
+                child: ListView.builder(
+                  // Bottom inset only needs to clear the trainer's "New Post"
+                  // FAB; the client view sits above the dashboard nav bar, so a
+                  // small inset is enough (no dead space).
+                  padding: EdgeInsets.fromLTRB(
+                      16, 8, 16, widget.isTrainer ? 96 : 24),
+                  scrollCacheExtent: ScrollCacheExtent.pixels(
+                      MediaQuery.of(context).size.height * 2),
+                  controller: _scrollController,
+                  physics: const AlwaysScrollableScrollPhysics(),
                     // Header + optional footer loader.
                     itemCount:
                         announcements.length + (isLoadingMore ? 1 : 0) + 1,
@@ -558,8 +561,7 @@ class _FitFlexAnnouncementsPageState extends State<FitFlexAnnouncementsPage> {
                       );
                     },
                   ),
-                ),
-              );
+                );
             }
             if (state is WatchAnnouncementError) {
               return Center(

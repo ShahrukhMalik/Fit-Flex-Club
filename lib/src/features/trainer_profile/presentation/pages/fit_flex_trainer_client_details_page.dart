@@ -3,7 +3,7 @@ import 'package:fit_flex_club/src/core/common/widgets/fit_flex_header.dart';
 import 'dart:io';
 
 import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
-import 'package:fit_flex_club/src/core/common/widgets/platfom_loader.dart';
+import 'package:fit_flex_club/src/core/common/widgets/fit_flex_skeleton.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_button.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_dialog.dart';
 import 'package:fit_flex_club/src/features/client_management/presentation/pages/fit_flex_client_profile_page.dart';
@@ -171,18 +171,8 @@ class _WorkoutPlanPickerWidgetState extends State<WorkoutPlanPickerWidget> {
                   BlocBuilder<WorkoutManagementBloc, WorkoutManagementState>(
                     builder: (context, state) {
                       if (state is WorkoutManagementLoading) {
-                        return Flexible(
-                          child: Column(
-                            children: List.generate(
-                              8,
-                              (index) => Padding(
-                                padding: const EdgeInsets.all(10),
-                                child: PlatformLoader().buildLoader(
-                                  type: LoaderType.shimmer,
-                                ),
-                              ),
-                            ),
-                          ),
+                        return const Flexible(
+                          child: SkeletonList(itemCount: 6, trailing: true),
                         );
                       }
                       if (state is GetWorkoutPlansComplete) {
@@ -207,20 +197,8 @@ class _WorkoutPlanPickerWidgetState extends State<WorkoutPlanPickerWidget> {
                           return Text('No workout plans found.');
                         }
                       }
-                      return Expanded(
-                        child: SingleChildScrollView(
-                          child: Column(
-                            children: List.generate(
-                              8,
-                              (index) => Padding(
-                                padding: const EdgeInsets.all(10),
-                                child: PlatformLoader().buildLoader(
-                                  type: LoaderType.shimmer,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
+                      return const Expanded(
+                        child: SkeletonList(itemCount: 6, trailing: true),
                       );
                     },
                   )
@@ -1023,9 +1001,35 @@ class _ClientEntityCompactWidgetState extends State<ClientEntityCompactWidget> {
                   }
                   return Padding(
                     padding: const EdgeInsets.all(10),
-                    child: PlatformLoader().buildLoader(
-                      type: LoaderType.shimmer,
-                      height: 200,
+                    child: FitFlexSkeleton(
+                      child: Container(
+                        height: 200,
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: FitFlexTokens.card,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: FitFlexTokens.cardBorder),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const SkeletonLine(width: 160, height: 15),
+                            const SizedBox(height: 14),
+                            const SkeletonLine(
+                                width: double.infinity, height: 11),
+                            const SizedBox(height: 8),
+                            const SkeletonLine(width: 220, height: 11),
+                            const Spacer(),
+                            Row(
+                              children: const [
+                                SkeletonBox(width: 96, height: 34, radius: 10),
+                                SizedBox(width: 10),
+                                SkeletonBox(width: 96, height: 34, radius: 10),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   );
                 },

@@ -157,7 +157,7 @@ class _AutoScrollTabsWidgetState extends State<AutoScrollTabsWidget> {
             ),
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 20),
+                padding: const EdgeInsets.only(top: 4, bottom: 16),
                 child: ValueListenableBuilder(
                   valueListenable: widget.exercises,
                   builder: (context, exercises, _) {

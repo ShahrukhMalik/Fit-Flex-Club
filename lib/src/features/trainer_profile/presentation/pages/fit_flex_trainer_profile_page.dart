@@ -1,7 +1,7 @@
 import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'package:fit_flex_club/src/core/common/widgets/fit_flex_header.dart';
 import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
-import 'package:fit_flex_club/src/core/common/widgets/platfom_loader.dart';
+import 'package:fit_flex_club/src/core/common/widgets/fit_flex_skeleton.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_textfields.dart';
 import 'package:fit_flex_club/src/features/authentication/presentation/bloc/authentication_bloc.dart';
 import 'package:fit_flex_club/src/features/authentication/presentation/widgets/settings_bottomsheet.dart';
@@ -109,20 +109,11 @@ class _GymClientsDashboardState extends State<GymClientsDashboard> {
                 BlocBuilder<TrainerProfileBloc, TrainerProfileState>(
                   builder: (context, state) {
                     if (state is TrainerProfileLoading) {
-                      return Expanded(
-                        child: SingleChildScrollView(
-                          child: Column(
-                            children: List.generate(
-                              6,
-                              (index) => Padding(
-                                padding: const EdgeInsets.all(10),
-                                child: PlatformLoader().buildLoader(
-                                  type: LoaderType.shimmer,
-                                  height: 100,
-                                ),
-                              ),
-                            ),
-                          ),
+                      return const Expanded(
+                        child: SkeletonList(
+                          itemCount: 6,
+                          leadingCircle: true,
+                          trailing: true,
                         ),
                       );
                     }
@@ -158,20 +149,11 @@ class _GymClientsDashboardState extends State<GymClientsDashboard> {
                             }),
                       );
                     }
-                    return Expanded(
-                      child: SingleChildScrollView(
-                        child: Column(
-                          children: List.generate(
-                            6,
-                            (index) => Padding(
-                              padding: const EdgeInsets.all(10),
-                              child: PlatformLoader().buildLoader(
-                                type: LoaderType.shimmer,
-                                height: 100,
-                              ),
-                            ),
-                          ),
-                        ),
+                    return const Expanded(
+                      child: SkeletonList(
+                        itemCount: 6,
+                        leadingCircle: true,
+                        trailing: true,
                       ),
                     );
                   },

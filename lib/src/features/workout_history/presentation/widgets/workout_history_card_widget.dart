@@ -50,8 +50,8 @@ String historySetActual(ExerciseModel ex, SetModel set) {
 
 /// A single logged exercise in the workout-history feed.
 ///
-/// Collapsed by default to a scannable summary row (icon · name · %); tapping
-/// expands the per-set breakdown (progressive disclosure). Shared by the client
+/// Shows a summary row (icon · name · %) with the per-set breakdown expanded
+/// by default; tapping collapses it to just the summary. Shared by the client
 /// and trainer history screens.
 class WorkoutHistoryCard extends StatefulWidget {
   final ExerciseModel exercise;
@@ -63,7 +63,7 @@ class WorkoutHistoryCard extends StatefulWidget {
 }
 
 class _WorkoutHistoryCardState extends State<WorkoutHistoryCard> {
-  bool _expanded = false;
+  bool _expanded = true;
 
   @override
   Widget build(BuildContext context) {

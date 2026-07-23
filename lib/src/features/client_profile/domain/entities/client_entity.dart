@@ -8,6 +8,7 @@ class ClientEntity extends Equatable {
   final int? age;
   final String? fcmToken;
   final String? trainerImageUrl;
+  final String? trainerName;
   final String? gender;
   final double? heightInFt;
   final double? heightInCm;
@@ -30,6 +31,7 @@ class ClientEntity extends Equatable {
     this.isTrainer,
     this.isUserActive,
     this.trainerImageUrl,
+    this.trainerName,
     this.username,
     this.weightInKg,
     this.weightInLb,
@@ -52,7 +54,8 @@ class ClientEntity extends Equatable {
       email,
       currentWorkoutPlanName,
       fcmToken,
-      trainerImageUrl
+      trainerImageUrl,
+      trainerName
     ];
   }
 }

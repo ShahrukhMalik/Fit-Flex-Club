@@ -16,6 +16,9 @@ class PlatformSpecificDropdown extends StatefulWidget {
   final Color downArrowColor;
   final Color selectedOptionColor;
 
+  /// Optional icon shown before the selected label in the trigger pill.
+  final IconData? leadingIcon;
+
   const PlatformSpecificDropdown({
     super.key,
     required this.options,
@@ -26,6 +29,7 @@ class PlatformSpecificDropdown extends StatefulWidget {
     required this.borderColor,
     required this.downArrowColor,
     required this.selectedOptionColor,
+    this.leadingIcon,
   });
 
   @override
@@ -160,6 +164,14 @@ class _PlatformSpecificDropdownState extends State<PlatformSpecificDropdown> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (widget.leadingIcon != null) ...[
+                Icon(
+                  widget.leadingIcon,
+                  size: 17,
+                  color: FitFlexTokens.peachTextDeep,
+                ),
+                const SizedBox(width: 7),
+              ],
               Text(
                 selectedValue.values.first,
                 style: const TextStyle(

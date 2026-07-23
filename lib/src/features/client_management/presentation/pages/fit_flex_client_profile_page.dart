@@ -9,13 +9,14 @@ import 'package:fit_flex_club/src/features/authentication/presentation/widgets/s
 import 'package:fit_flex_club/src/features/broadcast/presentation/widgets/announcement_image_widget.dart';
 import 'package:fit_flex_club/src/features/client_profile/presentation/widgets/trainer_image_widget.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart' as intl;
 
 import 'package:fit_flex_club/src/core/common/services/service_locator.dart';
 import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platfom_loader.dart';
+import 'package:fit_flex_club/src/core/common/widgets/fit_flex_skeleton.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_button.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_dialog.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_dropdown.dart';
@@ -49,6 +50,35 @@ import 'package:fit_flex_club/src/features/workout_management/presentation/bloc/
 //   }
 // }
 
+/// A consistent section title for the home page — a small peach accent bar
+/// followed by the section label, matching the section rhythm used across the
+/// workout screens.
+class _HomeSectionHeader extends StatelessWidget {
+  final String label;
+  const _HomeSectionHeader({required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+      child: Row(
+        children: [
+          Container(
+            width: 4,
+            height: 18,
+            decoration: BoxDecoration(
+              color: FitFlexTokens.peach,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Text(label, style: FitFlexTokens.titleSm),
+        ],
+      ),
+    );
+  }
+}
+
 class WorkoutPlanWidget extends StatefulWidget {
   final WorkoutPlanModel? workoutPlan;
   const WorkoutPlanWidget({super.key, this.workoutPlan});
@@ -63,106 +93,141 @@ class _WorkoutPlanWidgetState extends State<WorkoutPlanWidget> {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.all(16.0),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       child: BlocBuilder<ClientProfileBloc, ClientProfileState>(
         builder: (context, state) {
           if (state is ClientProfileLoading) {
-            return PlatformLoader().buildLoader(
-              type: LoaderType.shimmer,
-              highlightColor: FitFlexTokens.peach,
-              containerRadius: 30,
-              height: 100,
-            );
+            return const _ProgramCardSkeleton();
           }
           if (state is GetProfileComplete) {
             final client = state.entity;
             final hasPlan = client.currentWorkoutPlanName != null;
-            return Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: FitFlexTokens.peach,
-                borderRadius: BorderRadius.circular(20),
-                boxShadow: [
-                  BoxShadow(
-                    color: FitFlexTokens.coral.withValues(alpha: 0.25),
-                    blurRadius: 12,
-                    offset: const Offset(0, 6),
-                  ),
-                ],
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 52,
-                    height: 52,
-                    decoration: BoxDecoration(
-                      color: FitFlexTokens.ink.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(16),
+            if (!hasPlan) {
+              return Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: FitFlexTokens.card,
+                  borderRadius: BorderRadius.circular(22),
+                  border: Border.all(color: FitFlexTokens.cardBorder),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 52,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        color: FitFlexTokens.neutralSurface,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: const Icon(
+                        Icons.fitness_center_rounded,
+                        color: FitFlexTokens.inkSoft,
+                        size: 26,
+                      ),
                     ),
-                    child: const Icon(
-                      Icons.fitness_center_rounded,
-                      color: FitFlexTokens.ink,
-                      size: 26,
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          hasPlan ? "Your current program" : "No program yet",
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: FitFlexTokens.peachTextDeep,
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: const [
+                          Text('No program yet', style: FitFlexTokens.titleSm),
+                          SizedBox(height: 4),
+                          Text(
+                            'Your trainer will assign one soon',
+                            style: FitFlexTokens.caption,
                           ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          client.currentWorkoutPlanName ??
-                              "Your trainer will assign one soon",
-                          style: TextStyle(
-                            fontSize: hasPlan ? 17 : 14,
-                            fontWeight: FontWeight.w600,
-                            color: FitFlexTokens.ink,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (hasPlan) ...[
-                    const SizedBox(width: 10),
-                    GestureDetector(
-                      onTap: () {
-                        context.push(
-                          '${FitFlexClientProfilePage.route}/${FitFlexClientAssignedWorkoutPlanPage.route}',
-                          extra: {'workoutPlan': widget.workoutPlan},
-                        );
-                      },
-                      child: Container(
-                        width: 44,
-                        height: 44,
-                        decoration: const BoxDecoration(
-                          color: FitFlexTokens.ink,
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.play_arrow_rounded,
-                          color: FitFlexTokens.peach,
-                          size: 24,
-                        ),
+                        ],
                       ),
                     ),
                   ],
-                ],
+                ),
+              );
+            }
+            return GestureDetector(
+              onTap: () {
+                context.push(
+                  '${FitFlexClientProfilePage.route}/${FitFlexClientAssignedWorkoutPlanPage.route}',
+                  extra: {'workoutPlan': widget.workoutPlan},
+                );
+              },
+              child: Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: FitFlexTokens.ink,
+                  borderRadius: BorderRadius.circular(22),
+                  boxShadow: FitFlexTokens.softShadow,
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 54,
+                      height: 54,
+                      decoration: BoxDecoration(
+                        color: FitFlexTokens.peach.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: const Icon(
+                        Icons.fitness_center_rounded,
+                        color: FitFlexTokens.peach,
+                        size: 26,
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'CURRENT PROGRAM',
+                            style: FitFlexTokens.overline
+                                .copyWith(color: FitFlexTokens.peach),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            client.currentWorkoutPlanName!,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: FitFlexTokens.titleSm
+                                .copyWith(color: FitFlexTokens.onInk),
+                          ),
+                          const SizedBox(height: 6),
+                          Row(
+                            children: const [
+                              Icon(Icons.bolt_rounded,
+                                  size: 14, color: FitFlexTokens.peach),
+                              SizedBox(width: 4),
+                              Text(
+                                'Tap to open your plan',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: FitFlexTokens.onInkMuted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Container(
+                      width: 46,
+                      height: 46,
+                      decoration: const BoxDecoration(
+                        color: FitFlexTokens.peach,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.play_arrow_rounded,
+                        color: FitFlexTokens.ink,
+                        size: 26,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             );
           }
-          return PlatformLoader().buildLoader(
-            type: LoaderType.shimmer,
-            containerRadius: 30,
-            height: 100,
-          );
+          return const _ProgramCardSkeleton();
         },
       ),
     );
@@ -390,13 +455,13 @@ class _WeightTrackerScreenState extends State<WeightTrackerScreen> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
       margin: !widget.showAddButton
           ? const EdgeInsets.only(left: 10, right: 10)
-          : const EdgeInsets.only(left: 20, right: 20),
+          : const EdgeInsets.only(left: 16, right: 16),
       decoration: BoxDecoration(
         color: FitFlexTokens.card,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(22),
         border: Border.all(color: FitFlexTokens.cardBorder, width: 1),
       ),
       child: Column(
@@ -478,18 +543,12 @@ class _WeightTrackerScreenState extends State<WeightTrackerScreen> {
                 ),
               ),
               if (widget.showAddButton)
-                PlatformButton().buildButton(
-                  context: context,
-                  type: ButtonType.icon,
-                  foregroundColor: FitFlexTokens.ink,
-                  icon: Icons.add_circle_rounded,
-                  height: 35,
-                  text: '',
-                  onPressed: () => _allowToAddWeight()
+                GestureDetector(
+                  onTap: () => _allowToAddWeight()
                       ? PlatformDialog.showCustomDialog(
                           barrierDismissible: false,
                           context: context,
-                          title: "Add Weight",
+                          title: "Log your weight",
                           actions: [
                             PlatformButton().buildButton(
                               context: context,
@@ -586,28 +645,45 @@ class _WeightTrackerScreenState extends State<WeightTrackerScreen> {
                             ),
                           ],
                           content: SingleChildScrollView(
-                            child: SizedBox(
-                              height: 150,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Expanded(
-                                    child: Form(
-                                      key: _formKey,
-                                      child:
-                                          AppTextFields.prefixSuffixTextField(
-                                        controller: weightController,
-                                        labelText: 'Weight in (kgs)',
-                                        keyboardType:
-                                            TextInputType.numberWithOptions(
-                                                decimal: true),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  "Enter today's weight to keep your "
+                                  "progress up to date.",
+                                  style: FitFlexTokens.caption,
+                                ),
+                                const SizedBox(height: 16),
+                                Form(
+                                  key: _formKey,
+                                  child: AppTextFields.prefixSuffixTextField(
+                                    controller: weightController,
+                                    labelText: 'Weight',
+                                    filledColor: FitFlexTokens.peachTint,
+                                    keyboardType:
+                                        TextInputType.numberWithOptions(
+                                            decimal: true),
+                                    style: const TextStyle(
+                                      color: FitFlexTokens.ink,
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                    suffix: const Padding(
+                                      padding: EdgeInsets.only(right: 14),
+                                      child: Text(
+                                        'kg',
                                         style: TextStyle(
-                                          color: FitFlexTokens.ink,
+                                          color: FitFlexTokens.peachTextDeep,
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w600,
                                         ),
                                       ),
                                     ),
                                   ),
-                                  ValueListenableBuilder(
+                                ),
+                                const SizedBox(height: 12),
+                                ValueListenableBuilder(
                                     valueListenable: isWeightConfirmed,
                                     builder: (context, weightConfirmed, _) {
                                       return GestureDetector(
@@ -675,14 +751,33 @@ class _WeightTrackerScreenState extends State<WeightTrackerScreen> {
                                 ],
                               ),
                             ),
-                          ),
-                        )
+                          )
                       : PlatformDialog.showAlertDialog(
                           context: context,
                           title: "Weight Tracker",
                           message: "You've already added for today.",
                         ),
-                )!,
+                  child: Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: FitFlexTokens.peach,
+                      borderRadius: BorderRadius.circular(14),
+                      boxShadow: [
+                        BoxShadow(
+                          color: FitFlexTokens.peach.withValues(alpha: 0.40),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: const Icon(
+                      Icons.add_rounded,
+                      color: FitFlexTokens.ink,
+                      size: 24,
+                    ),
+                  ),
+                ),
             ],
           ),
           WeightTrackerGraph(
@@ -896,7 +991,7 @@ class _WeightTrackerGraphState extends State<WeightTrackerGraph> {
                     height: 200,
                     child: Center(
                       child: CircularProgressIndicator(
-                        color: FitFlexTokens.redDeep,
+                        color: FitFlexTokens.peachDeep,
                       ),
                     ),
                   );
@@ -915,13 +1010,17 @@ class _WeightTrackerGraphState extends State<WeightTrackerGraph> {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SizedBox(height: 10),
-                Text('Weight tracker for the last 4 months.'),
-                const SizedBox(height: 5),
+                const SizedBox(height: 16),
+                Text(
+                  'Weight tracker for the last 4 months.',
+                  style: FitFlexTokens.caption,
+                ),
+                const SizedBox(height: 8),
                 PlatformSpecificDropdown(
-                  borderColor: FitFlexTokens.red,
-                  downArrowColor: FitFlexTokens.red,
-                  selectedOptionColor: FitFlexTokens.red,
+                  borderColor: FitFlexTokens.cardBorder,
+                  downArrowColor: FitFlexTokens.ink,
+                  selectedOptionColor: FitFlexTokens.ink,
+                  leadingIcon: Icons.calendar_month_rounded,
                   pickerTitle: "Month",
                   onTap: (value) {
                     context.pop();
@@ -936,35 +1035,45 @@ class _WeightTrackerGraphState extends State<WeightTrackerGraph> {
                   },
                 ),
                 if (value.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.only(top: 20),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 28),
                     child: Center(
                       child: Text(
                         'No weight tracking available for this month.',
+                        style: FitFlexTokens.caption,
                       ),
                     ),
                   )
                 else if ((value.length == 1))
-                  const Padding(
-                    padding: EdgeInsets.only(top: 20),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 28),
                     child: Center(
                       child: Text(
                         'Update your weight weekly to track the progress.',
+                        style: FitFlexTokens.caption,
                       ),
                     ),
                   )
                 else
                   Padding(
-                    padding: const EdgeInsets.only(top: 30),
-                    child: SizedBox(
-                      height: 200,
-                      child: CustomPaint(
-                        painter: WeightGraphPainter(
-                          entries: value,
-                          lineColor: FitFlexTokens.ink,
-                          pointColor: FitFlexTokens.redDeep,
+                    padding: const EdgeInsets.only(top: 16),
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(4, 8, 4, 4),
+                      decoration: BoxDecoration(
+                        color: FitFlexTokens.canvas,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: FitFlexTokens.cardBorder),
+                      ),
+                      child: SizedBox(
+                        height: 200,
+                        child: CustomPaint(
+                          painter: WeightGraphPainter(
+                            entries: value,
+                            lineColor: FitFlexTokens.ink,
+                            pointColor: FitFlexTokens.peachDeep,
+                          ),
+                          size: Size.infinite,
                         ),
-                        size: Size.infinite,
                       ),
                     ),
                   ),
@@ -1103,7 +1212,13 @@ class _FitFlexClientProfilePageState extends State<FitFlexClientProfilePage> {
   Widget build(BuildContext context) {
     final double height = MediaQuery.of(context).size.height;
 
-    return Scaffold(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light, // Android: white icons
+        statusBarBrightness: Brightness.dark, // iOS: white icons
+      ),
+      child: Scaffold(
       backgroundColor: FitFlexTokens.surface,
       body: SingleChildScrollView(
         child: Column(
@@ -1144,9 +1259,9 @@ class _FitFlexClientProfilePageState extends State<FitFlexClientProfilePage> {
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      stops: const [0.0, 0.22, 0.5, 1.0],
+                      stops: const [0.0, 0.28, 0.5, 1.0],
                       colors: [
-                        FitFlexTokens.ink.withValues(alpha: 0.35),
+                        FitFlexTokens.ink.withValues(alpha: 0.55),
                         Colors.transparent,
                         Colors.transparent,
                         FitFlexTokens.ink.withValues(alpha: 0.92),
@@ -1189,108 +1304,150 @@ class _FitFlexClientProfilePageState extends State<FitFlexClientProfilePage> {
                         ),
                         const Spacer(),
                         Padding(
-                          padding: const EdgeInsets.only(right: 80, bottom: 20),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Container(
-                                margin: const EdgeInsets.only(bottom: 10),
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 10, vertical: 4),
+                          padding: const EdgeInsets.only(bottom: 20),
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              maxWidth:
+                                  MediaQuery.of(context).size.width * 0.72,
+                            ),
+                            child: ClipRRect(
+                            borderRadius: BorderRadius.circular(20),
+                            child: BackdropFilter(
+                              filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+                              child: Container(
+                                padding: const EdgeInsets.fromLTRB(
+                                    14, 10, 16, 12),
                                 decoration: BoxDecoration(
-                                  color:
-                                      FitFlexTokens.peach.withValues(alpha: 0.18),
+                                  color: FitFlexTokens.ink
+                                      .withValues(alpha: 0.42),
                                   borderRadius: BorderRadius.circular(20),
                                   border: Border.all(
-                                    color: FitFlexTokens.peach
-                                        .withValues(alpha: 0.35),
+                                    color: FitFlexTokens.onInk
+                                        .withValues(alpha: 0.12),
                                   ),
                                 ),
-                                child: Row(
+                                child: Column(
                                   mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Container(
-                                      width: 6,
-                                      height: 6,
-                                      decoration: const BoxDecoration(
+                                    Text(
+                                      _greeting(),
+                                      style: const TextStyle(
                                         color: FitFlexTokens.peach,
-                                        shape: BoxShape.circle,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 6),
-                                    const Text(
-                                      'Your coach',
-                                      style: TextStyle(
-                                        color: FitFlexTokens.peachSoft,
-                                        fontSize: 11,
+                                        fontSize: 13,
                                         fontWeight: FontWeight.w500,
                                       ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    BlocConsumer<ClientProfileBloc,
+                                        ClientProfileState>(
+                                      listener: (context, state) {
+                                        if (state is GetProfileComplete) {
+                                          clientValue.value = state.entity;
+                                          context
+                                              .read<GetclientweightsCubit>()
+                                              .getClientWeights(
+                                                  getIt<FirebaseAuth>()
+                                                      .currentUser
+                                                      ?.uid);
+                                        }
+                                      },
+                                      builder: (context, state) {
+                                        if (state is GetProfileComplete) {
+                                          return Text(
+                                            state.entity.username ?? "User",
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              color: FitFlexTokens.onInk,
+                                              fontSize: 26,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          );
+                                        }
+                                        return const SizedBox(height: 32);
+                                      },
+                                    ),
+                                    const SizedBox(height: 14),
+                                    // Coach identity — a peach accent bar leads
+                                    // the eye down from the greeting to who is
+                                    // pictured in the hero.
+                                    BlocBuilder<ClientProfileBloc,
+                                        ClientProfileState>(
+                                      builder: (context, state) {
+                                        final coachName =
+                                            state is GetProfileComplete
+                                                ? state.entity.trainerName
+                                                : null;
+                                        return Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.center,
+                                          children: [
+                                            Container(
+                                              width: 3,
+                                              height: 34,
+                                              decoration: BoxDecoration(
+                                                color: FitFlexTokens.peach,
+                                                borderRadius:
+                                                    BorderRadius.circular(2),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 10),
+                                            Flexible(
+                                              child: Column(
+                                                mainAxisSize: MainAxisSize.min,
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  const Text(
+                                                    'YOUR COACH',
+                                                    style: TextStyle(
+                                                      color: FitFlexTokens.peach,
+                                                      fontSize: 10,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                      letterSpacing: 1.2,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(height: 2),
+                                                  Text(
+                                                    (coachName != null &&
+                                                            coachName.isNotEmpty)
+                                                        ? coachName
+                                                        : 'Getting assigned…',
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: const TextStyle(
+                                                      color: FitFlexTokens.onInk,
+                                                      fontSize: 15,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ],
+                                        );
+                                      },
                                     ),
                                   ],
                                 ),
                               ),
-                              Text(
-                                _greeting(),
-                                style: const TextStyle(
-                                  color: FitFlexTokens.peach,
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              BlocConsumer<ClientProfileBloc,
-                                  ClientProfileState>(
-                                listener: (context, state) {
-                                  if (state is GetProfileComplete) {
-                                    clientValue.value = state.entity;
-                                    context
-                                        .read<GetclientweightsCubit>()
-                                        .getClientWeights(getIt<FirebaseAuth>()
-                                            .currentUser
-                                            ?.uid);
-                                  }
-                                },
-                                builder: (context, state) {
-                                  if (state is GetProfileComplete) {
-                                    return Text(
-                                      state.entity.username ?? "User",
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        color: FitFlexTokens.onInk,
-                                        fontSize: 26,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    );
-                                  }
-                                  return const SizedBox(height: 32);
-                                },
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                intl.DateFormat.MMMEd().format(DateTime.now()),
-                                style: const TextStyle(
-                                  color: FitFlexTokens.onInkMuted,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ],
+                            ),
+                          ),
                           ),
                         ),
                       ],
                     ),
                   ),
                 ),
-                // Refined flash / start button on the seam.
-                Positioned(
-                  right: 22,
-                  bottom: -28,
-                  child: WorkoutActionButton(
-                    onTap: () {},
-                  ),
-                ),
               ],
             ),
+            const SizedBox(height: 24),
+            const _HomeSectionHeader(label: 'Your program'),
             // Workout Plan Tile
 
             BlocListener<WorkoutManagementBloc, WorkoutManagementState>(
@@ -1316,6 +1473,8 @@ class _FitFlexClientProfilePageState extends State<FitFlexClientProfilePage> {
                 },
               ),
             ),
+            const SizedBox(height: 28),
+            const _HomeSectionHeader(label: 'Your progress'),
             ValueListenableBuilder(
               valueListenable: clientValue,
               builder: (context, client, _) {
@@ -1326,14 +1485,7 @@ class _FitFlexClientProfilePageState extends State<FitFlexClientProfilePage> {
                     clientName: '',
                   );
                 } else {
-                  return Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: PlatformLoader().buildLoader(
-                      type: LoaderType.shimmer,
-                      containerRadius: 30,
-                      height: 100,
-                    ),
-                  );
+                  return const _WeightCardSkeleton();
                 }
               },
             ),
@@ -1342,6 +1494,7 @@ class _FitFlexClientProfilePageState extends State<FitFlexClientProfilePage> {
             )
           ],
         ),
+      ),
       ),
     );
   }
@@ -1465,3 +1618,89 @@ class LoaderPainter extends CustomPainter {
 }
 
 // void main() => runApp(const MaterialApp(home: Scaffold(body: WeightLoaderAnimation())));
+
+/// Loading placeholder shaped like the "current program" card.
+class _ProgramCardSkeleton extends StatelessWidget {
+  const _ProgramCardSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return FitFlexSkeleton(
+      child: Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: FitFlexTokens.card,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: FitFlexTokens.cardBorder),
+        ),
+        child: Row(
+          children: [
+            const SkeletonBox(width: 54, height: 54, radius: 16),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: const [
+                  SkeletonLine(width: 90, height: 10),
+                  SizedBox(height: 8),
+                  SkeletonLine(width: 160, height: 14),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            const SkeletonCircle(size: 46),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Loading placeholder shaped like the weight-tracker card (current weight +
+/// add button, month selector, and the graph well).
+class _WeightCardSkeleton extends StatelessWidget {
+  const _WeightCardSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return FitFlexSkeleton(
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 16),
+        padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+        decoration: BoxDecoration(
+          color: FitFlexTokens.card,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: FitFlexTokens.cardBorder),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: const [
+                      SkeletonLine(width: 90, height: 11),
+                      SizedBox(height: 10),
+                      SkeletonBox(width: 120, height: 26, radius: 8),
+                    ],
+                  ),
+                ),
+                const SkeletonBox(width: 42, height: 42, radius: 14),
+              ],
+            ),
+            const SizedBox(height: 16),
+            const SkeletonLine(width: 180, height: 11),
+            const SizedBox(height: 10),
+            const SkeletonBox(width: 110, height: 34, radius: 12),
+            const SizedBox(height: 16),
+            const SkeletonBox(
+                width: double.infinity, height: 200, radius: 16),
+          ],
+        ),
+      ),
+    );
+  }
+}

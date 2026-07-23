@@ -2,8 +2,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:fit_flex_club/src/core/common/services/service_locator.dart';
 import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'package:fit_flex_club/src/core/common/widgets/fit_flex_header.dart';
+import 'package:fit_flex_club/src/core/common/widgets/fit_flex_skeleton.dart';
 import 'package:fit_flex_club/src/features/workout_management/presentation/widgets/workout_progress_header_widget.dart';
-import 'package:fit_flex_club/src/core/common/widgets/platfom_loader.dart';
 import 'package:fit_flex_club/src/features/client_management/presentation/pages/fit_flex_client_profile_page.dart';
 import 'package:fit_flex_club/src/features/workout_management/data/models/day_model.dart';
 import 'package:fit_flex_club/src/features/workout_management/data/models/exercise_model.dart';
@@ -178,15 +178,15 @@ class _FitFlexClientAssignedWorkoutPlanPageState
   @override
   void initState() {
     super.initState();
-    context.read<GetexercisesCubit>().getExercises().then(
-      (value) {
-        context.read<WorkoutManagementBloc>().add(
-              GetWorkoutPlansForClientEvent(
-                clientId: getIt<FirebaseAuth>().currentUser!.uid,
-              ),
-            );
-      },
-    );
+    // Kick off both loads together. The plan fetch used to wait for the entire
+    // exercise catalog to finish downloading first; they are independent, so
+    // firing them in parallel removes that serial delay from the cold load.
+    context.read<WorkoutManagementBloc>().add(
+          GetWorkoutPlansForClientEvent(
+            clientId: getIt<FirebaseAuth>().currentUser!.uid,
+          ),
+        );
+    context.read<GetexercisesCubit>().getExercises();
 
     // context.read()
   }
@@ -456,20 +456,149 @@ class _FitFlexClientAssignedWorkoutPlanPageState
               ],
             );
           } else {
-            return SingleChildScrollView(
+            return const _AssignedPlanSkeleton();
+          }
+        });
+  }
+}
+
+/// Content-shaped loading state for the assigned plan: a dark momentum-header
+/// placeholder, week/day selectors, and a few exercise-card placeholders — so
+/// the skeleton mirrors what actually renders.
+class _AssignedPlanSkeleton extends StatelessWidget {
+  const _AssignedPlanSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      physics: const NeverScrollableScrollPhysics(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Momentum header — dark ink card, plan-name line, ring + text lines.
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+          child: FitFlexSkeleton(
+            dark: true,
+            child: Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: FitFlexTokens.ink,
+                borderRadius: BorderRadius.circular(22),
+              ),
               child: Column(
-                children: List.generate(
-                  8,
-                  (index) => Padding(
-                    padding: const EdgeInsets.all(10),
-                    child: PlatformLoader().buildLoader(
-                      type: LoaderType.shimmer,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SkeletonLine(width: 150, height: 16),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      const SkeletonCircle(size: 60),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: const [
+                            SkeletonLine(width: 190, height: 13),
+                            SizedBox(height: 10),
+                            SkeletonLine(width: 140, height: 11),
+                            SizedBox(height: 10),
+                            SkeletonLine(width: 120, height: 11),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        FitFlexSkeleton(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Diet-plan card (title + trailing action).
+              Container(
+                margin: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: FitFlexTokens.card,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: FitFlexTokens.cardBorder),
+                ),
+                child: Row(
+                  children: const [
+                    Expanded(child: SkeletonLine(width: 160, height: 14)),
+                    SizedBox(width: 12),
+                    SkeletonBox(width: 40, height: 40, radius: 12),
+                  ],
+                ),
+              ),
+              // Week selector chips.
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+                child: Row(
+                  children: List.generate(
+                    5,
+                    (i) => const Padding(
+                      padding: EdgeInsets.only(right: 8),
+                      child: SkeletonBox(width: 60, height: 36, radius: 12),
                     ),
                   ),
                 ),
               ),
-            );
-          }
-        });
+              // Day tabs (pill-shaped).
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
+                child: Row(
+                  children: List.generate(
+                    4,
+                    (i) => const Padding(
+                      padding: EdgeInsets.only(right: 10),
+                      child: SkeletonBox(width: 74, height: 40, radius: 20),
+                    ),
+                  ),
+                ),
+              ),
+              // Exercise cards.
+              ...List.generate(
+                4,
+                (i) => Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                  child: Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: FitFlexTokens.card,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: FitFlexTokens.cardBorder),
+                    ),
+                    child: Row(
+                      children: [
+                        const SkeletonBox(width: 48, height: 48, radius: 12),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: const [
+                              SkeletonLine(width: 150, height: 13),
+                              SizedBox(height: 8),
+                              SkeletonLine(width: 90, height: 11),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        const SkeletonBox(width: 40, height: 24, radius: 8),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+      ),
+    );
   }
 }

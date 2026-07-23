@@ -315,17 +315,19 @@ class ClientProfileRemoteDatasourceImpl extends ClientProfileRemoteDatasource {
       if (!userDoc.exists) {
         return null;
       }
-      final CollectionReference gymRef = db.collection('gyms');
-      final gymId =
-          (userDoc.data() as Map<String, dynamic>)['gymId'] as String?;
-      final trainerId =
-          (userDoc.data() as Map<String, dynamic>)['trainerId'] as String?;
-      final trainerDocSnapshot =
-          await gymRef.doc(gymId).collection('trainers').doc(trainerId).get();
-      final trainerImageUrl = (trainerDocSnapshot.data())?['trainerImageUrl'];
-
       final mapObject = userDoc.data() as Map<String, dynamic>;
-      mapObject['trainerImageUrl'] = trainerImageUrl;
+
+      // The trainer's image and name live on the trainer's own `Users` doc.
+      // Read them from there (not the gyms/trainers sub-collection, which can
+      // be missing or stale) using the trainerId stored on the client doc.
+      final trainerId = mapObject['trainerId'] as String?;
+      if (trainerId != null && trainerId.isNotEmpty) {
+        final trainerDocSnapshot = await usersRef.doc(trainerId).get();
+        final trainerData = trainerDocSnapshot.data() as Map<String, dynamic>?;
+        mapObject['trainerImageUrl'] = trainerData?['trainerImageUrl'];
+        mapObject['trainerName'] = trainerData?['username'];
+      }
+
       final user = ClientModel.fromFirestore(
         mapObject,
         userDoc.id,

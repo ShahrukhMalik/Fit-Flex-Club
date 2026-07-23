@@ -1,9 +1,50 @@
 import 'dart:io';
 import 'dart:ui';
+import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 
 class PlatformDialog {
+  // --- Shared branded chrome for the Material dialogs -----------------------
+
+  static ShapeBorder get _dialogShape =>
+      RoundedRectangleBorder(borderRadius: BorderRadius.circular(24));
+
+  /// Filled peach button — the primary/confirm action.
+  static Widget _primaryAction({
+    required String text,
+    required VoidCallback onPressed,
+  }) {
+    return TextButton(
+      onPressed: onPressed,
+      style: TextButton.styleFrom(
+        backgroundColor: FitFlexTokens.peach,
+        foregroundColor: FitFlexTokens.ink,
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+      ),
+      child: Text(text),
+    );
+  }
+
+  /// Quiet text button — cancel / dismiss. [destructive] tints it red.
+  static Widget _secondaryAction({
+    required String text,
+    required VoidCallback onPressed,
+    bool destructive = false,
+  }) {
+    return TextButton(
+      onPressed: onPressed,
+      style: TextButton.styleFrom(
+        foregroundColor:
+            destructive ? FitFlexTokens.red : FitFlexTokens.inkSoft,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+      ),
+      child: Text(text),
+    );
+  }
   // Basic Alert Dialog
   static Future<void> showAlertDialog({
     required BuildContext context,
@@ -51,23 +92,31 @@ class PlatformDialog {
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
+          backgroundColor: FitFlexTokens.card,
+          surfaceTintColor: Colors.transparent,
+          shape: _dialogShape,
+          titleTextStyle: FitFlexTokens.title,
+          contentTextStyle:
+              FitFlexTokens.body.copyWith(color: FitFlexTokens.inkSoft),
           title: Text(title),
           content: Text(message),
+          actionsPadding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
           actions: [
             if (cancelText != null)
-              TextButton(
+              _secondaryAction(
+                text: cancelText,
+                destructive: true,
                 onPressed: () {
                   Navigator.of(context).pop();
                   onCancel?.call();
                 },
-                child: Text(cancelText),
               ),
-            TextButton(
+            _primaryAction(
+              text: confirmText ?? 'OK',
               onPressed: () {
                 Navigator.of(context).pop();
                 onConfirm?.call();
               },
-              child: Text(confirmText ?? 'OK'),
             ),
           ],
         );
@@ -148,13 +197,19 @@ class PlatformDialog {
       barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
       builder: (BuildContext context) {
         return AlertDialog(
+          backgroundColor: FitFlexTokens.card,
+          surfaceTintColor: Colors.transparent,
+          shape: _dialogShape,
+          titleTextStyle: FitFlexTokens.title,
+          contentTextStyle: FitFlexTokens.body,
           title: Text(title),
           content: content,
+          actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           actions: actions ??
               [
-                TextButton(
+                _primaryAction(
+                  text: 'OK',
                   onPressed: () => Navigator.of(context).pop(),
-                  child: const Text('OK'),
                 ),
               ],
         );
@@ -194,14 +249,25 @@ class PlatformDialog {
       barrierDismissible: false,
       builder: (BuildContext context) {
         return AlertDialog(
+          backgroundColor: FitFlexTokens.card,
+          surfaceTintColor: Colors.transparent,
+          shape: _dialogShape,
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const CircularProgressIndicator(),
+              const CircularProgressIndicator(
+                color: FitFlexTokens.peachDeep,
+                strokeWidth: 3,
+              ),
               if (message != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 16),
-                  child: Text(message),
+                  child: Text(
+                    message,
+                    textAlign: TextAlign.center,
+                    style: FitFlexTokens.body
+                        .copyWith(color: FitFlexTokens.inkSoft),
+                  ),
                 ),
             ],
           ),
