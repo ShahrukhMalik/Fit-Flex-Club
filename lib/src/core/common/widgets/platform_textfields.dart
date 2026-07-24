@@ -24,6 +24,7 @@ class AppTextFields {
     String? initialValue,
     UniqueKey? uniqueKey,
     TextAlign textAlign = TextAlign.center,
+    Color? hintColor,
   }) {
     if (Platform.isIOS) {
       return CupertinoTextFormFieldRow(
@@ -45,7 +46,7 @@ class AppTextFields {
           return null;
         },
         placeholderStyle: TextStyle(
-          color: FitFlexTokens.peach.withValues(alpha: 0.5),
+          color: hintColor ?? FitFlexTokens.peach.withValues(alpha: 0.5),
         ),
         style: style ??
             TextStyle(
@@ -92,6 +93,8 @@ class AppTextFields {
       decoration: InputDecoration(
         labelText: labelText,
         hintText: hintText,
+        hintStyle:
+            hintColor != null ? TextStyle(color: hintColor) : null,
         border: border ??
             UnderlineInputBorder(
               borderSide: BorderSide(
@@ -114,6 +117,8 @@ class AppTextFields {
     String? Function(String?)? validator,
     InputBorder? border,
     TextStyle? style,
+    Color? hintColor,
+    String? placeholder,
   }) {
     if (Platform.isIOS) {
       return CupertinoTextFormFieldRow(
@@ -134,9 +139,9 @@ class AppTextFields {
                 ),
               )
             : null,
-        placeholder: 'Enter your password',
-        placeholderStyle:
-            TextStyle(color: FitFlexTokens.peach.withValues(alpha: 0.5)),
+        placeholder: placeholder ?? 'Enter your password',
+        placeholderStyle: TextStyle(
+            color: hintColor ?? FitFlexTokens.peach.withValues(alpha: 0.5)),
         obscureText: obscureText,
         // autovalidateMode: AutovalidateMode.onUserInteraction,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -157,7 +162,9 @@ class AppTextFields {
       validator: validator,
       decoration: InputDecoration(
         labelText: labelText,
-        hintText: labelText,
+        hintText: placeholder ?? labelText,
+        hintStyle:
+            hintColor != null ? TextStyle(color: hintColor) : null,
         border: border ??
             UnderlineInputBorder(
               borderSide: BorderSide(

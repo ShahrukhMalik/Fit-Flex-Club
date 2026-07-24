@@ -41,6 +41,8 @@ class _FitFlexAuthSignUpPageState extends State<FitFlexAuthSignUpPage> {
   final ValueNotifier<Gym?> selectedGym = ValueNotifier(null);
   final ValueNotifier<Trainer?> selectedTrainer = ValueNotifier(null);
   final ValueNotifier<List<Trainer>> filteredTrainers = ValueNotifier([]);
+  final ValueNotifier<bool> passwordVisible = ValueNotifier<bool>(true);
+  final ValueNotifier<bool> confirmPasswordVisible = ValueNotifier<bool>(true);
 
   List<Map<String, String>> getGymOptions(List<Gym> gyms) {
     return gyms
@@ -246,27 +248,38 @@ class _FitFlexAuthSignUpPageState extends State<FitFlexAuthSignUpPage> {
                                   ),
                                 ),
                                 const SizedBox(height: FitFlexTokens.space20),
-                                AuthPasswordField(
-                                  label: "Password",
-                                  controller: _passwordController,
-                                  validator: passwordValidator,
-                                  obscureText: true,
-                                  showVisibilityIcon: false,
-                                  onToggleVisibility: () {},
-                                ),
-                                const SizedBox(height: FitFlexTokens.space20),
-                                AuthPasswordField(
-                                  label: "Confirm Password",
-                                  controller: _confirmPasswordController,
-                                  validator: (text) {
-                                    return confirmPasswordValidator(
-                                      _passwordController.text,
-                                      text,
+                                ValueListenableBuilder(
+                                  valueListenable: passwordVisible,
+                                  builder: (context, visible, _) {
+                                    return AuthPasswordField(
+                                      label: "Password",
+                                      controller: _passwordController,
+                                      validator: passwordValidator,
+                                      obscureText: visible,
+                                      onToggleVisibility: () =>
+                                          passwordVisible.value = !visible,
                                     );
                                   },
-                                  obscureText: false,
-                                  showVisibilityIcon: false,
-                                  onToggleVisibility: () {},
+                                ),
+                                const SizedBox(height: FitFlexTokens.space20),
+                                ValueListenableBuilder(
+                                  valueListenable: confirmPasswordVisible,
+                                  builder: (context, visible, _) {
+                                    return AuthPasswordField(
+                                      label: "Confirm Password",
+                                      controller: _confirmPasswordController,
+                                      validator: (text) {
+                                        return confirmPasswordValidator(
+                                          _passwordController.text,
+                                          text,
+                                        );
+                                      },
+                                      obscureText: visible,
+                                      onToggleVisibility: () =>
+                                          confirmPasswordVisible.value =
+                                              !visible,
+                                    );
+                                  },
                                 ),
                                 const SizedBox(height: FitFlexTokens.space24),
                                 BlocConsumer<AuthenticationBloc,

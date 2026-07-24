@@ -1,8 +1,6 @@
-import 'dart:io';
-
+import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_textfields.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
 
 class CustomPhoneField extends StatefulWidget {
@@ -63,132 +61,72 @@ class _CustomPhoneFieldState extends State<CustomPhoneField> {
   }
 
   void _filterCountryCodes() {
-    String query = _searchController.text.toLowerCase();
-    if (query.isNotEmpty) {
-      // setState(() {
-      filteredCountryCodes.value = Countries.allCountries
-          .where((country) =>
-              country['name']!.toLowerCase().contains(query) ||
-              country['dial_code']!.contains(query))
-          .toList();
-      // });
+    final String query = _searchController.text.toLowerCase();
+    if (query.isEmpty) {
+      filteredCountryCodes.value = Countries.allCountries;
+      return;
     }
-    print(filteredCountryCodes);
+    filteredCountryCodes.value = Countries.allCountries
+        .where((country) =>
+            country['name']!.toLowerCase().contains(query) ||
+            country['dial_code']!.contains(query))
+        .toList();
   }
 
   void _onCountrySelect(String code) {
     _selectedCountryCode.value = code;
     widget.onCountrySelect(code);
-    Navigator.of(context).pop();
+    Navigator.of(context, rootNavigator: true).pop();
   }
 
   @override
   Widget build(BuildContext context) {
-    return Platform.isIOS
-        ? _buildCupertinoPhoneField()
-        : _buildMaterialPhoneField();
-  }
-
-  // Cupertino (iOS) style phone field
-  Widget _buildCupertinoPhoneField() {
+    // A single soft field: a borderless country-code trigger + hairline
+    // divider + the number field. The outer border/well is owned by whatever
+    // wraps this (e.g. the onboarding AuthFieldShell), so this stays flat.
     return Row(
       children: [
         GestureDetector(
+          behavior: HitTestBehavior.opaque,
           onTap: () => _showCountryCodePicker(context),
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 5),
-            decoration: BoxDecoration(
-              border: Border.all(color: Color(0xFFFFCD7C), width: 1),
-              borderRadius: BorderRadius.circular(8),
-            ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
             child: ValueListenableBuilder(
               valueListenable: _selectedCountryCode,
               builder: (context, value, child) {
                 return Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8.0),
-                      child: Icon(
-                        Icons.arrow_drop_down_rounded,
-                        color: Color(
-                          0xFFFFCD7C,
-                        ),
-                      ),
-                    ),
-                    // CuperIcon(),
                     Text(
                       value,
-                      style: TextStyle(
-                        color: Color(
-                          0xFFFFCD7C,
-                        ),
+                      style: const TextStyle(
+                        color: FitFlexTokens.ink,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
                       ),
+                    ),
+                    const Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      color: FitFlexTokens.inkSoft,
+                      size: 20,
                     ),
                   ],
                 );
               },
-              child: Text(
-                _selectedCountryCode.value,
-              ),
             ),
           ),
         ),
-        // const SizedBox(width: 8),
+        Container(
+          width: 1,
+          height: 22,
+          margin: const EdgeInsets.symmetric(horizontal: 8),
+          color: FitFlexTokens.cardBorder,
+        ),
         Expanded(
           child: AppTextFields.basicTextField(
-            hintText: "Enter your phone number",
-            border: widget.border,
-            boxDecoration: widget.boxDecoration,
-            controller: widget.controller,
-            enabled: widget.enabled,
-            fieldType: widget.fieldType,
-            onChanged: widget.onChanged,
-            style: widget.style,
-            keyboardType: widget.keyboardType,
-            textInputFormatter: widget.textInputFormatter,
-          ),
-        ),
-      ],
-    );
-  }
-
-  // Material (Android) style phone field
-  Widget _buildMaterialPhoneField() {
-    return Row(
-      children: [
-        GestureDetector(
-          onTap: () => _showCountryCodePicker(context),
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-            decoration: BoxDecoration(
-              border: Border.all(color: Color(0xFFFFCD7C), width: 1),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: ValueListenableBuilder(
-              valueListenable: _selectedCountryCode,
-              builder: (context, value, child) {
-                return Row(
-                  children: [
-                    Icon(
-                      Icons.arrow_drop_down_rounded,
-                      color: Color(0xFFFFCD7C),
-                    ),
-                    Text(
-                      value,
-                      style: TextStyle(color: Color(0xFFFFCD7C)),
-                    ),
-                  ],
-                );
-              },
-              child: Text(
-                _selectedCountryCode.value,
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: AppTextFields.basicTextField(
+            textAlign: TextAlign.start,
+            hintText: "Phone number",
+            hintColor: FitFlexTokens.inkSoft,
             border: widget.border,
             boxDecoration: widget.boxDecoration,
             controller: widget.controller,
@@ -205,184 +143,152 @@ class _CustomPhoneFieldState extends State<CustomPhoneField> {
   }
 
   void _showCountryCodePicker(BuildContext context) {
-    if (Platform.isIOS) {
-      showCupertinoModalPopup(
-        // barrierColor: Color.fromARGB(197, 255, 205, 124),
-        context: context,
-        builder: (_) {
-          return Container(
-            height: 400,
-            color: Color.fromARGB(155, 255, 205, 124),
-            child: Material(
+    // Reset the search each time the sheet opens.
+    _searchController.clear();
+    filteredCountryCodes.value = Countries.allCountries;
+
+    showModalBottomSheet(
+      context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      backgroundColor: FitFlexTokens.canvas,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      builder: (sheetContext) {
+        return Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.of(sheetContext).viewInsets.bottom,
+          ),
+          child: SizedBox(
+            height: MediaQuery.of(sheetContext).size.height * 0.8,
+            child: SafeArea(
+              top: false,
               child: Column(
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: CupertinoSearchTextField(
-                      backgroundColor: Colors.white,
-                      controller: _searchController,
-                      placeholder: 'Search Country',
+                  // Grab handle.
+                  Container(
+                    margin: const EdgeInsets.only(top: 10, bottom: 4),
+                    width: 42,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: FitFlexTokens.outlineVariant,
+                      borderRadius: BorderRadius.circular(2),
                     ),
                   ),
-                  Expanded(
-                    child: MediaQuery.removePadding(
-                      removeTop: true,
-                      removeBottom: true,
-                      removeLeft: true,
-                      removeRight: true,
-                      context: context,
-                      child: CupertinoScrollbar(
-                        child: ValueListenableBuilder(
-                          valueListenable: filteredCountryCodes,
-                          builder: (context, codes, child) {
-                            return ListView.builder(
-                              itemCount: codes.length,
-                              itemBuilder: (context, index) {
-                                final country = codes[index];
-                                return GestureDetector(
-                                  onTap: () =>
-                                      _onCountrySelect(country['dial_code']!),
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 16.0,
-                                      vertical: 8.0,
-                                    ),
-                                    child: Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        Expanded(
-                                          child: Text(
-                                            country['name']!,
-                                            style: TextStyle(
-                                              fontSize: 16,
-                                            ),
-                                          ),
-                                        ),
-                                        Text(
-                                          country['dial_code']!,
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                            color: Colors.black,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                );
-                              },
-                            );
-                          },
-                          child: ListView.builder(
-                            itemCount: filteredCountryCodes.value.length,
-                            itemBuilder: (context, index) {
-                              final country = filteredCountryCodes.value[index];
-                              return GestureDetector(
-                                onTap: () =>
-                                    _onCountrySelect(country['dial_code']!),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 16.0,
-                                    vertical: 8.0,
-                                  ),
-                                  child: Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Text(
-                                        country['name']!,
-                                        style: TextStyle(
-                                          fontSize: 16,
-                                        ),
-                                      ),
-                                      Text(
-                                        country['dial_code']!,
-                                        style: TextStyle(
-                                          color: CupertinoColors.secondaryLabel,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(20, 12, 20, 12),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text("Select country", style: FitFlexTokens.title),
+                    ),
+                  ),
+                  // Search field in a soft well.
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: FitFlexTokens.card,
+                        borderRadius:
+                            BorderRadius.circular(FitFlexTokens.radiusMd),
+                        border: Border.all(color: FitFlexTokens.cardBorder),
+                      ),
+                      child: TextField(
+                        controller: _searchController,
+                        style: FitFlexTokens.body,
+                        cursorColor: FitFlexTokens.ink,
+                        decoration: InputDecoration(
+                          isDense: true,
+                          hintText: "Search country or code",
+                          hintStyle: FitFlexTokens.body
+                              .copyWith(color: FitFlexTokens.inkSoft),
+                          prefixIcon: const Icon(Icons.search_rounded,
+                              color: FitFlexTokens.inkSoft, size: 20),
+                          border: InputBorder.none,
+                          contentPadding:
+                              const EdgeInsets.symmetric(vertical: 14),
                         ),
                       ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Expanded(
+                    child: ValueListenableBuilder<List<Map<String, String>>>(
+                      valueListenable: filteredCountryCodes,
+                      builder: (context, codes, child) {
+                        return ListView.builder(
+                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                          itemCount: codes.length,
+                          itemBuilder: (context, index) {
+                            final country = codes[index];
+                            final isSelected = country['dial_code'] ==
+                                _selectedCountryCode.value;
+                            return GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () =>
+                                  _onCountrySelect(country['dial_code']!),
+                              child: Container(
+                                margin: const EdgeInsets.only(bottom: 8),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 16, vertical: 14),
+                                decoration: BoxDecoration(
+                                  color: isSelected
+                                      ? FitFlexTokens.peachTint
+                                      : FitFlexTokens.card,
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(
+                                    color: isSelected
+                                        ? FitFlexTokens.peachTintBorder
+                                        : FitFlexTokens.cardBorder,
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        country['name']!,
+                                        style: TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: isSelected
+                                              ? FontWeight.w600
+                                              : FontWeight.w400,
+                                          color: FitFlexTokens.ink,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Text(
+                                      country['dial_code']!,
+                                      style: const TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w600,
+                                        color: FitFlexTokens.peachTextDeep,
+                                      ),
+                                    ),
+                                    if (isSelected) ...[
+                                      const SizedBox(width: 8),
+                                      const Icon(
+                                        Icons.check_circle_rounded,
+                                        color: FitFlexTokens.peachDeep,
+                                        size: 18,
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        );
+                      },
                     ),
                   ),
                 ],
               ),
             ),
-          );
-        },
-      );
-    } else {
-      showModalBottomSheet(
-        backgroundColor: Color.fromARGB(155, 255, 205, 124),
-        context: context,
-        builder: (_) {
-          return Padding(
-            padding: const EdgeInsets.all(15),
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.all(8.0),
-                  child: TextField(
-                    controller: _searchController,
-                    decoration: InputDecoration(
-                      filled: true,
-                      labelText: 'Search Country',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: ValueListenableBuilder(
-                    valueListenable: filteredCountryCodes,
-                    builder: (context, codes, child) {
-                      return ListView.builder(
-                        itemCount: codes.length,
-                        itemBuilder: (context, index) {
-                          final country = codes[index];
-                          return ListTile(
-                            title: Text(
-                              country['name']!,
-                              style: TextStyle(
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                            subtitle: Text(
-                              country['dial_code']!,
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            onTap: () =>
-                                _onCountrySelect(country['dial_code']!),
-                          );
-                        },
-                      );
-                    },
-                    child: ListView.builder(
-                      itemCount: filteredCountryCodes.value.length,
-                      itemBuilder: (context, index) {
-                        final country = filteredCountryCodes.value[index];
-                        return ListTile(
-                          title: Text(country['name']!),
-                          subtitle: Text(country['dial_code']!),
-                          onTap: () => _onCountrySelect(country['dial_code']!),
-                        );
-                      },
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          );
-        },
-      );
-    }
+          ),
+        );
+      },
+    );
   }
 }
 

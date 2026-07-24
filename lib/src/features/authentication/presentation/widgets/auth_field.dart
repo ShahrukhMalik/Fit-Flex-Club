@@ -108,6 +108,7 @@ class AuthField extends StatelessWidget {
       child: AppTextFields.basicTextField(
         textAlign: TextAlign.start,
         hintText: hintText,
+        hintColor: FitFlexTokens.inkSoft,
         controller: controller,
         fieldType: fieldType,
         keyboardType: keyboardType,
@@ -123,13 +124,14 @@ class AuthField extends StatelessWidget {
 
 /// A labeled password input in the onboarding soft-field style.
 ///
-/// Delegates to [AppTextFields.passwordTextField] to keep the obscure/toggle
-/// and validator behaviour shared.
+/// Delegates to [AppTextFields.passwordTextField] for the obscure/validator
+/// behaviour but renders its own trailing ink eye toggle so the control looks
+/// the same on iOS and Android (the Cupertino field can't host a suffix), and
+/// sits flush inside the [AuthFieldShell].
 class AuthPasswordField extends StatelessWidget {
   final String label;
   final TextEditingController? controller;
   final bool obscureText;
-  final bool showVisibilityIcon;
   final VoidCallback onToggleVisibility;
   final String? Function(String?)? validator;
 
@@ -139,7 +141,6 @@ class AuthPasswordField extends StatelessWidget {
     required this.controller,
     required this.obscureText,
     required this.onToggleVisibility,
-    this.showVisibilityIcon = true,
     this.validator,
   });
 
@@ -147,15 +148,38 @@ class AuthPasswordField extends StatelessWidget {
   Widget build(BuildContext context) {
     return AuthFieldShell(
       label: label,
-      child: AppTextFields.passwordTextField(
-        controller: controller,
-        obscureText: obscureText,
-        showVisibilityIcon: showVisibilityIcon,
-        onToggleVisibility: onToggleVisibility,
-        validator: validator,
-        style: FitFlexTokens.body,
-        border: InputBorder.none,
-        boxDecoration: const BoxDecoration(),
+      child: Row(
+        children: [
+          Expanded(
+            child: AppTextFields.passwordTextField(
+              controller: controller,
+              obscureText: obscureText,
+              // The shell + this Row own the chrome and the eye.
+              showVisibilityIcon: false,
+              onToggleVisibility: onToggleVisibility,
+              validator: validator,
+              placeholder: "Enter your password",
+              hintColor: FitFlexTokens.inkSoft,
+              style: FitFlexTokens.body,
+              border: InputBorder.none,
+              boxDecoration: const BoxDecoration(),
+            ),
+          ),
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onToggleVisibility,
+            child: Padding(
+              padding: const EdgeInsets.only(left: 8),
+              child: Icon(
+                obscureText
+                    ? Icons.visibility_outlined
+                    : Icons.visibility_off_outlined,
+                color: FitFlexTokens.inkSoft,
+                size: 20,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
