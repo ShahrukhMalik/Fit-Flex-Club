@@ -194,6 +194,8 @@ class _FitFlexAuthSignUpPageState extends State<FitFlexAuthSignUpPage> {
                                               FitFlexTokens.peachDeep,
                                           key: UniqueKey(),
                                           pickerTitle: "Trainer",
+                                          emptyMessage:
+                                              "Select a gym first to see its trainers.",
                                           options: filteredTrainers.value
                                               .map((trainer) => {
                                                     'name': trainer.trainerName,

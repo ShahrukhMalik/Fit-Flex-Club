@@ -19,6 +19,11 @@ class PlatformSpecificDropdown extends StatefulWidget {
   /// Optional icon shown before the selected label in the trigger pill.
   final IconData? leadingIcon;
 
+  /// Message shown in the picker sheet when [options] is empty. Defaults to a
+  /// generic "No `pickerTitle` available yet." — pass a contextual one (e.g.
+  /// explaining why the list is empty) where it helps.
+  final String? emptyMessage;
+
   const PlatformSpecificDropdown({
     super.key,
     required this.options,
@@ -30,6 +35,7 @@ class PlatformSpecificDropdown extends StatefulWidget {
     required this.downArrowColor,
     required this.selectedOptionColor,
     this.leadingIcon,
+    this.emptyMessage,
   });
 
   @override
@@ -88,7 +94,8 @@ class _PlatformSpecificDropdownState extends State<PlatformSpecificDropdown> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
                   child: Text(
-                    "No ${widget.pickerTitle.toLowerCase()} available yet.",
+                    widget.emptyMessage ??
+                        "No ${widget.pickerTitle.toLowerCase()} available yet.",
                     style: const TextStyle(
                       color: FitFlexTokens.inkSoft,
                       fontSize: 14,
