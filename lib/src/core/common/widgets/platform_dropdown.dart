@@ -47,11 +47,6 @@ class _PlatformSpecificDropdownState extends State<PlatformSpecificDropdown> {
   }
 
   void _showIosPicker(BuildContext context) {
-    setState(() {
-      selectedValue = widget.options[0];
-      widget.onChanged(widget.options[0]);
-    });
-
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
@@ -89,6 +84,17 @@ class _PlatformSpecificDropdownState extends State<PlatformSpecificDropdown> {
                   ),
                 ),
               ),
+              if (widget.options.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+                  child: Text(
+                    "No ${widget.pickerTitle.toLowerCase()} available yet.",
+                    style: const TextStyle(
+                      color: FitFlexTokens.inkSoft,
+                      fontSize: 14,
+                    ),
+                  ),
+                ),
               ...widget.options.map((option) {
                 final isSelected = option == selectedValue;
                 return GestureDetector(
