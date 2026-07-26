@@ -8,6 +8,9 @@ import 'package:fit_flex_club/src/features/authentication/presentation/pages/fit
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:fit_flex_club/src/features/authentication/presentation/bloc/authentication_bloc.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
 class FitFlexAuthLandingPage extends StatefulWidget {
   final bool? isUserActive;
   final bool? isUserLoggedOut;

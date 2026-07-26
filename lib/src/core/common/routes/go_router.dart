@@ -684,6 +684,19 @@ GoRouter goRouter(appState) {
       if (appState is AuthenticationComplete) {
         final user = appState.entity;
 
+        // Enforce deactivation from ANY location, not just root. A client
+        // deactivated mid-session (a deactivateUser sync event re-auths in the
+        // background) must be ejected from whatever inner page they are on.
+        if (user?.isUserActive == false) {
+          const deactivatedRoute = '/fit-flex-landing/0';
+          if (state.matchedLocation == deactivatedRoute ||
+              state.matchedLocation.endsWith('/log_in_page') ||
+              state.matchedLocation.endsWith('/sign_up_page')) {
+            return null;
+          }
+          return deactivatedRoute;
+        }
+
         // Redirect from root
         if (state.matchedLocation == '/') {
           if (user?.isLoggedIn == true) {

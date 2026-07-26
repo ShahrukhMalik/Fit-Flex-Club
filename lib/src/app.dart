@@ -102,6 +102,29 @@ class _MyAppState extends State<MyApp> {
     return uid != null;
   }
 
+  /// Whether [current] warrants recreating the router relative to [previous].
+  /// True on any state-type change, and — while both are AuthenticationComplete
+  /// — whenever a field that drives redirects (login / active / profile / role)
+  /// changes. Data-only auth refreshes (same navigational fields) return false,
+  /// so the user is never bounced out of their current screen.
+  bool _navStateChanged(
+    AuthenticationState? previous,
+    AuthenticationState current,
+  ) {
+    if (previous == null) return true;
+    if (current.runtimeType != previous.runtimeType) return true;
+    if (current is AuthenticationComplete &&
+        previous is AuthenticationComplete) {
+      final a = current.entity;
+      final b = previous.entity;
+      return a?.isLoggedIn != b?.isLoggedIn ||
+          a?.isUserActive != b?.isUserActive ||
+          a?.isProfileCreated != b?.isProfileCreated ||
+          a?.isTrainer != b?.isTrainer;
+    }
+    return false;
+  }
+
   void _showToast(String message) {
     Fluttertoast.showToast(
       msg: message,
@@ -114,6 +137,7 @@ class _MyAppState extends State<MyApp> {
 
   Future<void> _syncData() async {
     _showToast("Syncing data...");
+    getIt<AuthenticationBloc>().add(AuthenticateUserEvent());
     final syncRepo = await getIt<SyncManagerRepository>().syncData();
     syncRepo.fold(
       (l) {
@@ -170,10 +194,14 @@ class _MyAppState extends State<MyApp> {
           buildWhen: (previous, current) => current.rebuild ?? false,
           listener: (context, state) {},
           builder: (context, state) {
-            // Only recreate router if auth state type changed (login/logout/error)
-            // This prevents page rebuilds when state updates without changing auth status
+            // Recreate the router when the auth state type changes
+            // (login/logout/error) OR when a navigational field changes while
+            // staying AuthenticationComplete — e.g. the user is deactivated
+            // mid-session. Without the latter, a background re-auth that flips
+            // isUserActive would not re-run redirects, leaving a deactivated
+            // user inside the app until the next cold start.
             final shouldRecreateRouter = _cachedRouter == null ||
-                state.runtimeType != _lastAuthState?.runtimeType;
+                _navStateChanged(_lastAuthState, state);
 
             if (shouldRecreateRouter) {
               _cachedRouter = goRouter(state);
