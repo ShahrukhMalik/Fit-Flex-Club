@@ -73,7 +73,35 @@ class AuthenticationBloc
           add(AuthenticateUserEvent());
         }
       }
+      if (event is UpdateUserEvent) {
+        await _updateUser(event: event, emit: emit);
+      }
     });
+  }
+
+  /// Clears only the local cache a sync event actually invalidates, leaving the
+  /// sync queue and unrelated features intact. Auth-scope events (addUser /
+  /// deactivateUser) touch no cache — the following re-auth reflects them.
+  Future<void> _invalidateCacheFor(ListenerEvents? event) async {
+    final db = getIt<AppDatabase>();
+    switch (event) {
+      case ListenerEvents.assignWorkoutPlan:
+      case ListenerEvents.updateAssignedWorkoutPlan:
+      case ListenerEvents.deleteAssignedWorkoutPlan:
+      case ListenerEvents.createWorkoutPlan:
+      case ListenerEvents.updateWorkoutPlan:
+      case ListenerEvents.deleteWorkoutPlan:
+        await db.clearWorkoutPlanCache();
+        break;
+      case ListenerEvents.logWorkoutProgress:
+        await db.clearWorkoutHistoryCache();
+        break;
+      case ListenerEvents.addClientWeight:
+        await db.clearClientWeightCache();
+        break;
+      default:
+        break;
+    }
   }
 
   Future<void> _forgotPassword({
@@ -277,18 +305,11 @@ class AuthenticationBloc
     required ListenToEvents event,
     required Emitter<AuthenticationState> emit,
   }) async {
-    emit(AuthenticationLoading(true));
+    add(AuthenticateUserEvent());
     final result = await listenToEventsUsecase(NoParams());
 
     if (result == null) {
-      emit(
-        AuthenticationError(
-          true,
-          ServerFailure(
-            message: "Something went wrong!",
-          ),
-        ),
-      );
+      add(AuthenticateUserEvent());
     } else {
       result.fold(
         (l) => emit(AuthenticationError(true, l)),
@@ -296,7 +317,8 @@ class AuthenticationBloc
           if (r == null) {
             add(AuthenticateUserEvent());
           } else {
-            await for (final syncResult in r) {
+            try {
+              await for (final syncResult in r) {
               if (syncResult != null) {
                 final docId = syncResult['docId'];
                 final event = syncResult['eventType'];
@@ -327,24 +349,35 @@ class AuthenticationBloc
                   }
                 }
 
-                final result = await getIt<MarkEventListenedUsecase>()(
-                  Params(
-                    docId: docId,
-                  ),
-                );
+                if (docId != null && docId.isNotEmpty) {
+                  final result = await getIt<MarkEventListenedUsecase>()(
+                    Params(
+                      docId: docId,
+                    ),
+                  );
 
-                result?.fold(
-                  (l) {
-                    // emit(SyncmanagerError(failures: l));
-                  },
-                  (r) async {
-                    getIt<AppDatabase>().deleteAllTables();
-                    add(AuthenticateUserEvent());
-                  },
-                );
+                  result?.fold(
+                    (l) {},
+                    (r) async {
+                      await _invalidateCacheFor(event);
+                      add(UpdateUserEvent(event: event));
+                      add(AuthenticateUserEvent());
+                    },
+                  );
+                } else {
+                  await _invalidateCacheFor(event);
+                  add(UpdateUserEvent(event: event));
+                  add(AuthenticateUserEvent());
+                }
               } else {
                 add(AuthenticateUserEvent());
               }
+              }
+            } catch (_) {
+              // A malformed event or a Firestore stream error (e.g. a missing
+              // composite index) must not kill the listener silently. Fall back
+              // to a re-auth so the app still reaches a usable state.
+              add(AuthenticateUserEvent());
             }
           }
         },
@@ -352,17 +385,13 @@ class AuthenticationBloc
     }
   }
 
+  /// Emits a rebuild-false signal that pages listen for to refetch in place.
+  /// Rebuild-false keeps the router intact, so no screen is torn down.
   Future<void> _updateUser({
     required UpdateUserEvent event,
     required Emitter<AuthenticationState> emit,
   }) async {
-    emit(AuthenticationLoading(true));
-    await Future.delayed(
-      Duration(milliseconds: 300),
-      () {
-        emit(ListenEventComplete(event.event));
-      },
-    );
+    emit(ListenEventComplete(event.event, false));
   }
 }
 

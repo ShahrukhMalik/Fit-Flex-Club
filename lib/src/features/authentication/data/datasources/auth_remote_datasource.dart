@@ -185,7 +185,7 @@ class AuthRemoteDatasourceImpl implements AuthRemoteDatasource {
           final gymName = userDoc.data()?['gymName'];
           final gymId = userDoc.data()?['gymId'];
           final trainerId = userDoc.data()?['trainerId'];
-          if (isTrainer) {
+          if (isTrainer == true) {
             await prefs.setAuthRole('trainer');
           } else {
             await prefs.setAuthRole('client');
@@ -206,8 +206,45 @@ class AuthRemoteDatasourceImpl implements AuthRemoteDatasource {
         }
       }
     } on FirebaseAuthException catch (err) {
+      String errorMessage;
+      final code = err.code.toLowerCase();
+      switch (code) {
+        case 'user-not-found':
+          errorMessage = 'No user found for that email.';
+          break;
+        case 'wrong-password':
+          errorMessage = 'Incorrect password.';
+          break;
+        case 'invalid-email':
+          errorMessage = 'The email address is badly formatted.';
+          break;
+        case 'user-disabled':
+          errorMessage = 'This user account has been disabled.';
+          break;
+        case 'invalid-credential':
+        case 'invalid-login-credentials':
+          try {
+            final userQuery = await remoteDb
+                .collection('Users')
+                .where('email', isEqualTo: authEntity.email)
+                .limit(1)
+                .get();
+            if (userQuery.docs.isEmpty) {
+              errorMessage = 'No user found for that email.';
+            } else {
+              errorMessage = 'Incorrect password.';
+            }
+          } catch (_) {
+            errorMessage = 'Incorrect email or password.';
+          }
+          break;
+        default:
+          errorMessage = err.message ?? "Something Went Wrong!";
+      }
+
       throw ServerException(
-        errorMessage: err.message ?? "Something Went Wrong!",
+        errorMessage: errorMessage,
+        errorCode: err.code,
       );
     }
   }
@@ -370,6 +407,11 @@ class AuthRemoteDatasourceImpl implements AuthRemoteDatasource {
       }
 
       isUserActive = data == null ? false : (data)['isUserActive'] ?? false;
+      if (!isUserActive) {
+        await auth.signOut();
+        await prefs.clearAuthData();
+        isUserLoggedIn = false;
+      }
       isTrainer = data == null || (data)['isTrainer'] == null
           ? false
           : (data)['isTrainer'];
@@ -450,17 +492,22 @@ class AuthRemoteDatasourceImpl implements AuthRemoteDatasource {
   Future<Stream<Map<String, dynamic>?>?> listenToEvents() async {
     try {
       final clientId = getIt<FirebaseAuth>().currentUser?.uid;
+      if (clientId == null) return null;
+
+      final controller = StreamController<Map<String, dynamic>?>();
+
       final listenerRef = remoteDb
           .collection('ListenerEvents')
           .where('clientId', isEqualTo: clientId)
           .where('isListendAlready', isEqualTo: false)
           .orderBy('timestamp', descending: true);
 
-      return listenerRef.snapshots().asBroadcastStream().map((snapshot) {
+      final sub1 = listenerRef.snapshots().listen((snapshot) {
         for (var doc in snapshot.docs) {
           if (doc.exists) {
             final data = doc.data();
-            String eventType = data['eventType'];
+            final eventType = data['eventType'] as String?;
+            if (eventType == null) continue;
 
             ListenerEvents? event;
             switch (eventType) {
@@ -499,12 +546,46 @@ class AuthRemoteDatasourceImpl implements AuthRemoteDatasource {
             }
 
             if (event != null) {
-              return {'eventType': event, 'docId': doc.id};
+              controller.add({'eventType': event, 'docId': doc.id});
             }
           }
         }
-        return null;
-      });
+      }, onError: controller.addError);
+
+      final userDocRef = remoteDb.collection('Users').doc(clientId);
+      bool? lastActiveState;
+      final sub2 = userDocRef.snapshots().listen((doc) {
+        if (doc.exists) {
+          final data = doc.data();
+          final isUserActive = data?['isUserActive'] == true;
+          if (lastActiveState != null && lastActiveState != isUserActive) {
+            if (!isUserActive) {
+              controller.add({
+                'eventType': ListenerEvents.deactivateUser,
+                'docId': '',
+              });
+            } else {
+              controller.add({
+                'eventType': ListenerEvents.addUser,
+                'docId': '',
+              });
+            }
+          } else if (!isUserActive) {
+            controller.add({
+              'eventType': ListenerEvents.deactivateUser,
+              'docId': '',
+            });
+          }
+          lastActiveState = isUserActive;
+        }
+      }, onError: controller.addError);
+
+      controller.onCancel = () {
+        sub1.cancel();
+        sub2.cancel();
+      };
+
+      return controller.stream.asBroadcastStream();
     } on FirebaseException catch (err) {
       throw ServerException(
         errorMessage: err.message ?? "Something went wrong!",
