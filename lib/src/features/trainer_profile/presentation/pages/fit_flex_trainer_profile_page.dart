@@ -3,7 +3,6 @@ import 'package:fit_flex_club/src/core/common/widgets/fit_flex_header.dart';
 import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
 import 'package:fit_flex_club/src/core/common/widgets/fit_flex_skeleton.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_textfields.dart';
-import 'package:fit_flex_club/src/features/authentication/presentation/bloc/authentication_bloc.dart';
 import 'package:fit_flex_club/src/features/authentication/presentation/widgets/settings_bottomsheet.dart';
 import 'package:fit_flex_club/src/features/client_profile/domain/entities/client_entity.dart';
 import 'package:fit_flex_club/src/features/trainer_profile/presentation/bloc/trainer_profile_bloc.dart';
@@ -88,82 +87,58 @@ class _GymClientsDashboardState extends State<GymClientsDashboard> {
               ],
             ),
             Expanded(
-              child: Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                // Search Bar
-                AppTextFields.searchTextField(
-                  onChanged: (value) => _filterClients(value),
-                  // decoration: InputDecoration(
-                  //   labelText: 'Search by Name',
-                  //   hintText: 'Search by Name',
-                  // ),
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Search Bar
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+                    child: AppTextFields.searchTextField(
+                      hintText: 'Search by name',
+                      onChanged: (value) => _filterClients(value),
+                    ),
+                  ),
 
-                const SizedBox(height: 16),
-
-                // Clients List
-                BlocBuilder<TrainerProfileBloc, TrainerProfileState>(
-                  builder: (context, state) {
-                    if (state is TrainerProfileLoading) {
-                      return const Expanded(
-                        child: SkeletonList(
-                          itemCount: 6,
-                          leadingCircle: true,
-                          trailing: true,
-                        ),
-                      );
-                    }
-                    if (state is TrainerProfileComplete) {
-                      clients.value = state.entities;
-                      _originalList = state.entities;
-                      print(
-                        "Complete state received at UI: "
-                        '${DateTime.now().millisecondsSinceEpoch}',
-                      );
-                      return Expanded(
-                        child: ValueListenableBuilder(
+                  // Clients List
+                  Expanded(
+                    child: BlocBuilder<TrainerProfileBloc, TrainerProfileState>(
+                      builder: (context, state) {
+                        if (state is TrainerProfileComplete) {
+                          clients.value = state.entities;
+                          _originalList = state.entities;
+                          return ValueListenableBuilder(
                             valueListenable: clients,
-                            builder: (context, clients, _) {
-                              print(
-                                "UI being rebuilt: "
-                                '${DateTime.now().millisecondsSinceEpoch}',
-                              );
-                              if (clients?.isEmpty ?? false) {
-                                return Center(
-                                  child: Text(
-                                    "No Clients Added Yet",
-                                  ),
+                            builder: (context, clientList, _) {
+                              if (clientList?.isEmpty ?? false) {
+                                return const Center(
+                                  child: Text("No Clients Added Yet"),
                                 );
                               }
                               return ListView.builder(
-                                itemCount: clients?.length,
+                                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                                itemCount: clientList?.length,
                                 itemBuilder: (context, index) {
-                                  final client = clients?[index];
+                                  final client = clientList?[index];
                                   return _buildClientCard(context, client);
                                 },
                               );
-                            }),
-                      );
-                    }
-                    return const Expanded(
-                      child: SkeletonList(
-                        itemCount: 6,
-                        leadingCircle: true,
-                        trailing: true,
-                      ),
-                    );
-                  },
-                ),
-              ],
+                            },
+                          );
+                        }
+                        return const SkeletonList(
+                          itemCount: 6,
+                          leadingCircle: true,
+                          trailing: true,
+                          padding: EdgeInsets.fromLTRB(16, 0, 16, 16),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
+          ],
         ),
-            ],
-          ),
         // FAB for quick actions
         // floatingActionButton: FloatingActionButton(
         //   onPressed: () {},

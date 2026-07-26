@@ -73,7 +73,8 @@ class _FitFlexAuthSignUpPageState extends State<FitFlexAuthSignUpPage> {
           originalGyms.value = state.gyms;
         }
         if (state is GetGymsError) {
-          Navigator.of(context, rootNavigator: true).pop(); // Close loader first
+          Navigator.of(context, rootNavigator: true)
+              .pop(); // Close loader first
           PlatformDialog.showAlertDialog(
             context: context,
             title: 'Sign Up',
@@ -121,7 +122,8 @@ class _FitFlexAuthSignUpPageState extends State<FitFlexAuthSignUpPage> {
                         child: Form(
                           key: formStateKey,
                           child: SingleChildScrollView(
-                            padding: const EdgeInsets.all(FitFlexTokens.space20),
+                            padding:
+                                const EdgeInsets.all(FitFlexTokens.space20),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
@@ -146,34 +148,41 @@ class _FitFlexAuthSignUpPageState extends State<FitFlexAuthSignUpPage> {
                                     ValueListenableBuilder<List<Gym>>(
                                       valueListenable: originalGyms,
                                       builder: (context, gyms, _) {
-                                        return PlatformSpecificDropdown(
-                                          borderColor: FitFlexTokens.cardBorder,
-                                          downArrowColor: FitFlexTokens.inkSoft,
-                                          selectedOptionColor:
-                                              FitFlexTokens.peachDeep,
-                                          pickerTitle: "Gym",
-                                          options:
-                                              getGymOptions(originalGyms.value),
-                                          initialValue: selectedGym.value != null
-                                              ? {
-                                                  'name':
-                                                      selectedGym.value!.gymName,
-                                                  'id': selectedGym.value!.gymId,
-                                                }
-                                              : {
-                                                  'name': 'Select Gym',
-                                                  'id': '',
-                                                },
-                                          onChanged: (selected) {
-                                            final gym = originalGyms.value
-                                                .firstWhere((g) =>
-                                                    g.gymId == selected['id']);
-                                            selectedGym.value = gym;
-                                            selectedTrainer.value = null;
-                                            filteredTrainers.value =
-                                                gym.trainers;
+                                        return ValueListenableBuilder<Gym?>(
+                                          valueListenable: selectedGym,
+                                          builder: (context, gym, _) {
+                                            return PlatformSpecificDropdown(
+                                              borderColor:
+                                                  FitFlexTokens.cardBorder,
+                                              downArrowColor:
+                                                  FitFlexTokens.inkSoft,
+                                              selectedOptionColor:
+                                                  FitFlexTokens.peachDeep,
+                                              pickerTitle: "Gym",
+                                              options: getGymOptions(gyms),
+                                              initialValue: gym != null
+                                                  ? {
+                                                      'name': gym.gymName,
+                                                      'id': gym.gymId,
+                                                    }
+                                                  : {
+                                                      'name': 'Select Gym',
+                                                      'id': '',
+                                                    },
+                                              onChanged: (selected) {
+                                                final selectedGymOption =
+                                                    gyms.firstWhere((gym) =>
+                                                        gym.gymId ==
+                                                        selected['id']);
+                                                selectedGym.value =
+                                                    selectedGymOption;
+                                                selectedTrainer.value = null;
+                                                filteredTrainers.value =
+                                                    selectedGymOption.trainers;
+                                              },
+                                              onTap: (val) {},
+                                            );
                                           },
-                                          onTap: (val) {},
                                         );
                                       },
                                     ),
@@ -187,42 +196,45 @@ class _FitFlexAuthSignUpPageState extends State<FitFlexAuthSignUpPage> {
                                     ValueListenableBuilder<List<Trainer>>(
                                       valueListenable: filteredTrainers,
                                       builder: (context, trainers, _) {
-                                        return PlatformSpecificDropdown(
-                                          borderColor: FitFlexTokens.cardBorder,
-                                          downArrowColor: FitFlexTokens.inkSoft,
-                                          selectedOptionColor:
-                                              FitFlexTokens.peachDeep,
-                                          key: UniqueKey(),
-                                          pickerTitle: "Trainer",
-                                          emptyMessage:
-                                              "Select a gym first to see its trainers.",
-                                          options: filteredTrainers.value
-                                              .map((trainer) => {
-                                                    'name': trainer.trainerName,
-                                                    'id': trainer.trainerId,
-                                                  })
-                                              .toList(),
-                                          initialValue:
-                                              selectedTrainer.value != null
+                                        return ValueListenableBuilder<Trainer?>(
+                                          valueListenable: selectedTrainer,
+                                          builder: (context, trainer, _) {
+                                            return PlatformSpecificDropdown(
+                                              borderColor:
+                                                  FitFlexTokens.cardBorder,
+                                              downArrowColor:
+                                                  FitFlexTokens.inkSoft,
+                                              selectedOptionColor:
+                                                  FitFlexTokens.peachDeep,
+                                              pickerTitle: "Trainer",
+                                              emptyMessage:
+                                                  "Select a gym first to see its trainers.",
+                                              options: trainers
+                                                  .map((trainer) => {
+                                                        'name':
+                                                            trainer.trainerName,
+                                                        'id': trainer.trainerId,
+                                                      })
+                                                  .toList(),
+                                              initialValue: trainer != null
                                                   ? {
-                                                      'name': selectedTrainer
-                                                          .value!.trainerName,
-                                                      'id': selectedTrainer
-                                                          .value!.trainerId,
+                                                      'name':
+                                                          trainer.trainerName,
+                                                      'id': trainer.trainerId,
                                                     }
                                                   : {
                                                       'name': 'Select Trainer',
                                                       'id': '',
                                                     },
-                                          onChanged: (selected) {
-                                            final trainer = filteredTrainers
-                                                .value
-                                                .firstWhere((t) =>
-                                                    t.trainerId ==
-                                                    selected['id']);
-                                            selectedTrainer.value = trainer;
+                                              onChanged: (selected) {
+                                                selectedTrainer.value = trainers
+                                                    .firstWhere((trainer) =>
+                                                        trainer.trainerId ==
+                                                        selected['id']);
+                                              },
+                                              onTap: (val) {},
+                                            );
                                           },
-                                          onTap: (val) {},
                                         );
                                       },
                                     ),

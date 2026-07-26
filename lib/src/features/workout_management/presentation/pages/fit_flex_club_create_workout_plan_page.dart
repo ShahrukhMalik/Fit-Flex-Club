@@ -30,9 +30,8 @@ import 'package:flutter/material.dart';
 
 import 'dart:io';
 
-import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
 import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
-import 'package:fit_flex_club/src/core/common/widgets/platform_appbar.dart';
+import 'package:fit_flex_club/src/core/common/widgets/fit_flex_header.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fluttertoast/fluttertoast.dart';
@@ -188,6 +187,8 @@ class _FitFlexClubCreateWorkoutPlanPageState
     } else {
       return showModalBottomSheet(
         context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
         builder: (context) {
           return SafeArea(
             child: ExercisePickerBottomSheet(
@@ -303,22 +304,26 @@ class _FitFlexClubCreateWorkoutPlanPageState
       _weeks.value = workoutPlanModel.weeks;
     }
 
-    _currentWeek.value = _weeks.value.firstWhere(
-      (element) => element.weekNumber == 1,
-    );
-    _currentDay.value = _currentWeek.value?.days.firstWhere(
-      (element) => element.dayNumber == 1,
-    );
-    _days.value = _currentWeek.value!.days;
-    _exercises.value = _weeks.value
-        .firstWhere(
-          (element) => element.weekNumber == 1,
-        )
-        .days
-        .firstWhere(
-          (element) => element.dayNumber == 1,
-        )
-        .exercises;
+    final weeks = _weeks.value;
+    final currentWeek = weeks.isEmpty
+        ? null
+        : weeks.firstWhere(
+            (element) => element.weekNumber == 1,
+            orElse: () => weeks.first,
+          );
+    _currentWeek.value = currentWeek;
+
+    final days = currentWeek?.days ?? <DayModel>[];
+    final currentDay = days.isEmpty
+        ? null
+        : days.firstWhere(
+            (element) => element.dayNumber == 1,
+            orElse: () => days.first,
+          );
+    _currentDay.value = currentDay;
+
+    _days.value = days;
+    _exercises.value = currentDay?.exercises ?? <ExerciseModel>[];
     _tabController = TabController(length: 6, vsync: this);
     workoutProgramNameController.addListener(
       () {
@@ -586,8 +591,6 @@ class _FitFlexClubCreateWorkoutPlanPageState
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = globalColorScheme;
-
     return PopScope(
       // canPop: false,
       // onPopInvokedWithResult: (didPop, result) {
@@ -648,12 +651,6 @@ class _FitFlexClubCreateWorkoutPlanPageState
               Icons.add,
               color: FitFlexTokens.ink,
             ),
-          ),
-          appBar: PlatformAppbar.basicAppBar(
-            title: "Workout Plan",
-            context: context,
-            backgroundColor: colorScheme.onPrimaryContainer,
-            onLeadingPressed: () => _onSubmit(ConcludeEvent.goback),
           ),
           body: BlocListener<WorkoutManagementBloc, WorkoutManagementState>(
             listener: (context, state) {
@@ -742,70 +739,21 @@ class _FitFlexClubCreateWorkoutPlanPageState
       BuildContext context, ValueNotifier<bool> isProgramEdited) {
     return Column(
       children: [
+        ValueListenableBuilder(
+          valueListenable: _workoutPlanBp,
+          builder: (context, workoutPlan, _) {
+            return FitFlexHeader(
+              title: workoutPlan.name.isEmpty ? 'Workout Plan' : workoutPlan.name,
+              subtitle: widget.update ? 'Editing plan' : 'Building plan',
+              showBack: true,
+              onBack: () => _onSubmit(ConcludeEvent.goback),
+            );
+          },
+        ),
         Expanded(
           child: Column(
             children: [
-              // Workout Program Header
-              ValueListenableBuilder(
-                valueListenable: _workoutPlanBp,
-                builder: (context, workoutPlan, _) {
-                  if (workoutPlan.name.isEmpty) return const SizedBox();
-                  return Container(
-                    margin: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: FitFlexTokens.ink,
-                      borderRadius: BorderRadius.circular(20),
-                      boxShadow: FitFlexTokens.softShadow,
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            color: FitFlexTokens.peach,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: const Icon(
-                            Icons.assignment_rounded,
-                            color: FitFlexTokens.ink,
-                            size: 24,
-                          ),
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                workoutPlan.name,
-                                style: const TextStyle(
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w600,
-                                  color: FitFlexTokens.peach,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                widget.update
-                                    ? 'Editing plan'
-                                    : 'Building plan',
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: FitFlexTokens.onInkMuted,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
-
-              //
+              const SizedBox(height: FitFlexTokens.space8),
               if (widget.showDietPlan)
                 DietPlanWidget(
                   workoutPlanModel: _workoutPlanBp,

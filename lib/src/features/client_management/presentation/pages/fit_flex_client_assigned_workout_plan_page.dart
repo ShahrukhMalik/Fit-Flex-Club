@@ -3,6 +3,8 @@ import 'package:fit_flex_club/src/core/common/services/service_locator.dart';
 import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'package:fit_flex_club/src/core/common/widgets/fit_flex_header.dart';
 import 'package:fit_flex_club/src/core/common/widgets/fit_flex_skeleton.dart';
+import 'package:fit_flex_club/src/features/authentication/presentation/bloc/authentication_bloc.dart';
+import 'package:fit_flex_club/src/features/syncmanager/domain/repositories/sync_manager_repository.dart';
 import 'package:fit_flex_club/src/features/workout_management/presentation/widgets/workout_progress_header_widget.dart';
 import 'package:fit_flex_club/src/features/client_management/presentation/pages/fit_flex_client_profile_page.dart';
 import 'package:fit_flex_club/src/features/workout_management/data/models/day_model.dart';
@@ -220,13 +222,39 @@ class _FitFlexClientAssignedWorkoutPlanPageState
                 onBack: () => context.go(FitFlexClientProfilePage.route),
               ),
               Expanded(
-                child:
+                child: MultiBlocListener(
+                  listeners: [
+                    // Live sync: when the trainer edits/assigns/deletes this
+                    // client's plan, the auth listener invalidates the cache and
+                    // emits ListenEventComplete. Refetch in place so the open
+                    // page updates without the user leaving and re-entering it.
+                    BlocListener<AuthenticationBloc, AuthenticationState>(
+                      listenWhen: (previous, current) =>
+                          current is ListenEventComplete,
+                      listener: (context, state) {
+                        if (state is ListenEventComplete &&
+                            _isAssignedPlanEvent(state.events)) {
+                          final uid = getIt<FirebaseAuth>().currentUser?.uid;
+                          if (uid != null) {
+                            context.read<WorkoutManagementBloc>().add(
+                                  GetWorkoutPlansForClientEvent(clientId: uid),
+                                );
+                          }
+                        }
+                      },
+                    ),
                     BlocListener<WorkoutManagementBloc, WorkoutManagementState>(
-                  listener: (context, state) {
-                    if (state is GetWorkoutPlansForClientComplete) {
-                      _workoutPlanBp.value = state.workoutPlan!;
-                      _initialzeWorkoutPlan();
-                    }
+                      listener: (context, state) {
+                        if (state is GetWorkoutPlansForClientComplete) {
+                          // The plan can legitimately be null (e.g. the trainer
+                          // deleted it) — guard the unwrap so a delete-sync does
+                          // not crash the page.
+                          final plan = state.workoutPlan;
+                          if (plan != null) {
+                            _workoutPlanBp.value = plan;
+                            _initialzeWorkoutPlan();
+                          }
+                        }
                     // if (state is UpdateWorkoutLoading) {
                     //   PlatformDialog.showLoadingDialog(
                     //     context: context,
@@ -291,7 +319,9 @@ class _FitFlexClientAssignedWorkoutPlanPageState
                     //     },
                     //   );
                     // }
-                  },
+                      },
+                    ),
+                  ],
                   child: _buildContent(context),
                 ),
               ),
@@ -300,6 +330,12 @@ class _FitFlexClientAssignedWorkoutPlanPageState
         ),
       ),
     );
+  }
+
+  bool _isAssignedPlanEvent(ListenerEvents? event) {
+    return event == ListenerEvents.assignWorkoutPlan ||
+        event == ListenerEvents.updateAssignedWorkoutPlan ||
+        event == ListenerEvents.deleteAssignedWorkoutPlan;
   }
 
   Widget _buildContent(BuildContext context) {

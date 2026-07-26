@@ -1,5 +1,6 @@
 import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 // ignore_for_file: public_member_api_docs, sort_constructors_first
+import 'package:fit_flex_club/src/core/common/widgets/fit_flex_header.dart';
 import 'package:fit_flex_club/src/features/broadcast/presentation/pages/fit_flex_trainer_hub_page.dart';
 import 'package:fit_flex_club/src/features/chat/domain/entities/chat_entity.dart';
 import 'package:fit_flex_club/src/features/chat/presentation/pages/fit_flex_chat_window_page.dart';
@@ -8,9 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
 import 'package:fit_flex_club/src/core/common/widgets/fit_flex_skeleton.dart';
-import 'package:fit_flex_club/src/core/common/widgets/platform_appbar.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_textfields.dart';
 import 'package:fit_flex_club/src/features/client_profile/domain/entities/client_entity.dart';
 import 'package:fit_flex_club/src/features/trainer_profile/presentation/bloc/trainer_profile_bloc.dart';
@@ -30,7 +29,6 @@ class FitFlexSelectClientsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GymClientsDashboard(
-      colorScheme: globalColorScheme,
       selectedClients: selectedClients,
       forChat: forChat,
       currentChats: currentChats,
@@ -39,14 +37,12 @@ class FitFlexSelectClientsPage extends StatelessWidget {
 }
 
 class GymClientsDashboard extends StatefulWidget {
-  final ColorScheme colorScheme;
   final List<ClientEntity?>? selectedClients;
   final bool forChat;
   final List<ChatEntity>? currentChats;
 
   const GymClientsDashboard({
     super.key,
-    required this.colorScheme,
     required this.selectedClients,
     this.currentChats,
     this.forChat = false,
@@ -85,7 +81,6 @@ class _GymClientsDashboardState extends State<GymClientsDashboard> {
   void _filterClients(String? searchQuery) {
     final existingClients = clients.value;
     if (searchQuery != null && searchQuery.isNotEmpty) {
-      // Use a separate filtered list instead of mutating the original.
       final filteredClients = existingClients
           ?.where((client) =>
               client.username != null &&
@@ -93,500 +88,369 @@ class _GymClientsDashboardState extends State<GymClientsDashboard> {
                   .toLowerCase()
                   .contains(searchQuery.toLowerCase()))
           .toList();
-
-      // Assign the filtered list to clients.value.
       clients.value = filteredClients;
     } else {
-      // If searchQuery is null or empty, reset the list to the original value.
-      clients.value = _originalList; // Assuming you store the original list.
+      clients.value = _originalList;
+    }
+  }
+
+  String _initials(String? name) {
+    if (name == null || name.trim().isEmpty) return '?';
+    final parts = name.trim().split(RegExp(r'\s+'));
+    if (parts.length == 1) return parts.first.characters.first.toUpperCase();
+    return (parts.first.characters.first + parts[1].characters.first)
+        .toUpperCase();
+  }
+
+  void _toggle(ClientEntity? client) {
+    final next = Set<ClientEntity?>.from(_selectedClients.value);
+    if (next.contains(client)) {
+      next.remove(client);
+    } else {
+      next.add(client);
+    }
+    _selectedClients.value = next;
+  }
+
+  void _onTapClient(ClientEntity? client) {
+    if (widget.forChat) {
+      final chat = findChatByUserId(widget.currentChats!, client!.id!);
+      if (chat == null) {
+        context.pop(client);
+      } else {
+        context.go(
+          '${FitFlexTrainerHubPage.route}/${FitFlexOneToOneChatPage.route}/${FitFlexChatWindowPage.route}',
+          extra: {'chat': chat},
+        );
+      }
+    } else {
+      _toggle(client);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    // Sample data with gender added
-
     return PopScope(
       canPop: true,
       onPopInvokedWithResult: (didPop, result) {
-        print(didPop);
         if (!didPop && context.canPop()) {
           context.pop(_selectedClients.value.toList());
         }
       },
       child: Scaffold(
-        backgroundColor: widget.colorScheme.onTertiary,
+        backgroundColor: FitFlexTokens.surface,
         floatingActionButton: widget.forChat
             ? null
-            : FloatingActionButton(
-                onPressed: () => context.pop(_selectedClients.value.toList()),
-                child: Icon(Icons.add_circle_outline),
+            : ValueListenableBuilder(
+                valueListenable: _selectedClients,
+                builder: (context, selected, _) {
+                  return FloatingActionButton.extended(
+                    onPressed: () =>
+                        context.pop(_selectedClients.value.toList()),
+                    backgroundColor: FitFlexTokens.peach,
+                    foregroundColor: FitFlexTokens.ink,
+                    elevation: 2,
+                    icon: const Icon(Icons.check_rounded),
+                    label: Text(
+                      selected.isEmpty ? 'Done' : 'Done · ${selected.length}',
+                      style: FitFlexTokens.bodyStrong,
+                    ),
+                  );
+                },
               ),
-        appBar: PlatformAppbar.basicAppBar(
-          automaticallyImplyLeading: true,
-          backgroundColor: FitFlexTokens.ink,
-          title: ValueListenableBuilder(
-            valueListenable: _selectedClients,
-            builder: (context, selectedIndex, _) {
-              final count = selectedIndex.length;
-              if (count > 0) {
-                return Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    count.toString(),
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFFFFCD7C),
-                      fontSize: 20,
-                    ),
-                  ),
+        body: Column(
+          children: [
+            ValueListenableBuilder(
+              valueListenable: _selectedClients,
+              builder: (context, selected, _) {
+                return FitFlexHeader(
+                  title: 'Select Clients',
+                  subtitle: widget.forChat
+                      ? 'Tap a client to start a chat'
+                      : selected.isEmpty
+                          ? 'Tap clients to add them'
+                          : '${selected.length} selected',
+                  showBack: true,
+                  onBack: () =>
+                      context.pop(_selectedClients.value.toList()),
                 );
-              } else {
-                return Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    "Select Clients",
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFFFFCD7C),
-                      fontSize: 20,
-                    ),
-                  ),
-                );
-              }
-            },
-          ),
-          context: context,
-        ),
-        body: SafeArea(
-          child: Column(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    // Search Bar
-                    Padding(
-                      padding:
-                          const EdgeInsets.only(left: 10, right: 10, top: 10),
-                      child: AppTextFields.searchTextField(
-                        onChanged: (value) => _filterClients(value),
-                      ),
-                    ),
-
-                    // Clients List
-                    BlocBuilder<TrainerProfileBloc, TrainerProfileState>(
-                      builder: (context, state) {
-                        if (state is TrainerProfileLoading) {
-                          return const Expanded(
-                            child: SkeletonList(
-                              itemCount: 6,
-                              leadingCircle: true,
-                              trailing: true,
-                            ),
-                          );
+              },
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                FitFlexTokens.space16,
+                FitFlexTokens.space16,
+                FitFlexTokens.space16,
+                FitFlexTokens.space8,
+              ),
+              child: AppTextFields.searchTextField(
+                hintText: 'Search by name',
+                onChanged: (value) => _filterClients(value),
+              ),
+            ),
+            BlocBuilder<TrainerProfileBloc, TrainerProfileState>(
+              builder: (context, state) {
+                if (state is TrainerProfileComplete) {
+                  _originalList = state.entities
+                      .where((element) => element.fcmToken != null)
+                      .toList();
+                  clients.value = _originalList;
+                  return Expanded(
+                    child: ValueListenableBuilder(
+                      valueListenable: clients,
+                      builder: (context, clientList, _) {
+                        if (clientList?.isEmpty ?? false) {
+                          return const _EmptyState();
                         }
-                        if (state is TrainerProfileComplete) {
-                          _originalList = state.entities
-                              .where(
-                                (element) => element.fcmToken != null,
-                              )
-                              .toList();
-                          clients.value = _originalList;
-                          print(
-                            "Complete state received at UI: "
-                            '${DateTime.now().millisecondsSinceEpoch}',
-                          );
-                          return Expanded(
-                            child: ValueListenableBuilder(
-                                valueListenable: clients,
-                                builder: (context, clients, _) {
-                                  print(
-                                    "UI being rebuilt: "
-                                    '${DateTime.now().millisecondsSinceEpoch}',
-                                  );
-                                  if (clients?.isEmpty ?? false) {
-                                    return Center(
-                                      child: Text(
-                                        "No Clients Found Eligible to receive a notification.",
-                                      ),
-                                    );
-                                  }
-                                  return Padding(
-                                    padding: const EdgeInsets.only(top: 10),
-                                    child: ListView.builder(
-                                      itemCount: clients?.length,
-                                      itemBuilder: (context, index) {
-                                        final client = clients?[index];
-                                        return ValueListenableBuilder(
-                                            valueListenable: _selectedClients,
-                                            builder:
-                                                (context, selectedClients, _) {
-                                              return InkWell(
-                                                onLongPress: widget.forChat
-                                                    ? null
-                                                    : () {
-                                                        if (selectedClients
-                                                            .contains(client)) {
-                                                          return;
-                                                        } else {
-                                                          selectedClients
-                                                              .add(client);
-                                                          _selectedClients
-                                                                  .value =
-                                                              selectedClients
-                                                                  .map(
-                                                                    (e) => e,
-                                                                  )
-                                                                  .toSet();
-                                                        }
-                                                      },
-                                                onTap: () {
-                                                  // Optional: reset long-press if tapped again
-                                                  if (widget.forChat) {
-                                                    final chat =
-                                                        findChatByUserId(
-                                                      widget.currentChats!,
-                                                      client!.id!,
-                                                    );
-                                                    if (chat == null) {
-                                                      context.pop(client);
-                                                    } else {
-                                                      context.go(
-                                                        '${FitFlexTrainerHubPage.route}/${FitFlexOneToOneChatPage.route}/${FitFlexChatWindowPage.route}',
-                                                        extra: {
-                                                          'chat': chat,
-                                                        },
-                                                      );
-                                                    }
-                                                  } else {
-                                                    if (selectedClients
-                                                        .contains(client)) {
-                                                      selectedClients
-                                                          .remove(client);
-                                                      _selectedClients.value =
-                                                          selectedClients
-                                                              .map(
-                                                                (e) => e,
-                                                              )
-                                                              .toSet();
-                                                    }
-                                                  }
-                                                },
-                                                child: AnimatedContainer(
-                                                  // width: double.maxFinite,
-                                                  duration: const Duration(
-                                                    milliseconds: 300,
-                                                  ),
-                                                  decoration: BoxDecoration(
-                                                    color: selectedClients
-                                                            .contains(client)
-                                                        ? widget.colorScheme
-                                                            .secondary
-                                                            .withValues(
-                                                                alpha: 0.2)
-                                                        : Colors.transparent,
-                                                  ),
-                                                  child: Card(
-                                                    elevation: 0,
-                                                    margin:
-                                                        const EdgeInsets.only(
-                                                      bottom: 12,
-                                                      left: 12,
-                                                      right: 12,
-                                                    ),
-                                                    color: selectedClients
-                                                            .contains(client)
-                                                        ? widget
-                                                            .colorScheme.primary
-                                                        : widget.colorScheme
-                                                            .surfaceContainerHighest,
-                                                    shape:
-                                                        RoundedRectangleBorder(
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                              10),
-                                                      side: BorderSide(
-                                                        color: widget
-                                                            .colorScheme
-                                                            .outline,
-                                                      ),
-                                                    ),
-                                                    child: Padding(
-                                                      padding:
-                                                          const EdgeInsets.all(
-                                                              16.0),
-                                                      child: Column(
-                                                        crossAxisAlignment:
-                                                            CrossAxisAlignment
-                                                                .start,
-                                                        children: [
-                                                          // Client Name and Gender
-                                                          Row(
-                                                            children: [
-                                                              Expanded(
-                                                                child: Text(
-                                                                  client?.username ??
-                                                                      "",
-                                                                  style:
-                                                                      TextStyle(
-                                                                    fontSize:
-                                                                        18,
-                                                                    fontWeight:
-                                                                        FontWeight
-                                                                            .bold,
-                                                                    color: widget
-                                                                        .colorScheme
-                                                                        .onSurface,
-                                                                  ),
-                                                                ),
-                                                              ),
-                                                              Container(
-                                                                padding:
-                                                                    const EdgeInsets
-                                                                        .symmetric(
-                                                                  horizontal:
-                                                                      12,
-                                                                  vertical: 4,
-                                                                ),
-                                                                decoration:
-                                                                    BoxDecoration(
-                                                                  color: client
-                                                                              ?.gender ==
-                                                                          'Male'
-                                                                      ? widget
-                                                                          .colorScheme
-                                                                          .tertiary
-                                                                          .withValues(
-                                                                              alpha:
-                                                                                  0.1)
-                                                                      : widget
-                                                                          .colorScheme
-                                                                          .secondary
-                                                                          .withValues(
-                                                                              alpha: 0.1),
-                                                                  borderRadius:
-                                                                      BorderRadius
-                                                                          .circular(
-                                                                              50),
-                                                                ),
-                                                                child: Row(
-                                                                  mainAxisSize:
-                                                                      MainAxisSize
-                                                                          .min,
-                                                                  children: [
-                                                                    Icon(
-                                                                      client?.gender ==
-                                                                              'Male'
-                                                                          ? Icons
-                                                                              .male
-                                                                          : Icons
-                                                                              .female,
-                                                                      size: 16,
-                                                                      color: client?.gender ==
-                                                                              'Male'
-                                                                          ? widget
-                                                                              .colorScheme
-                                                                              .tertiary
-                                                                          : widget
-                                                                              .colorScheme
-                                                                              .secondary,
-                                                                    ),
-                                                                    const SizedBox(
-                                                                        width:
-                                                                            4),
-                                                                    Text(
-                                                                      client?.gender ??
-                                                                          "",
-                                                                      style:
-                                                                          TextStyle(
-                                                                        color: client?.gender ==
-                                                                                'Male'
-                                                                            ? widget.colorScheme.tertiary
-                                                                            : widget.colorScheme.secondary,
-                                                                        fontWeight:
-                                                                            FontWeight.w500,
-                                                                      ),
-                                                                    ),
-                                                                  ],
-                                                                ),
-                                                              ),
-                                                            ],
-                                                          ),
-                                                          const SizedBox(
-                                                              height: 12),
-
-                                                          // // Client Details Row
-                                                          // Row(
-                                                          //   children: [
-                                                          //     _buildDetailItem(
-                                                          //       icon: Icons.calendar_today,
-                                                          //       label: 'Age',
-                                                          //       value: '${client?.age} years',
-                                                          //       colorScheme:
-                                                          //           widget.colorScheme,
-                                                          //     ),
-                                                          //     const SizedBox(width: 16),
-                                                          //     _buildDetailItem(
-                                                          //       icon: Icons.monitor_weight,
-                                                          //       label: 'Weight',
-                                                          //       value:
-                                                          //           '${client?.weightInKg} kg',
-                                                          //       colorScheme:
-                                                          //           widget.colorScheme,
-                                                          //     ),
-                                                          //   ],
-                                                          // ),
-                                                          // const SizedBox(height: 12),
-
-                                                          // Program Status
-                                                          Row(
-                                                            children: [
-                                                              Icon(
-                                                                Icons
-                                                                    .fitness_center,
-                                                                size: 20,
-                                                                color: widget
-                                                                    .colorScheme
-                                                                    .onSurfaceVariant,
-                                                              ),
-                                                              const SizedBox(
-                                                                  width: 8),
-                                                              Text(
-                                                                'Program:',
-                                                                style:
-                                                                    TextStyle(
-                                                                  color: widget
-                                                                      .colorScheme
-                                                                      .onSurfaceVariant,
-                                                                ),
-                                                              ),
-                                                              const SizedBox(
-                                                                  width: 8),
-                                                              Container(
-                                                                padding:
-                                                                    const EdgeInsets
-                                                                        .symmetric(
-                                                                  horizontal:
-                                                                      12,
-                                                                  vertical: 6,
-                                                                ),
-                                                                decoration:
-                                                                    BoxDecoration(
-                                                                  color: client
-                                                                              ?.currentWorkoutPlanName !=
-                                                                          null
-                                                                      ? widget
-                                                                          .colorScheme
-                                                                          .primary
-                                                                      : widget
-                                                                          .colorScheme
-                                                                          .secondary,
-                                                                  borderRadius:
-                                                                      BorderRadius
-                                                                          .circular(
-                                                                              20),
-                                                                ),
-                                                                child: Text(
-                                                                  client?.currentWorkoutPlanName !=
-                                                                          null
-                                                                      ? client!
-                                                                          .currentWorkoutPlanName!
-                                                                      : 'Not Assigned',
-                                                                  style:
-                                                                      TextStyle(
-                                                                    color: client?.currentWorkoutPlanName !=
-                                                                            null
-                                                                        ? widget
-                                                                            .colorScheme
-                                                                            .onPrimary
-                                                                        : widget
-                                                                            .colorScheme
-                                                                            .onSecondary,
-                                                                    fontWeight:
-                                                                        FontWeight
-                                                                            .w500,
-                                                                  ),
-                                                                ),
-                                                              ),
-                                                            ],
-                                                          ),
-                                                        ],
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ),
-                                              );
-                                            });
-                                      },
-                                    ),
-                                  );
-                                }),
-                          );
-                        }
-                        return const Expanded(
-                          child: SkeletonList(
-                            itemCount: 6,
-                            leadingCircle: true,
-                            trailing: true,
+                        return ListView.builder(
+                          physics: const BouncingScrollPhysics(),
+                          padding: const EdgeInsets.fromLTRB(
+                            FitFlexTokens.space16,
+                            FitFlexTokens.space8,
+                            FitFlexTokens.space16,
+                            120,
                           ),
+                          itemCount: clientList?.length,
+                          itemBuilder: (context, index) {
+                            final client = clientList?[index];
+                            return ValueListenableBuilder(
+                              valueListenable: _selectedClients,
+                              builder: (context, selectedClients, _) {
+                                return _ClientSelectCard(
+                                  client: client,
+                                  initials: _initials(client?.username),
+                                  selectable: !widget.forChat,
+                                  selected: selectedClients.contains(client),
+                                  onTap: () => _onTapClient(client),
+                                );
+                              },
+                            );
+                          },
                         );
                       },
                     ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+                  );
+                }
+                if (state is TrainerProfileLoading) {
+                  return const Expanded(
+                    child: SkeletonList(
+                      itemCount: 6,
+                      leadingCircle: true,
+                      trailing: true,
+                    ),
+                  );
+                }
+                return const Expanded(
+                  child: SkeletonList(
+                    itemCount: 6,
+                    leadingCircle: true,
+                    trailing: true,
+                  ),
+                );
+              },
+            ),
+          ],
         ),
-        // FAB for quick actions
-        // floatingActionButton: FloatingActionButton(
-        //   onPressed: () {},
-        //   backgroundColor: widget.colorScheme.primaryContainer,
-        //   child: Icon(Icons.filter_list,
-        //       color: widget.colorScheme.onPrimaryContainer),
-        // ),
       ),
     );
   }
+}
 
-  Widget _buildDetailItem({
-    required IconData icon,
-    required String label,
-    required String value,
-    required ColorScheme colorScheme,
-  }) {
-    return Expanded(
-      child: Row(
-        children: [
-          Icon(
-            icon,
-            size: 20,
-            color: colorScheme.onSurfaceVariant,
-          ),
-          const SizedBox(width: 8),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                style: TextStyle(
-                  color: colorScheme.onSurfaceVariant,
-                  fontSize: 12,
-                ),
+class _EmptyState extends StatelessWidget {
+  const _EmptyState();
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(FitFlexTokens.space32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 64,
+              height: 64,
+              decoration: const BoxDecoration(
+                color: FitFlexTokens.peachTint,
+                shape: BoxShape.circle,
               ),
-              Text(
-                value,
-                style: TextStyle(
-                  color: colorScheme.onSurface,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ],
-          ),
-        ],
+              child: const Icon(Icons.group_outlined,
+                  color: FitFlexTokens.peachTextDeep, size: 30),
+            ),
+            const SizedBox(height: FitFlexTokens.space16),
+            const Text(
+              'No eligible clients',
+              style: FitFlexTokens.titleSm,
+            ),
+            const SizedBox(height: FitFlexTokens.space4),
+            const Text(
+              'No clients are currently able to receive a notification.',
+              textAlign: TextAlign.center,
+              style: FitFlexTokens.caption,
+            ),
+          ],
+        ),
       ),
+    );
+  }
+}
+
+class _ClientSelectCard extends StatelessWidget {
+  final ClientEntity? client;
+  final String initials;
+  final bool selectable;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _ClientSelectCard({
+    required this.client,
+    required this.initials,
+    required this.selectable,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isMale = client?.gender == 'Male';
+    final hasPlan = client?.currentWorkoutPlanName != null;
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        margin: const EdgeInsets.only(bottom: FitFlexTokens.space12),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: selected ? FitFlexTokens.peachTint : FitFlexTokens.card,
+          borderRadius: BorderRadius.circular(FitFlexTokens.radiusLg),
+          border: Border.all(
+            color: selected
+                ? FitFlexTokens.peachDeep
+                : FitFlexTokens.cardBorder,
+            width: selected ? 1.5 : 1,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 46,
+                  height: 46,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: isMale
+                        ? FitFlexTokens.peachTint
+                        : FitFlexTokens.coralTint,
+                  ),
+                  child: Text(
+                    initials,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: isMale
+                          ? FitFlexTokens.peachTextDeep
+                          : FitFlexTokens.coralTextDeep,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: FitFlexTokens.space12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        client?.username ?? "",
+                        style: FitFlexTokens.bodyStrong,
+                      ),
+                      const SizedBox(height: 4),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            isMale ? Icons.male_rounded : Icons.female_rounded,
+                            size: 13,
+                            color: FitFlexTokens.inkSoft,
+                          ),
+                          const SizedBox(width: 3),
+                          Text(
+                            client?.gender ?? '',
+                            style: FitFlexTokens.caption,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                if (selectable)
+                  _SelectIndicator(selected: selected)
+                else
+                  const Icon(Icons.chat_bubble_outline_rounded,
+                      color: FitFlexTokens.inkSoft, size: 20),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: FitFlexTokens.space12),
+              child: Container(height: 1, color: FitFlexTokens.cardBorder),
+            ),
+            Row(
+              children: [
+                const Icon(Icons.fitness_center_rounded,
+                    size: 16, color: FitFlexTokens.inkSoft),
+                const SizedBox(width: FitFlexTokens.space8),
+                const Text('Program', style: FitFlexTokens.caption),
+                const Spacer(),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 11, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: hasPlan
+                        ? FitFlexTokens.peachTint
+                        : FitFlexTokens.coralTint,
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                  child: Text(
+                    hasPlan ? client!.currentWorkoutPlanName! : 'Not assigned',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: hasPlan
+                          ? FitFlexTokens.peachTextDeep
+                          : FitFlexTokens.coralTextDeep,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SelectIndicator extends StatelessWidget {
+  final bool selected;
+  const _SelectIndicator({required this.selected});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 24,
+      height: 24,
+      decoration: BoxDecoration(
+        color: selected ? FitFlexTokens.peachDeep : Colors.transparent,
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: selected ? FitFlexTokens.peachDeep : FitFlexTokens.outlineVariant,
+          width: 1.5,
+        ),
+      ),
+      child: selected
+          ? const Icon(Icons.check_rounded, size: 16, color: FitFlexTokens.ink)
+          : null,
     );
   }
 }

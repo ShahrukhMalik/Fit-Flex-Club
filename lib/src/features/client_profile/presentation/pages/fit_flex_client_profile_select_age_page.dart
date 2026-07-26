@@ -5,6 +5,7 @@ import 'package:fit_flex_club/src/features/client_profile/presentation/pages/fit
 import 'package:fit_flex_club/src/features/client_profile/presentation/widgets/fit_flex_single_wheel_scroll_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:fit_flex_club/src/core/common/widgets/platform_dialog.dart';
 
 class FitFlexClientProfileSelectAgePage extends StatefulWidget {
   final String gender;
@@ -21,9 +22,9 @@ class FitFlexClientProfileSelectAgePage extends StatefulWidget {
 
 class _FitFlexClientProfileSelectAgePageState
     extends State<FitFlexClientProfileSelectAgePage> {
-  final ValueNotifier<String> ageSelected = ValueNotifier<String>("");
+  final ValueNotifier<String> ageSelected = ValueNotifier<String>("--");
   final FixedExtentScrollController fixedExtentScrollController =
-      FixedExtentScrollController(initialItem: 50);
+      FixedExtentScrollController(initialItem: 0);
   @override
   Widget build(BuildContext context) {
     final double height = MediaQuery.of(context).size.height;
@@ -96,7 +97,7 @@ class _FitFlexClientProfileSelectAgePageState
                           return Padding(
                             padding: const EdgeInsets.only(bottom: 25),
                             child: Text(
-                              "$age yrs",
+                              age == '--' ? "--" : "$age yrs",
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 fontSize: 30,
@@ -145,13 +146,23 @@ class _FitFlexClientProfileSelectAgePageState
                         fontWeight: FontWeight.bold,
                       ),
                       text: "Continue",
-                      onPressed: () => context.push(
-                        '${FitFlexClientProfileSelectGenderPage.route}/${FitFlexClientProfileSelectAgePage.route}/${FitFlexClientProfileSelectWeightPage.route}',
-                        extra: {
-                          "gender": widget.gender,
-                          "age": ageSelected.value,
-                        },
-                      ),
+                      onPressed: () {
+                        if (ageSelected.value == '--') {
+                          PlatformDialog.showAlertDialog(
+                            context: context,
+                            title: "Select Age",
+                            message: "Please select your age to continue.",
+                          );
+                          return;
+                        }
+                        context.push(
+                          '${FitFlexClientProfileSelectGenderPage.route}/${FitFlexClientProfileSelectAgePage.route}/${FitFlexClientProfileSelectWeightPage.route}',
+                          extra: {
+                            "gender": widget.gender,
+                            "age": ageSelected.value,
+                          },
+                        );
+                      },
                     )!
                   ],
                 )

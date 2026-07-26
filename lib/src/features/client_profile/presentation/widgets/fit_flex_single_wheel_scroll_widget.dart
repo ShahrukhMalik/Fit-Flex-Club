@@ -25,7 +25,7 @@ class _FitFlexSingleWheelScrollWidgetState
   @override
   void initState() {
     _controller = widget.controller;
-    widget.selectedValue.value = _controller.initialItem.toString();
+    widget.selectedValue.value = _controller.initialItem == 0 ? '--' : _controller.initialItem.toString();
     super.initState();
   }
 
@@ -51,16 +51,15 @@ class _FitFlexSingleWheelScrollWidgetState
     return ValueListenableBuilder(
       valueListenable: selectedValue,
       builder: (context, selectedAge, _) {
+        final text = index == 0 ? '--' : '$index';
+        final isSelected = selectedAge == text;
         return Center(
           child: Text(
-            '$index' ' ${metric ?? ''}',
+            index == 0 ? text : '$text ${metric ?? ''}',
             style: TextStyle(
               fontSize: 20.0,
-              color:
-                  int.parse(selectedAge) == index ? Colors.black : Colors.grey,
-              fontWeight: int.parse(selectedAge) == index
-                  ? FontWeight.bold
-                  : FontWeight.normal,
+              color: isSelected ? Colors.black : Colors.grey,
+              fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
             ),
           ),
         );
@@ -107,13 +106,13 @@ class _FitFlexSingleWheelScrollWidgetState
               diameterRatio: 1,
               perspective: 0.002,
               onSelectedItemChanged: (index) {
-                widget.selectedValue.value = (index + 1).toString();
+                widget.selectedValue.value = index == 0 ? '--' : index.toString();
               },
               childDelegate: ListWheelChildListDelegate(
                 children: List<Widget>.generate(
-                  widget.maxCount,
+                  widget.maxCount + 1,
                   (index) => _buildAgeView(
-                    index: index + 1,
+                    index: index,
                     selectedValue: widget.selectedValue,
                     metric: widget.metric,
                   ),
@@ -127,8 +126,7 @@ class _FitFlexSingleWheelScrollWidgetState
           child: Padding(
             padding: const EdgeInsets.all(16.0),
             child: _indicator(
-              currentAge: int.tryParse(widget.selectedValue.value) ??
-                  _controller.initialItem,
+              currentAge: 0,
               controller: _controller,
               screenWidth: width,
             ),

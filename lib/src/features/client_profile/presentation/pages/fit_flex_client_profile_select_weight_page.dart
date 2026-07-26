@@ -6,6 +6,7 @@ import 'package:fit_flex_club/src/features/client_profile/presentation/pages/fit
 import 'package:fit_flex_club/src/features/client_profile/presentation/pages/fit_flex_client_profile_select_height_page.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:fit_flex_club/src/core/common/widgets/platform_dialog.dart';
 
 class FitFlexClientProfileSelectWeightPage extends StatefulWidget {
   final String gender;
@@ -24,15 +25,15 @@ class FitFlexClientProfileSelectWeightPage extends StatefulWidget {
 
 class _FitFlexClientProfileSelectWeightPageState
     extends State<FitFlexClientProfileSelectWeightPage> {
-  final ValueNotifier<String> weightSelected = ValueNotifier<String>("50");
+  final ValueNotifier<String> weightSelected = ValueNotifier<String>("--");
   final ValueNotifier<String> decimalWeightSelected =
-      ValueNotifier<String>("50");
+      ValueNotifier<String>("0");
   final ValueNotifier<String> metricSelected = ValueNotifier<String>("");
   final ValueNotifier<bool> isFirstMetricSelected = ValueNotifier<bool>(true);
   final FixedExtentScrollController majorWeightController =
-      FixedExtentScrollController(initialItem: 50);
+      FixedExtentScrollController(initialItem: 0);
   final FixedExtentScrollController decimalWeightController =
-      FixedExtentScrollController(initialItem: 50);
+      FixedExtentScrollController(initialItem: 0);
 
   final List<String> metrics = ['kg', 'lb'];
 
@@ -54,6 +55,10 @@ class _FitFlexClientProfileSelectWeightPageState
     metricSelected.value = metrics[0];
     isFirstMetricSelected.addListener(
       () {
+        if (weightSelected.value == '--') {
+          metricSelected.value = isFirstMetricSelected.value ? metrics[0] : metrics[1];
+          return;
+        }
         if (isFirstMetricSelected.value) {
           metricSelected.value = metrics[0];
           final currentValue = double.tryParse(
@@ -176,7 +181,7 @@ class _FitFlexClientProfileSelectWeightPageState
                                           padding:
                                               const EdgeInsets.only(bottom: 25),
                                           child: Text(
-                                            "$age.$decimalWeight" " $metric",
+                                            age == '--' ? '--' : "$age.$decimalWeight" " $metric",
                                             textAlign: TextAlign.center,
                                             style: TextStyle(
                                               fontSize: 30,
@@ -240,17 +245,27 @@ class _FitFlexClientProfileSelectWeightPageState
                         fontWeight: FontWeight.bold,
                       ),
                       text: "Continue",
-                      onPressed: () => context.push(
-                        '${FitFlexClientProfileSelectGenderPage.route}/${FitFlexClientProfileSelectAgePage.route}/${FitFlexClientProfileSelectWeightPage.route}/${FitFlexClientProfileSelectHeightPage.route}',
-                        extra: {
-                          "gender": widget.gender,
-                          "age": widget.age,
-                          "weight":
-                              '${weightSelected.value}.${decimalWeightSelected.value}',
-                          "weightUnit":
-                              isFirstMetricSelected.value ? 'kg' : 'lb',
-                        },
-                      ),
+                      onPressed: () {
+                        if (weightSelected.value == '--') {
+                          PlatformDialog.showAlertDialog(
+                            context: context,
+                            title: "Select Weight",
+                            message: "Please select your weight to continue.",
+                          );
+                          return;
+                        }
+                        context.push(
+                          '${FitFlexClientProfileSelectGenderPage.route}/${FitFlexClientProfileSelectAgePage.route}/${FitFlexClientProfileSelectWeightPage.route}/${FitFlexClientProfileSelectHeightPage.route}',
+                          extra: {
+                            "gender": widget.gender,
+                            "age": widget.age,
+                            "weight":
+                                '${weightSelected.value}.${decimalWeightSelected.value}',
+                            "weightUnit":
+                                isFirstMetricSelected.value ? 'kg' : 'lb',
+                          },
+                        );
+                      },
                     )!
                   ],
                 )
@@ -296,7 +311,7 @@ class _FitFlexScrollWheelWidgetState extends State<FitFlexScrollWheelWidget> {
     WidgetsBinding.instance.addPostFrameCallback(
       (timeStamp) {
         widget.selectedValueKgLb.value =
-            widget.controllerKgLb.initialItem.toString();
+            widget.controllerKgLb.initialItem == 0 ? '--' : widget.controllerKgLb.initialItem.toString();
         widget.selectedValueGmsOz.value =
             widget.controllerGmsOz.initialItem.toString();
       },
@@ -319,13 +334,15 @@ class _FitFlexScrollWheelWidgetState extends State<FitFlexScrollWheelWidget> {
     return ValueListenableBuilder(
       valueListenable: selectedValue,
       builder: (context, selected, _) {
+        final text = index == 0 ? '--' : '$index';
+        final isSelected = selected == text;
         return Center(
           child: Text(
-            '$index',
+            text,
             style: TextStyle(
               fontSize: 20.0,
-              color: int.parse(selected) == index ? Colors.black : Colors.grey,
-              fontWeight: int.parse(selected) == index
+              color: isSelected ? Colors.black : Colors.grey,
+              fontWeight: isSelected
                   ? FontWeight.bold
                   : FontWeight.normal,
             ),
@@ -381,13 +398,13 @@ class _FitFlexScrollWheelWidgetState extends State<FitFlexScrollWheelWidget> {
                   diameterRatio: 1.2,
                   perspective: 0.002,
                   onSelectedItemChanged: (index) {
-                    widget.selectedValueKgLb.value = (index + 1).toString();
+                    widget.selectedValueKgLb.value = index == 0 ? '--' : index.toString();
                   },
                   childDelegate: ListWheelChildListDelegate(
                     children: List<Widget>.generate(
-                      widget.maxCountKgLb,
+                      widget.maxCountKgLb + 1,
                       (index) => _buildWheelItem(
-                        index: index + 1,
+                        index: index,
                         selectedValue: widget.selectedValueKgLb,
                         unit: widget.unitKgLb,
                       ),

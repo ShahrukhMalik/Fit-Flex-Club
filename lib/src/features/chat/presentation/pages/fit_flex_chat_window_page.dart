@@ -85,9 +85,8 @@ class _FitFlexChatWindowPageState extends State<FitFlexChatWindowPage> {
                 child: Text(
                   message.messageText,
                   style: TextStyle(
-                    color: isCurrentUser
-                        ? FitFlexTokens.ink
-                        : FitFlexTokens.onInk,
+                    color:
+                        isCurrentUser ? FitFlexTokens.ink : FitFlexTokens.onInk,
                   ),
                 ),
               ),
@@ -129,327 +128,337 @@ class _FitFlexChatWindowPageState extends State<FitFlexChatWindowPage> {
           (element) => element['userId'] != currentUserId,
         )
         .first['userName'];
-    return Scaffold(
-      body: Column(
-        children: [
-          FitFlexHeader(
-            title: userName?.toString() ?? 'Chat',
-            showBack: true,
-            onBack: () => context.pop(),
-            actions: [
-              FitFlexHeaderAction(icon: Icons.more_vert, onTap: () {}),
-            ],
-          ),
-          Expanded(
-            child: Stack(
-        children: [
-          Positioned.fill(
-            child: Image.asset(
-              'assets/images/chat_bg_fit_flex_club.png',
-              fit: BoxFit.cover,
+    return Container(
+      decoration: const BoxDecoration(
+        image: DecorationImage(
+          image: AssetImage('assets/images/chat_bg_fit_flex_club.png'),
+          fit: BoxFit.cover,
+        ),
+      ),
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: Column(
+          children: [
+            FitFlexHeader(
+              title: userName?.toString() ?? 'Chat',
+              showBack: true,
+              onBack: () => context.pop(),
+              actions: [
+                FitFlexHeaderAction(icon: Icons.more_vert, onTap: () {}),
+              ],
             ),
-          ),
+            Expanded(
+              child: Stack(
+                children: [
+                  ///
+                  Positioned.fill(
+                    bottom: 70,
+                    child: BlocConsumer<WatchMessagesbyChatIdCubit,
+                        WatchMessagesbyChatIdState>(
+                      listener: (context, state) {
+                        if (state is WatchMessagesbyChatIdComplete) {
+                          final messages = state.messages;
+                          final unReadMessages = messages.where(
+                            (message) {
+                              if (!(message.readBy.contains(currentUserId))) {
+                                return true;
+                              } else {
+                                return false;
+                              }
+                            },
+                          ).toList();
+                          context
+                              .read<UpdateMessageCubit>()
+                              .updateMessageStatus(
+                                unReadMessages: unReadMessages,
+                                chat: widget.chat,
+                              );
+                        }
+                      },
+                      builder: (context, state) {
+                        if (state is WatchMessagesbyChatIdLoading) {
+                          return Center(child: CircularProgressIndicator());
+                        }
 
-          ///
-          Positioned.fill(
-            bottom: 70,
-            child: BlocConsumer<WatchMessagesbyChatIdCubit,
-                WatchMessagesbyChatIdState>(
-              listener: (context, state) {
-                if (state is WatchMessagesbyChatIdComplete) {
-                  final messages = state.messages;
-                  final unReadMessages = messages.where(
-                    (message) {
-                      if (!(message.readBy.contains(currentUserId))) {
-                        return true;
-                      } else {
-                        return false;
-                      }
-                    },
-                  ).toList();
-                  context.read<UpdateMessageCubit>().updateMessageStatus(
-                        unReadMessages: unReadMessages,
-                        chat: widget.chat,
-                      );
-                }
-              },
-              builder: (context, state) {
-                if (state is WatchMessagesbyChatIdLoading) {
-                  return Center(child: CircularProgressIndicator());
-                }
+                        if (state is WatchMessagesbyChatIdComplete) {
+                          final messages = state.messages
+                              .reversed; // Make sure this is a List<MessageEntity>
 
-                if (state is WatchMessagesbyChatIdComplete) {
-                  final messages = state.messages
-                      .reversed; // Make sure this is a List<MessageEntity>
+                          if (messages.isNotEmpty) {
+                            final List<dynamic> groupedItems = [];
+                            String? lastDate;
 
-                  if (messages.isNotEmpty) {
-                    final List<dynamic> groupedItems = [];
-                    String? lastDate;
+                            for (var msg in messages) {
+                              final msgDate =
+                                  DateFormat('yyyyMMdd').format(msg.timestamp);
 
-                    for (var msg in messages) {
-                      final msgDate =
-                          DateFormat('yyyyMMdd').format(msg.timestamp);
+                              if (lastDate != msgDate) {
+                                groupedItems.add(
+                                    '__DATE__${msg.timestamp.toIso8601String()}');
+                                lastDate = msgDate;
+                              }
 
-                      if (lastDate != msgDate) {
-                        groupedItems
-                            .add('__DATE__${msg.timestamp.toIso8601String()}');
-                        lastDate = msgDate;
-                      }
+                              groupedItems.add(msg);
+                            }
 
-                      groupedItems.add(msg);
-                    }
+                            // Reverse the list AFTER building, to match reverse: true
+                            final reversedItems =
+                                groupedItems.reversed.toList();
 
-                    // Reverse the list AFTER building, to match reverse: true
-                    final reversedItems = groupedItems.reversed.toList();
+                            return ListView.builder(
+                              reverse: true,
+                              itemCount: reversedItems.length,
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 16, vertical: 8),
+                              itemBuilder: (context, index) {
+                                final item = reversedItems[index];
+                                if (item is String &&
+                                    item.startsWith('__DATE__')) {
+                                  final date = DateTime.parse(
+                                      item.replaceFirst('__DATE__', ''));
+                                  final now = DateTime.now();
 
-                    return ListView.builder(
-                      reverse: true,
-                      itemCount: reversedItems.length,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 8),
-                      itemBuilder: (context, index) {
-                        final item = reversedItems[index];
-                        if (item is String && item.startsWith('__DATE__')) {
-                          final date =
-                              DateTime.parse(item.replaceFirst('__DATE__', ''));
-                          final now = DateTime.now();
+                                  final isToday =
+                                      DateFormat('yyyyMMdd').format(date) ==
+                                          DateFormat('yyyyMMdd').format(now);
+                                  final isYesterday =
+                                      DateFormat('yyyyMMdd').format(date) ==
+                                          DateFormat('yyyyMMdd').format(
+                                              now.subtract(Duration(days: 1)));
 
-                          final isToday = DateFormat('yyyyMMdd').format(date) ==
-                              DateFormat('yyyyMMdd').format(now);
-                          final isYesterday =
-                              DateFormat('yyyyMMdd').format(date) ==
-                                  DateFormat('yyyyMMdd')
-                                      .format(now.subtract(Duration(days: 1)));
+                                  String formattedDate =
+                                      DateFormat('dd/MM/yyyy').format(date);
+                                  if (isToday) {
+                                    formattedDate = 'Today';
+                                  } else if (isYesterday) {
+                                    formattedDate = 'Yesterday';
+                                  }
 
-                          String formattedDate =
-                              DateFormat('dd/MM/yyyy').format(date);
-                          if (isToday) {
-                            formattedDate = 'Today';
-                          } else if (isYesterday) {
-                            formattedDate = 'Yesterday';
+                                  return Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 10),
+                                    child: Center(
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            vertical: 4, horizontal: 12),
+                                        decoration: BoxDecoration(
+                                          color: FitFlexTokens.ink
+                                              .withValues(alpha: 0.3),
+                                          borderRadius:
+                                              BorderRadius.circular(12),
+                                        ),
+                                        child: Text(
+                                          formattedDate,
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            color: FitFlexTokens.peach,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                }
+
+                                // Message bubble rendering
+                                final message = item as MessageEntity;
+                                final isCurrentUser =
+                                    message.senderId == currentUserId;
+                                final formattedTime =
+                                    DateFormat.Hm().format(message.timestamp);
+
+                                return Align(
+                                    alignment: isCurrentUser
+                                        ? Alignment.centerRight
+                                        : Alignment.centerLeft,
+                                    child: buildMessageContent(
+                                      message,
+                                      isCurrentUser,
+                                      formattedTime,
+                                    )
+                                    // Container(
+                                    //   margin: const EdgeInsets.symmetric(vertical: 1.5),
+                                    //   padding: const EdgeInsets.symmetric(
+                                    //       horizontal: 10, vertical: 5),
+                                    //   decoration: BoxDecoration(
+                                    //     color: isCurrentUser
+                                    //         ? FitFlexTokens.peach.withOpacity(0.8)
+                                    //         : FitFlexTokens.ink
+                                    //             .withOpacity(0.7),
+                                    //     borderRadius: BorderRadius.circular(8),
+                                    //   ),
+                                    //   child: Row(
+                                    //     mainAxisSize: MainAxisSize.min,
+                                    //     children: [
+                                    //       Flexible(
+                                    //         child: Text(
+                                    //           message.messageText,
+                                    //           style: TextStyle(
+                                    //             color: isCurrentUser
+                                    //                 ? FitFlexTokens.ink
+                                    //                 : FitFlexTokens.onStrong,
+                                    //           ),
+                                    //         ),
+                                    //       ),
+                                    //       SizedBox(width: 6),
+                                    //       Align(
+                                    //         alignment: Alignment.bottomCenter,
+                                    //         child: Text(
+                                    //           formattedTime,
+                                    //           style: TextStyle(
+                                    //             color: isCurrentUser
+                                    //                 ? FitFlexTokens.ink
+                                    //                     .withOpacity(0.8)
+                                    //                 : FitFlexTokens.surface
+                                    //                     .withOpacity(0.7),
+                                    //             fontSize: 9,
+                                    //           ),
+                                    //         ),
+                                    //       )
+                                    //     ],
+                                    //   ),
+                                    // ),
+                                    );
+                              },
+                            );
+                          } else {
+                            return Center(child: Text('No messages yet..'));
                           }
+                        }
+                        return Center(child: CupertinoActivityIndicator());
+                      },
+                    ),
+                  ),
 
-                          return Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 10),
-                            child: Center(
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                    vertical: 4, horizontal: 12),
-                                decoration: BoxDecoration(
-                                  color: FitFlexTokens.ink
-                                      .withValues(alpha: 0.3),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Text(
-                                  formattedDate,
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    color: FitFlexTokens.peach,
-                                  ),
-                                ),
+                  ///
+                  Positioned(
+                    bottom: 20,
+                    left: 20,
+                    right: 70,
+                    child: Row(
+                      spacing: 0,
+                      children: [
+                        Expanded(
+                          child: AppTextFields.prefixSuffixTextField(
+                            usePadding: true,
+                            onFieldSubmitted: (message) {
+                              if (_messageController.text.isNotEmpty) {
+                                context.read<SendMessageCubit>().sendMessage(
+                                      message: MessageEntity(
+                                        id: '',
+                                        chatId: widget.chat.id,
+                                        senderId: currentUserId,
+                                        messageText: message,
+                                        timestamp: DateTime.now(),
+                                        type: MessageType.text,
+                                        sentTo: [],
+                                        deliveredTo: [],
+                                        readBy: [],
+                                      ),
+                                      chat: widget.chat,
+                                    );
+                              }
+                              _messageController.clear();
+                            },
+                            controller: _messageController,
+                            filledColor: FitFlexTokens.ink.withValues(alpha: 1),
+                            style: TextStyle(
+                              color: FitFlexTokens.peach,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Positioned(
+                    bottom: 20,
+                    right: 10,
+                    child: ValueListenableBuilder(
+                      valueListenable: showMessageSendIcon,
+                      builder: (context, showMessageIcon, _) {
+                        if (showMessageIcon) {
+                          return InkWell(
+                            onTap: () {
+                              if (_messageController.text.isNotEmpty) {
+                                context.read<SendMessageCubit>().sendMessage(
+                                      message: MessageEntity(
+                                        id: '',
+                                        chatId: widget.chat.id,
+                                        senderId: '',
+                                        messageText:
+                                            _messageController.text.trim(),
+                                        timestamp: DateTime.now(),
+                                        type: MessageType.text,
+                                        sentTo: [],
+                                        deliveredTo: [],
+                                        readBy: [],
+                                      ),
+                                      chat: widget.chat,
+                                    );
+                              }
+                              _messageController.clear();
+                            },
+                            child: Container(
+                              padding: EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: FitFlexTokens.ink,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                Icons.send_sharp,
+                                size: 30,
+                                color: Colors.white,
+                              ),
+                            ),
+                          );
+                        } else {
+                          return GestureDetector(
+                            onTap: () => setState(() => _isRecording = true),
+                            child: Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: FitFlexTokens.ink,
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.mic,
+                                size: 28,
+                                color: Colors.white,
                               ),
                             ),
                           );
                         }
-
-                        // Message bubble rendering
-                        final message = item as MessageEntity;
-                        final isCurrentUser = message.senderId == currentUserId;
-                        final formattedTime =
-                            DateFormat.Hm().format(message.timestamp);
-
-                        return Align(
-                            alignment: isCurrentUser
-                                ? Alignment.centerRight
-                                : Alignment.centerLeft,
-                            child: buildMessageContent(
-                              message,
-                              isCurrentUser,
-                              formattedTime,
-                            )
-                            // Container(
-                            //   margin: const EdgeInsets.symmetric(vertical: 1.5),
-                            //   padding: const EdgeInsets.symmetric(
-                            //       horizontal: 10, vertical: 5),
-                            //   decoration: BoxDecoration(
-                            //     color: isCurrentUser
-                            //         ? FitFlexTokens.peach.withOpacity(0.8)
-                            //         : FitFlexTokens.ink
-                            //             .withOpacity(0.7),
-                            //     borderRadius: BorderRadius.circular(8),
-                            //   ),
-                            //   child: Row(
-                            //     mainAxisSize: MainAxisSize.min,
-                            //     children: [
-                            //       Flexible(
-                            //         child: Text(
-                            //           message.messageText,
-                            //           style: TextStyle(
-                            //             color: isCurrentUser
-                            //                 ? FitFlexTokens.ink
-                            //                 : FitFlexTokens.onStrong,
-                            //           ),
-                            //         ),
-                            //       ),
-                            //       SizedBox(width: 6),
-                            //       Align(
-                            //         alignment: Alignment.bottomCenter,
-                            //         child: Text(
-                            //           formattedTime,
-                            //           style: TextStyle(
-                            //             color: isCurrentUser
-                            //                 ? FitFlexTokens.ink
-                            //                     .withOpacity(0.8)
-                            //                 : FitFlexTokens.surface
-                            //                     .withOpacity(0.7),
-                            //             fontSize: 9,
-                            //           ),
-                            //         ),
-                            //       )
-                            //     ],
-                            //   ),
-                            // ),
-                            );
                       },
-                    );
-                  } else {
-                    return Center(child: Text('No messages yet..'));
-                  }
-                }
-                return Center(child: CupertinoActivityIndicator());
-              },
-            ),
-          ),
-
-          ///
-          Positioned(
-            bottom: 20,
-            left: 20,
-            right: 70,
-            child: Row(
-              spacing: 0,
-              children: [
-                Expanded(
-                  child: AppTextFields.prefixSuffixTextField(
-                    usePadding: true,
-                    onFieldSubmitted: (message) {
-                      if (_messageController.text.isNotEmpty) {
-                        context.read<SendMessageCubit>().sendMessage(
-                              message: MessageEntity(
-                                id: '',
-                                chatId: widget.chat.id,
-                                senderId: currentUserId,
-                                messageText: message,
-                                timestamp: DateTime.now(),
-                                type: MessageType.text,
-                                sentTo: [],
-                                deliveredTo: [],
-                                readBy: [],
-                              ),
-                              chat: widget.chat,
-                            );
-                      }
-                      _messageController.clear();
-                    },
-                    controller: _messageController,
-                    filledColor: FitFlexTokens.ink
-                        .withValues(alpha: 1),
-                    style: TextStyle(
-                      color: FitFlexTokens.peach,
                     ),
                   ),
-                ),
-              ],
-            ),
-          ),
-          Positioned(
-            bottom: 20,
-            right: 10,
-            child: ValueListenableBuilder(
-              valueListenable: showMessageSendIcon,
-              builder: (context, showMessageIcon, _) {
-                if (showMessageIcon) {
-                  return InkWell(
-                    onTap: () {
-                      if (_messageController.text.isNotEmpty) {
-                        context.read<SendMessageCubit>().sendMessage(
-                              message: MessageEntity(
-                                id: '',
-                                chatId: widget.chat.id,
-                                senderId: '',
-                                messageText: _messageController.text.trim(),
-                                timestamp: DateTime.now(),
-                                type: MessageType.text,
-                                sentTo: [],
-                                deliveredTo: [],
-                                readBy: [],
-                              ),
-                              chat: widget.chat,
-                            );
-                      }
-                      _messageController.clear();
-                    },
-                    child: Container(
-                      padding: EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: FitFlexTokens.ink,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.send_sharp,
-                        size: 30,
-                        color: Colors.white,
+                  // Recording overlay
+                  if (_isRecording)
+                    Positioned.fill(
+                      child: AudioRecordingOverlay(
+                        onClose: () => setState(() => _isRecording = false),
+                        onSend: (audioBytes) {
+                          context.read<SendMessageCubit>().sendMessage(
+                                message: MessageEntity(
+                                  id: '',
+                                  chatId: widget.chat.id,
+                                  senderId: '',
+                                  messageText: '',
+                                  timestamp: DateTime.now(),
+                                  type: MessageType.audio,
+                                  mediaBytes: audioBytes,
+                                  sentTo: [],
+                                  deliveredTo: [],
+                                  readBy: [],
+                                ),
+                                chat: widget.chat,
+                              );
+                        },
                       ),
                     ),
-                  );
-                } else {
-                  return GestureDetector(
-                    onTap: () => setState(() => _isRecording = true),
-                    child: Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: FitFlexTokens.ink,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.mic,
-                        size: 28,
-                        color: Colors.white,
-                      ),
-                    ),
-                  );
-                }
-              },
-            ),
-          ),
-          // Recording overlay
-          if (_isRecording)
-            Positioned.fill(
-              child: AudioRecordingOverlay(
-                onClose: () => setState(() => _isRecording = false),
-                onSend: (audioBytes) {
-                  context.read<SendMessageCubit>().sendMessage(
-                        message: MessageEntity(
-                          id: '',
-                          chatId: widget.chat.id,
-                          senderId: '',
-                          messageText: '',
-                          timestamp: DateTime.now(),
-                          type: MessageType.audio,
-                          mediaBytes: audioBytes,
-                          sentTo: [],
-                          deliveredTo: [],
-                          readBy: [],
-                        ),
-                        chat: widget.chat,
-                      );
-                },
+                ],
               ),
             ),
-            ],
-          ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

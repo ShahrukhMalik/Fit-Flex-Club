@@ -79,11 +79,81 @@ class _FitFlexWorkoutTrackerPageState extends State<FitFlexWorkoutTrackerPage>
   }
 
   void _showInstructions() {
-    PlatformDialog.showAlertDialog(
+    final steps = widget.exercise.instructions!
+        .map((s) => s.trim())
+        .where((s) => s.isNotEmpty)
+        .toList();
+
+    PlatformDialog.showCustomDialog(
       context: context,
-      title: 'Instructions',
-      message: widget.exercise.instructions!.join('\n'),
-      confirmText: 'Close',
+      title: 'How to perform',
+      content: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: 420,
+          maxHeight: MediaQuery.of(context).size.height * 0.5,
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if ((widget.exercise.name ?? '').trim().isNotEmpty) ...[
+                Text(
+                  widget.exercise.name!.trim().toUpperCase(),
+                  style: FitFlexTokens.overline.copyWith(
+                    color: FitFlexTokens.peachTextSoft,
+                    letterSpacing: 0.8,
+                  ),
+                ),
+                const SizedBox(height: FitFlexTokens.space16),
+              ],
+              for (int i = 0; i < steps.length; i++)
+                Padding(
+                  padding: EdgeInsets.only(
+                    bottom: i == steps.length - 1 ? 0 : FitFlexTokens.space16,
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: 26,
+                        height: 26,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: FitFlexTokens.peachTint,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: FitFlexTokens.peachTintBorder,
+                          ),
+                        ),
+                        child: Text(
+                          '${i + 1}',
+                          style: FitFlexTokens.caption.copyWith(
+                            color: FitFlexTokens.peachTextDeep,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: FitFlexTokens.space12),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 3),
+                          child: Text(
+                            steps[i],
+                            style: FitFlexTokens.body.copyWith(
+                              color: FitFlexTokens.ink,
+                              height: 1.4,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 

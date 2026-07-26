@@ -1,10 +1,5 @@
 import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
-import 'dart:io';
-import 'dart:ui';
-import 'package:fit_flex_club/src/core/common/widgets/frosted_dropdown.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 class PlatformSpecificDropdown extends StatefulWidget {
   final List<Map<String, String>> options;
@@ -39,7 +34,7 @@ class PlatformSpecificDropdown extends StatefulWidget {
   });
 
   @override
-  _PlatformSpecificDropdownState createState() =>
+  State<PlatformSpecificDropdown> createState() =>
       _PlatformSpecificDropdownState();
 }
 
@@ -52,11 +47,25 @@ class _PlatformSpecificDropdownState extends State<PlatformSpecificDropdown> {
     selectedValue = widget.initialValue;
   }
 
+  @override
+  void didUpdateWidget(covariant PlatformSpecificDropdown oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (selectedValue['id'] != widget.initialValue['id'] ||
+        selectedValue['name'] != widget.initialValue['name']) {
+      selectedValue = widget.initialValue;
+    }
+  }
+
   void _showIosPicker(BuildContext context) {
+    // A focused text field leaves the keyboard visible when the picker is
+    // opened. Besides obscuring options, that can cause the tap to be handled
+    // by the still-focused field instead of the sheet on some iOS versions.
+    FocusManager.instance.primaryFocus?.unfocus();
+
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
-      builder: (_) => Container(
+      builder: (sheetContext) => Container(
         decoration: const BoxDecoration(
           color: FitFlexTokens.canvas,
           borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
@@ -108,13 +117,13 @@ class _PlatformSpecificDropdownState extends State<PlatformSpecificDropdown> {
                   onTap: () {
                     setState(() {
                       selectedValue = option;
-                      widget.onChanged(option);
                     });
-                    context.pop();
+                    widget.onChanged(option);
+                    Navigator.of(sheetContext).pop();
                   },
                   child: Container(
-                    margin: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 4),
+                    margin:
+                        const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                     padding: const EdgeInsets.symmetric(
                         horizontal: 16, vertical: 14),
                     decoration: BoxDecoration(
@@ -163,100 +172,44 @@ class _PlatformSpecificDropdownState extends State<PlatformSpecificDropdown> {
 
   @override
   Widget build(BuildContext context) {
-    if (true) {
-      // iOS Dropdown
-      return GestureDetector(
-        onTap: () => _showIosPicker(context),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-          decoration: BoxDecoration(
-            color: FitFlexTokens.card,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: FitFlexTokens.cardBorder, width: 1),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (widget.leadingIcon != null) ...[
-                Icon(
-                  widget.leadingIcon,
-                  size: 17,
-                  color: FitFlexTokens.peachTextDeep,
-                ),
-                const SizedBox(width: 7),
-              ],
-              Text(
-                selectedValue.values.first,
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                  color: FitFlexTokens.ink,
-                ),
-              ),
-              const SizedBox(width: 6),
-              const Icon(
-                Icons.keyboard_arrow_down_rounded,
-                size: 20,
-                color: FitFlexTokens.inkSoft,
-              ),
-            ],
-          ),
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => _showIosPicker(context),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+        decoration: BoxDecoration(
+          color: FitFlexTokens.card,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: FitFlexTokens.cardBorder, width: 1),
         ),
-      );
-    } else {
-      // Android Dropdown
-      return FrostedDropdown(
-        options: widget.options,
-        selectedValue: selectedValue,
-        onChanged: (value) {
-          setState(() {
-            selectedValue = value;
-            widget.onChanged(selectedValue);
-          });
-        },
-        selectedOptionColor: widget.selectedOptionColor,
-      );
-      // return BackdropFilter(
-      //   filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-      //   child: Container(
-      //     margin: EdgeInsets.all(12),
-      //     decoration: BoxDecoration(
-      //       color: Colors.white.withOpacity(0.1), // Semi-transparent
-      //       borderRadius: BorderRadius.circular(20),
-      //       border: Border.all(
-      //         color: Colors.white.withOpacity(0.2),
-      //       ),
-      //     ),
-      //     child: DropdownButtonHideUnderline(
-      //       child: DropdownButton<Map<String, String>>(
-      //         style: TextStyle(color: widget.selectedOptionColor),
-      //         isDense: true,
-      //         iconEnabledColor: widget.selectedOptionColor,
-      //         value: selectedValue,
-      //         items: widget.options
-      //             .map(
-      //               (option) => DropdownMenuItem(
-      //                 value: option,
-      //                 child: Text(
-      //                   option.values.first,
-      //                   style: TextStyle(
-      //                     fontSize: 16,
-      //                     color: FitFlexTokens.peachDeep,
-      //                   ),
-      //                 ),
-      //               ),
-      //             )
-      //             .toList(),
-      //         onChanged: (value) {
-      //           setState(() {
-      //             selectedValue = value!;
-      //             widget.onChanged(selectedValue);
-      //           });
-      //         },
-      //       ),
-      //     ),
-      //   ),
-      // );
-    }
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (widget.leadingIcon != null) ...[
+              Icon(
+                widget.leadingIcon,
+                size: 17,
+                color: FitFlexTokens.peachTextDeep,
+              ),
+              const SizedBox(width: 7),
+            ],
+            Text(
+              selectedValue.values.first,
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                color: FitFlexTokens.ink,
+              ),
+            ),
+            const SizedBox(width: 6),
+            const Icon(
+              Icons.keyboard_arrow_down_rounded,
+              size: 20,
+              color: FitFlexTokens.inkSoft,
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

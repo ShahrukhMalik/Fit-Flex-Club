@@ -1,7 +1,7 @@
 import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'dart:io';
 
-import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
+import 'package:fit_flex_club/src/core/common/widgets/fit_flex_header.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_dialog.dart';
 import 'package:fit_flex_club/src/features/broadcast/domain/entities/announcement_entity.dart';
 
@@ -10,7 +10,6 @@ import 'package:fit_flex_club/src/features/broadcast/presentation/widgets/video_
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:go_router/go_router.dart';
 
 // ignore: constant_identifier_names
@@ -62,95 +61,76 @@ class _FitFlexPostAnnouncmentsPageState
     context.read<PostAnnouncementCubit>().removeMedia();
   }
 
-  Future<void> showCustomPostAsSheet({
-    required BuildContext context,
-    required String selectedOption,
-    required ValueChanged<PostedFor> onSelected,
-  }) async {
-    final options = [PostedFor.Gym, PostedFor.Trainer];
+  void _selectPostedFor(PostedFor value) {
+    postByNotifier.value = value;
+    final announcement = announcementNotifier.value ??
+        Announcement(
+          id: '',
+          postType: PostType.text,
+          postedFor: value,
+          createdAt: DateTime.now(),
+        );
+    announcementNotifier.value = announcement.copyWith(postedFor: value);
+  }
 
-    if (Platform.isIOS) {
-      // iOS-style Action Sheet (Cupertino)
-      await showCupertinoModalPopup(
+  void _onPost() {
+    final postBy = postByNotifier.value;
+    if (postBy == null) {
+      PlatformDialog.showAlertDialog(
         context: context,
-        builder: (context) => CupertinoActionSheet(
-          title: Text(
-            "Post By",
-            style: TextStyle(fontSize: 18),
-          ),
-          actions: options.map(
-            (option) {
-              return CupertinoActionSheetAction(
-                onPressed: () {
-                  onSelected(option);
-                  Navigator.of(context).pop();
-                },
-                child: Container(
-                  alignment: Alignment.centerLeft,
-                  padding:
-                      const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-                  child: Text(
-                    option.name,
-                    style: TextStyle(
-                      fontSize: 16,
-                    ),
-                  ),
-                ),
-              );
-            },
-          ).toList(),
-          cancelButton: CupertinoActionSheetAction(
-            isDestructiveAction: true,
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text('Cancel'),
-          ),
-        ),
+        title: "Announcement",
+        message: "Choose whether you are posting for the Gym or as a Trainer.",
       );
-    } else {
-      // Android-style Bottom Sheet (Material)
-      await showModalBottomSheet(
-        context: context,
-        backgroundColor: Colors.transparent,
-        isScrollControlled: true,
-        builder: (context) => Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: FitFlexTokens.surface,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-          ),
-          child: SafeArea(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  "Post As",
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: FitFlexTokens.ink,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                ...options.map(
-                  (option) => RadioListTile<String>(
-                    value: option.name,
-                    groupValue: selectedOption,
-                    onChanged: (value) {
-                      if (value != null) {
-                        onSelected(option);
-                        Navigator.of(context).pop();
-                      }
-                    },
-                    title: Text(option.name),
-                    activeColor: FitFlexTokens.peach,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
+      return;
     }
+
+    final announcement = announcementNotifier.value;
+
+    if (announcement == null) {
+      PlatformDialog.showAlertDialog(
+        context: context,
+        title: "Announcement",
+        message: "Add text or at least one media image or video to proceed.",
+      );
+      return;
+    }
+
+    final hasText = controller.text.trim().isNotEmpty;
+    final hasMedia =
+        announcement.mediaBytes != null || announcement.mediaPath != null;
+
+    if (!hasText && !hasMedia) {
+      PlatformDialog.showAlertDialog(
+        context: context,
+        title: "Announcement",
+        message: "Add text or at least one media image or video to proceed.",
+      );
+      return;
+    }
+
+    if (!hasText && hasMedia) {
+      PlatformDialog.showAlertDialog(
+        context: context,
+        title: "Announcement",
+        message: "Continue without message, only with image or video?",
+        cancelText: 'Cancel',
+        confirmText: 'Confirm',
+        onCancel: () => context.pop(),
+        onConfirm: () =>
+            context.read<PostAnnouncementCubit>().postAnnouncement(announcement),
+      );
+      return;
+    }
+
+    if (hasText && !hasMedia) {
+      context.read<PostAnnouncementCubit>().postAnnouncement(
+            announcement.copyWith(postType: PostType.text),
+          );
+      return;
+    }
+
+    // If both text and media are present
+    context.read<PostAnnouncementCubit>().postAnnouncement(announcement);
   }
 
   void _showMediaPickerSheet(BuildContext context) {
@@ -202,26 +182,45 @@ class _FitFlexPostAnnouncmentsPageState
     } else {
       showModalBottomSheet(
         context: context,
+        backgroundColor: FitFlexTokens.card,
+        shape: const RoundedRectangleBorder(
+          borderRadius:
+              BorderRadius.vertical(top: Radius.circular(FitFlexTokens.radiusXl)),
+        ),
         builder: (_) {
           return SafeArea(
-            child: Wrap(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
+                const SizedBox(height: FitFlexTokens.space8),
+                Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: FitFlexTokens.cardBorder,
+                    borderRadius: BorderRadius.circular(FitFlexTokens.radiusPill),
+                  ),
+                ),
+                const SizedBox(height: FitFlexTokens.space8),
                 ListTile(
-                  leading: Icon(Icons.photo),
-                  title: Text('Pick Photo'),
+                  leading: const Icon(Icons.photo_rounded,
+                      color: FitFlexTokens.peachTextDeep),
+                  title: const Text('Pick Photo', style: FitFlexTokens.body),
                   onTap: () {
                     Navigator.pop(context);
                     context.read<PostAnnouncementCubit>().pickImage();
                   },
                 ),
                 ListTile(
-                  leading: Icon(Icons.videocam),
-                  title: Text('Pick Video'),
+                  leading: const Icon(Icons.videocam_rounded,
+                      color: FitFlexTokens.peachTextDeep),
+                  title: const Text('Pick Video', style: FitFlexTokens.body),
                   onTap: () {
                     Navigator.pop(context);
                     context.read<PostAnnouncementCubit>().pickVideo();
                   },
                 ),
+                const SizedBox(height: FitFlexTokens.space8),
               ],
             ),
           );
@@ -232,414 +231,325 @@ class _FitFlexPostAnnouncmentsPageState
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: BlocListener<PostAnnouncementCubit, PostAnnouncementState>(
-        listener: (context, state) {
-          if (state is PostAnnouncementLoading) {
-            PlatformDialog.showLoadingDialog(
-              context: context,
-            );
-          }
+    return BlocListener<PostAnnouncementCubit, PostAnnouncementState>(
+      listener: (context, state) {
+        if (state is PostAnnouncementLoading) {
+          PlatformDialog.showLoadingDialog(
+            context: context,
+          );
+        }
 
-          if (state is PostAnnouncementError) {
-            context.pop();
-            PlatformDialog.showAlertDialog(
-              context: context,
-              title: "Announcement",
-              message: state.failure.message ?? "Something went wrong",
-            );
-          }
+        if (state is PostAnnouncementError) {
+          context.pop();
+          PlatformDialog.showAlertDialog(
+            context: context,
+            title: "Announcement",
+            message: state.failure.message ?? "Something went wrong",
+          );
+        }
 
-          if (state is PostAnnouncementComplete) {
-            context.pop();
-            context.pop();
-          }
-        },
-        child: Scaffold(
-          backgroundColor: FitFlexTokens.surface,
-          floatingActionButton: FloatingActionButton.extended(
-            onPressed: () => _showMediaPickerSheet(context),
-            backgroundColor: FitFlexTokens.peach,
-            foregroundColor: FitFlexTokens.ink,
-            elevation: 4,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-            icon: const Icon(Icons.add_photo_alternate_rounded),
-            label: Text(
-              'Add media',
-              style: TextStyle(fontWeight: FontWeight.w600),
-            ),
-          ),
-          body: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
-            child: Column(
-              children: [
-                // Top Row
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: FitFlexTokens.surface,
-                    borderRadius: BorderRadius.circular(22),
-                    border: Border.all(
-                      color: FitFlexTokens.outline.withValues(alpha: 0.3),
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: FitFlexTokens.peach.withValues(alpha: 0.06),
-                        blurRadius: 12,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      IconButton.filledTonal(
-                        style: IconButton.styleFrom(
-                          backgroundColor: FitFlexTokens.peachDeep.withValues(alpha: 0.3),
+        if (state is PostAnnouncementComplete) {
+          context.pop();
+          context.pop();
+        }
+      },
+      child: Scaffold(
+        backgroundColor: FitFlexTokens.surface,
+        floatingActionButton: FloatingActionButton.extended(
+          onPressed: () => _showMediaPickerSheet(context),
+          backgroundColor: FitFlexTokens.peach,
+          foregroundColor: FitFlexTokens.ink,
+          elevation: 2,
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(FitFlexTokens.radiusLg)),
+          icon: const Icon(Icons.add_photo_alternate_rounded),
+          label: const Text('Add media', style: FitFlexTokens.bodyStrong),
+        ),
+        body: Column(
+          children: [
+            FitFlexHeader(
+              title: 'New Announcement',
+              showBack: true,
+              onBack: () => context.pop(),
+              actions: [
+                ValueListenableBuilder(
+                  valueListenable: postByNotifier,
+                  builder: (context, postBy, _) {
+                    return GestureDetector(
+                      onTap: _onPost,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: FitFlexTokens.space16, vertical: 9),
+                        decoration: BoxDecoration(
+                          color: FitFlexTokens.peach,
+                          borderRadius:
+                              BorderRadius.circular(FitFlexTokens.radiusPill),
                         ),
-                        color: FitFlexTokens.ink,
-                        onPressed: context.pop,
-                        icon: const Icon(Icons.close),
-                      ),
-                      ValueListenableBuilder(
-                        valueListenable: postByNotifier,
-                        builder: (context, value, child) {
-                          return Row(
-                            spacing: 10,
-                            children: [
-                              // if (value != null) Icon(Icons.fitness_center),
-                              TextButton.icon(
-                                style: TextButton.styleFrom(
-                                  backgroundColor: FitFlexTokens.ink
-                                      .withValues(alpha: 0.1),
-                                  foregroundColor:
-                                      FitFlexTokens.ink,
-                                  iconColor:
-                                      FitFlexTokens.ink,
-                                ),
-                                icon: Icon(Icons.arrow_drop_down_rounded),
-                                iconAlignment: IconAlignment.end,
-                                onPressed: () {
-                                  showCustomPostAsSheet(
-                                    context: context,
-                                    selectedOption: "Trainer: You",
-                                    onSelected: (value) {
-                                      postByNotifier.value = value;
-                                      final announcement =
-                                          announcementNotifier.value ??
-                                              Announcement(
-                                                id: '',
-                                                postType: PostType.text,
-                                                postedFor:
-                                                    postByNotifier.value ??
-                                                        PostedFor.Gym,
-                                                createdAt: DateTime.now(),
-                                              );
-                                      announcementNotifier.value =
-                                          announcement.copyWith(
-                                        postedFor: value,
-                                      );
-                                    },
-                                  );
-                                },
-                                label: Text(
-                                  value == null ? "Choose Post By" : value.name,
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          );
-                        },
-                      ),
-                      ValueListenableBuilder(
-                        valueListenable: postByNotifier,
-                        builder: (context, postBy, _) {
-                          return TextButton(
-                            style: TextButton.styleFrom(
-                              backgroundColor: FitFlexTokens.peach,
-                              foregroundColor: FitFlexTokens.ink,
-                              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                            ),
-                            onPressed: () {
-                              if (postBy == null) {
-                                PlatformDialog.showAlertDialog(
-                                  context: context,
-                                  title: "Announcement",
-                                  message:
-                                      "Choose wheather you are posting for Gym or Self as trainer,",
-                                );
-                                return;
-                              }
-
-                              final announcement = announcementNotifier.value;
-
-                              if (announcement == null) {
-                                PlatformDialog.showAlertDialog(
-                                  context: context,
-                                  title: "Announcement",
-                                  message:
-                                      "Add text or atleast one media image or video to proceed.",
-                                );
-                                return;
-                              }
-
-                              final hasText = controller.text.trim().isNotEmpty;
-                              final hasMedia =
-                                  announcement.mediaBytes != null ||
-                                      announcement.mediaPath != null;
-
-                              if (!hasText && !hasMedia) {
-                                PlatformDialog.showAlertDialog(
-                                  context: context,
-                                  title: "Announcement",
-                                  message:
-                                      "Add text or at least one media image or video to proceed.",
-                                );
-                                return;
-                              }
-
-                              if (!hasText && hasMedia) {
-                                PlatformDialog.showAlertDialog(
-                                  context: context,
-                                  title: "Announcement",
-                                  message:
-                                      "Continue without message, only with image or video?",
-                                  cancelText: 'Cancel',
-                                  confirmText: 'Confirm',
-                                  onCancel: () => context.pop(),
-                                  onConfirm: () => context
-                                      .read<PostAnnouncementCubit>()
-                                      .postAnnouncement(announcement),
-                                );
-                                return;
-                              }
-
-                              if (hasText && !hasMedia) {
-                                context
-                                    .read<PostAnnouncementCubit>()
-                                    .postAnnouncement(
-                                      announcement.copyWith(
-                                        postType: PostType.text,
-                                      ),
-                                    );
-                                return;
-                              }
-
-                              // If both text and media are present
-                              context
-                                  .read<PostAnnouncementCubit>()
-                                  .postAnnouncement(announcement);
-                            },
-                            child: Text(
-                              "Post",
-                              style: TextStyle(
-                                fontWeight: FontWeight.w800,
-                                fontSize: 15,
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: 18),
-
-                // TextField and Media Preview
-                Expanded(
-                  child: Localizations(
-                    locale: const Locale('en', 'US'),
-                    delegates: const [
-                      GlobalMaterialLocalizations.delegate,
-                      GlobalWidgetsLocalizations.delegate,
-                      GlobalCupertinoLocalizations.delegate,
-                    ],
-                    child: Material(
-                      child: SingleChildScrollView(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            // Auto-growing TextFormField
-                            Container(
-                              decoration: BoxDecoration(
-                                color: FitFlexTokens.surface,
-                                borderRadius: BorderRadius.circular(24),
-                                border: Border.all(
-                                  color: FitFlexTokens.outline.withValues(alpha: 0.4),
-                                ),
-                              ),
-                              child: TextFormField(
-                                controller: controller,
-                                minLines: 7,
-                                maxLines: 12,
-                                onChanged: (value) {
-                                  final announcement =
-                                      announcementNotifier.value ??
-                                          Announcement(
-                                            id: '',
-                                            postType: PostType.text,
-                                            postedFor: postByNotifier.value ??
-                                                PostedFor.Gym,
-                                            createdAt: DateTime.now(),
-                                          );
-                                  announcementNotifier.value =
-                                      announcement.copyWith(
-                                    content: value,
-                                  );
-                                },
-                                keyboardType: TextInputType.multiline,
-                                textCapitalization:
-                                    TextCapitalization.sentences,
-                                decoration: InputDecoration(
-                                  hintText:
-                                      'Share an update with your members…',
-                                  hintStyle: TextStyle(
-                                    color: FitFlexTokens.inkSoft,
-                                  ),
-                                  border: InputBorder.none,
-                                  contentPadding: const EdgeInsets.all(20),
-                                ),
-                              ),
-                            ),
-
-                            // Media Preview from Cubit
-                            BlocConsumer<PostAnnouncementCubit,
-                                PostAnnouncementState>(
-                              listener: (context, state) {
-                                if (state is MediaPicked) {
-                                  final announcement =
-                                      announcementNotifier.value ??
-                                          Announcement(
-                                            id: '',
-                                            postType: PostType.text,
-                                            postedFor: postByNotifier.value ??
-                                                PostedFor.Gym,
-                                            createdAt: DateTime.now(),
-                                          );
-                                  if (state.type == MediaType.image) {
-                                    announcementNotifier.value =
-                                        announcement.copyWith(
-                                      postType: PostType.image,
-                                      mediaBytes: state.bytes,
-                                    );
-                                  } else {
-                                    announcementNotifier.value =
-                                        announcement.copyWith(
-                                      postType: PostType.video,
-                                      mediaPath: state.path,
-                                    );
-                                  }
-                                }
-
-                                if (state is PostAnnouncementInitial) {
-                                  announcementNotifier.value =
-                                      announcementNotifier.value?.copyWith(
-                                    postType: null,
-                                    mediaBytes: null,
-                                  );
-                                }
-                              },
-                              builder: (context, state) {
-                                if (state is MediaPicked) {
-                                  if (state.type == MediaType.image) {
-                                    return Stack(
-                                      children: [
-                                        Padding(
-                                          padding:
-                                              const EdgeInsets.only(top: 10),
-                                          child: ClipRRect(
-                                            borderRadius:
-                                                BorderRadius.circular(12),
-                                            child: state.path != null
-                                                ? Image.file(
-                                                    File(state.path!),
-                                                    width: double.infinity,
-                                                    height: 240,
-                                                    fit: BoxFit.cover,
-                                                    filterQuality:
-                                                        FilterQuality.high,
-                                                  )
-                                                : Image.memory(
-                                                    state.bytes!,
-                                                    width: double.infinity,
-                                                    height: 240,
-                                                    fit: BoxFit.cover,
-                                                    filterQuality:
-                                                        FilterQuality.high,
-                                                  ),
-                                          ),
-                                        ),
-                                        Positioned(
-                                          top: 20,
-                                          right: 10,
-                                          child: IconButton.filledTonal(
-                                            style: IconButton.styleFrom(
-                                              backgroundColor: FitFlexTokens.surface.withValues(alpha: 0.9),
-                                            ),
-                                            onPressed: _clearMedia,
-                                            icon: Icon(
-                                              Icons.close,
-                                              color: FitFlexTokens.ink,
-                                            ),
-                                          ),
-                                        )
-                                      ],
-                                    );
-                                  } else if (state.type == MediaType.video) {
-                                    return Stack(
-                                      children: [
-                                        SizedBox(
-                                          height: 250,
-                                          child: Padding(
-                                            padding:
-                                                const EdgeInsets.only(top: 10),
-                                            child: ClipRRect(
-                                              borderRadius:
-                                                  BorderRadius.circular(12),
-                                              child: VideoPreview(
-                                                filePath: state.path,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                        Positioned(
-                                          top: 20,
-                                          right: 10,
-                                          child: IconButton.filledTonal(
-                                            style: IconButton.styleFrom(
-                                              backgroundColor: FitFlexTokens.surface.withValues(alpha: 0.9),
-                                            ),
-                                            onPressed: _clearMedia,
-                                            icon: Icon(
-                                              Icons.close,
-                                              color: FitFlexTokens.ink,
-                                            ),
-                                          ),
-                                        )
-                                      ],
-                                    );
-                                  }
-                                }
-                                return const SizedBox.shrink(); // No media
-                              },
-                            ),
-                          ],
+                        child: const Text(
+                          'Post',
+                          style: TextStyle(
+                            color: FitFlexTokens.ink,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 14,
+                          ),
                         ),
                       ),
-                    ),
-                  ),
+                    );
+                  },
                 ),
               ],
             ),
+            Expanded(
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(
+                  FitFlexTokens.space16,
+                  FitFlexTokens.space16,
+                  FitFlexTokens.space16,
+                  100,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('POST AS', style: FitFlexTokens.overline),
+                    const SizedBox(height: FitFlexTokens.space8),
+                    ValueListenableBuilder(
+                      valueListenable: postByNotifier,
+                      builder: (context, postBy, _) {
+                        return Row(
+                          children: [
+                            Expanded(
+                              child: _SegmentPill(
+                                label: 'Gym',
+                                icon: Icons.storefront_rounded,
+                                selected: postBy == PostedFor.Gym,
+                                onTap: () => _selectPostedFor(PostedFor.Gym),
+                              ),
+                            ),
+                            const SizedBox(width: FitFlexTokens.space8),
+                            Expanded(
+                              child: _SegmentPill(
+                                label: 'Trainer',
+                                icon: Icons.person_rounded,
+                                selected: postBy == PostedFor.Trainer,
+                                onTap: () =>
+                                    _selectPostedFor(PostedFor.Trainer),
+                              ),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                    const SizedBox(height: FitFlexTokens.space20),
+                    Text('MESSAGE', style: FitFlexTokens.overline),
+                    const SizedBox(height: FitFlexTokens.space8),
+                    Container(
+                      decoration: BoxDecoration(
+                        color: FitFlexTokens.card,
+                        borderRadius:
+                            BorderRadius.circular(FitFlexTokens.radiusLg),
+                        border: Border.all(
+                          color: FitFlexTokens.cardBorder,
+                          width: 1,
+                        ),
+                      ),
+                      child: TextFormField(
+                        controller: controller,
+                        minLines: 7,
+                        maxLines: 12,
+                        style: FitFlexTokens.body,
+                        cursorColor: FitFlexTokens.peachDeep,
+                        onChanged: (value) {
+                          final announcement = announcementNotifier.value ??
+                              Announcement(
+                                id: '',
+                                postType: PostType.text,
+                                postedFor:
+                                    postByNotifier.value ?? PostedFor.Gym,
+                                createdAt: DateTime.now(),
+                              );
+                          announcementNotifier.value =
+                              announcement.copyWith(content: value);
+                        },
+                        keyboardType: TextInputType.multiline,
+                        textCapitalization: TextCapitalization.sentences,
+                        decoration: const InputDecoration(
+                          hintText: 'Share an update with your members…',
+                          hintStyle:
+                              TextStyle(color: FitFlexTokens.inkSoft),
+                          border: InputBorder.none,
+                          contentPadding: EdgeInsets.all(FitFlexTokens.space20),
+                        ),
+                      ),
+                    ),
+
+                    // Media Preview from Cubit
+                    BlocConsumer<PostAnnouncementCubit, PostAnnouncementState>(
+                      listener: (context, state) {
+                        if (state is MediaPicked) {
+                          final announcement = announcementNotifier.value ??
+                              Announcement(
+                                id: '',
+                                postType: PostType.text,
+                                postedFor:
+                                    postByNotifier.value ?? PostedFor.Gym,
+                                createdAt: DateTime.now(),
+                              );
+                          if (state.type == MediaType.image) {
+                            announcementNotifier.value = announcement.copyWith(
+                              postType: PostType.image,
+                              mediaBytes: state.bytes,
+                            );
+                          } else {
+                            announcementNotifier.value = announcement.copyWith(
+                              postType: PostType.video,
+                              mediaPath: state.path,
+                            );
+                          }
+                        }
+
+                        if (state is PostAnnouncementInitial) {
+                          announcementNotifier.value =
+                              announcementNotifier.value?.copyWith(
+                            postType: null,
+                            mediaBytes: null,
+                          );
+                        }
+                      },
+                      builder: (context, state) {
+                        if (state is MediaPicked) {
+                          if (state.type == MediaType.image) {
+                            return _MediaPreview(
+                              onClear: _clearMedia,
+                              child: state.path != null
+                                  ? Image.file(
+                                      File(state.path!),
+                                      width: double.infinity,
+                                      height: 240,
+                                      fit: BoxFit.cover,
+                                      filterQuality: FilterQuality.high,
+                                    )
+                                  : Image.memory(
+                                      state.bytes!,
+                                      width: double.infinity,
+                                      height: 240,
+                                      fit: BoxFit.cover,
+                                      filterQuality: FilterQuality.high,
+                                    ),
+                            );
+                          } else if (state.type == MediaType.video) {
+                            return _MediaPreview(
+                              onClear: _clearMedia,
+                              child: SizedBox(
+                                height: 240,
+                                width: double.infinity,
+                                child: VideoPreview(filePath: state.path),
+                              ),
+                            );
+                          }
+                        }
+                        return const SizedBox.shrink(); // No media
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SegmentPill extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _SegmentPill({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(vertical: FitFlexTokens.space12),
+        decoration: BoxDecoration(
+          color: selected ? FitFlexTokens.peachTint : FitFlexTokens.card,
+          borderRadius: BorderRadius.circular(FitFlexTokens.radiusMd),
+          border: Border.all(
+            color: selected
+                ? FitFlexTokens.peachDeep
+                : FitFlexTokens.cardBorder,
+            width: selected ? 1.5 : 1,
           ),
         ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              icon,
+              size: 18,
+              color:
+                  selected ? FitFlexTokens.peachTextDeep : FitFlexTokens.inkSoft,
+            ),
+            const SizedBox(width: FitFlexTokens.space8),
+            Text(
+              label,
+              style: FitFlexTokens.bodyStrong.copyWith(
+                color: selected
+                    ? FitFlexTokens.peachTextDeep
+                    : FitFlexTokens.inkSoft,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MediaPreview extends StatelessWidget {
+  final Widget child;
+  final VoidCallback onClear;
+  const _MediaPreview({required this.child, required this.onClear});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: FitFlexTokens.space12),
+      child: Stack(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(FitFlexTokens.radiusLg),
+            child: child,
+          ),
+          Positioned(
+            top: FitFlexTokens.space8,
+            right: FitFlexTokens.space8,
+            child: GestureDetector(
+              onTap: onClear,
+              child: Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: FitFlexTokens.ink.withValues(alpha: 0.6),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.close_rounded,
+                    color: FitFlexTokens.onInk, size: 18),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

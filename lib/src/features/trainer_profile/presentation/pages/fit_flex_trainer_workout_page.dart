@@ -1,6 +1,5 @@
 import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'package:fit_flex_club/src/core/common/widgets/fit_flex_header.dart';
-import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
 import 'package:fit_flex_club/src/core/common/widgets/fit_flex_skeleton.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_dialog.dart';
 import 'package:fit_flex_club/src/features/authentication/presentation/bloc/authentication_bloc.dart';
@@ -122,6 +121,7 @@ class _WorkoutProgramsOverviewState extends State<WorkoutProgramsOverview> {
   Widget build(BuildContext context) {
     return ListView.builder(
       physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
       itemCount: widget.programs.length,
       itemBuilder: (context, index) {
         return _buildProgramItem(widget.programs[index]);
@@ -228,9 +228,7 @@ class _FitFlexTrainerWorkoutPageState extends State<FitFlexTrainerWorkoutPage> {
               ],
             ),
             Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: BlocListener<GetexercisesCubit, GetexercisesState>(
+              child: BlocListener<GetexercisesCubit, GetexercisesState>(
             listener: (context, state) {
               if (state is GetexercisesLoading) {
                 PlatformDialog.showLoadingDialog(
@@ -350,7 +348,11 @@ class _FitFlexTrainerWorkoutPageState extends State<FitFlexTrainerWorkoutPage> {
                 }
 
                 if (state is GetWorkoutPlansLoading) {
-                  return const SkeletonList(itemCount: 6, trailing: true);
+                  return const SkeletonList(
+                  itemCount: 6,
+                  trailing: true,
+                  padding: EdgeInsets.fromLTRB(16, 8, 16, 16),
+                );
                 }
 
                 if (state is WorkoutManagementError) {
@@ -361,11 +363,14 @@ class _FitFlexTrainerWorkoutPageState extends State<FitFlexTrainerWorkoutPage> {
                     ),
                   );
                 }
-                return const SkeletonList(itemCount: 6, trailing: true);
+                return const SkeletonList(
+                  itemCount: 6,
+                  trailing: true,
+                  padding: EdgeInsets.fromLTRB(16, 8, 16, 16),
+                );
               },
             ),
           ),
-        ),
               ),
             ],
           ),

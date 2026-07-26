@@ -1,7 +1,6 @@
 import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'dart:async';
 
-import 'package:fit_flex_club/src/core/common/widgets/platform_textfields.dart';
 import 'package:flutter/material.dart';
 
 class DebouncedTextField extends StatefulWidget {
@@ -43,16 +42,34 @@ class _DebouncedTextFieldState extends State<DebouncedTextField> {
     super.dispose();
   }
 
+  OutlineInputBorder _border(Color color, double width) => OutlineInputBorder(
+        borderRadius: BorderRadius.circular(FitFlexTokens.radiusSm),
+        borderSide: BorderSide(color: color, width: width),
+      );
+
   @override
   Widget build(BuildContext context) {
-    return AppTextFields.basicTextField(
-      controller: widget.controller,
-      textAlign: TextAlign.center,
-      onChanged: _onTextChanged,
-      // uniqueKey: UniqueKey(),
-      keyboardType: TextInputType.phone,
-      style: TextStyle(
-        color: FitFlexTokens.ink,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+      child: TextField(
+        controller: widget.controller,
+        onChanged: _onTextChanged,
+        textAlign: TextAlign.center,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        cursorColor: FitFlexTokens.peachDeep,
+        style: FitFlexTokens.bodyStrong,
+        decoration: InputDecoration(
+          isDense: true,
+          filled: true,
+          fillColor: FitFlexTokens.canvas,
+          hintText: '–',
+          hintStyle: FitFlexTokens.body.copyWith(color: FitFlexTokens.inkSoft),
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+          border: _border(FitFlexTokens.cardBorder, 1),
+          enabledBorder: _border(FitFlexTokens.cardBorder, 1),
+          focusedBorder: _border(FitFlexTokens.peachDeep, 1.5),
+        ),
       ),
     );
   }

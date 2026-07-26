@@ -2,10 +2,13 @@ import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'package:fit_flex_club/src/core/common/widgets/fit_flex_header.dart';
 import 'dart:io';
 
+import 'package:fit_flex_club/src/core/common/services/service_locator.dart';
 import 'package:fit_flex_club/src/core/common/theme/basic_theme.dart';
 import 'package:fit_flex_club/src/core/common/widgets/fit_flex_skeleton.dart';
-import 'package:fit_flex_club/src/core/common/widgets/platform_button.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_dialog.dart';
+import 'package:fit_flex_club/src/features/workout_management/domain/usecases/get_workout_plan_by_id_usecase.dart'
+    as plan_by_id;
+import 'package:fluttertoast/fluttertoast.dart';
 import 'package:fit_flex_club/src/features/client_management/presentation/pages/fit_flex_client_profile_page.dart';
 import 'package:fit_flex_club/src/features/client_profile/data/models/client_model.dart';
 import 'package:fit_flex_club/src/features/client_profile/domain/entities/client_entity.dart';
@@ -37,102 +40,108 @@ class WorkoutPlanPickerWidget extends StatefulWidget {
 }
 
 class _WorkoutPlanPickerWidgetState extends State<WorkoutPlanPickerWidget> {
+  // Plans in the list are shallow (no weeks) for list speed. They MUST be
+  // hydrated before being assigned or edited, otherwise the client is given a
+  // program with empty weeks/exercises (and every later edit shows no exercises).
+  final ValueNotifier<bool> _hydrating = ValueNotifier(false);
+
+  @override
+  void dispose() {
+    _hydrating.dispose();
+    super.dispose();
+  }
+
+  Future<WorkoutPlanModel?> _hydratePlan(WorkoutPlanModel plan) async {
+    if (plan.weeks.isNotEmpty) return plan;
+    _hydrating.value = true;
+    try {
+      final result = await getIt<plan_by_id.GetWorkoutPlanByIdUsecase>()(
+        plan_by_id.Params(planId: plan.uid),
+      );
+      return result?.fold((_) => null, (hydrated) => hydrated);
+    } catch (_) {
+      return null;
+    } finally {
+      if (mounted) _hydrating.value = false;
+    }
+  }
+
+  Future<void> _onSelectPlan(WorkoutPlanModel program) async {
+    final full = await _hydratePlan(program);
+    if (!mounted) return;
+    if (full == null) {
+      Fluttertoast.showToast(
+        msg: "Couldn't load this plan, please try again.",
+      );
+      return;
+    }
+    Navigator.pop(context, full);
+  }
+
+  Future<void> _onEditPlan(WorkoutPlanModel program) async {
+    // Capture the router before popping so navigation is safe once this sheet
+    // (and its context) is gone.
+    final router = GoRouter.of(context);
+    final full = await _hydratePlan(program);
+    if (!mounted) return;
+    if (full == null) {
+      Fluttertoast.showToast(
+        msg: "Couldn't load this plan, please try again.",
+      );
+      return;
+    }
+    Navigator.pop(context);
+    router.push(
+      '${FitFlexTrainerProfilePage.route}/${FitFlexTrainerClientDetailsPage.route}/${FitFlexClubCreateWorkoutPlanPage.route}',
+      extra: {
+        'updateData': true,
+        "workoutPlan": full,
+        "clientEntity": widget.entity,
+        "exercises": widget.exercises
+      },
+    );
+  }
+
   Widget _buildProgramItem(WorkoutPlanModel program) {
     return GestureDetector(
-      onTap: () {
-        Navigator.pop(context, program);
-      },
-      child: Card(
-        elevation: 1, // Subtle shadow for a cleaner look
-        margin: const EdgeInsets.only(bottom: 12),
-        color: FitFlexTokens.peachSoft, // Surface color for a professional look
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16), // Slightly rounded corners
-          side: BorderSide(
-            color: FitFlexTokens.outline,
-          ), // Soft border
+      onTap: () => _onSelectPlan(program),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: FitFlexTokens.space12),
+        padding: const EdgeInsets.all(FitFlexTokens.space12),
+        decoration: BoxDecoration(
+          color: FitFlexTokens.card,
+          borderRadius: BorderRadius.circular(FitFlexTokens.radiusLg),
+          border: Border.all(color: FitFlexTokens.cardBorder, width: 1),
         ),
-        child: Padding(
-          padding: const EdgeInsets.all(10.0),
-          child: Row(
-            crossAxisAlignment:
-                CrossAxisAlignment.center, // Center align elements
-            children: [
-              // Leading Icon
-              CircleAvatar(
-                radius: 20,
-                backgroundColor:
-                    FitFlexTokens.peachDeep, // Subtle background
-                child: Icon(
-                  Icons.fitness_center,
-                  color: FitFlexTokens.ink, // Contrasting icon color
-                  size: 24,
-                ),
+        child: Row(
+          children: [
+            Container(
+              width: FitFlexTokens.iconTile,
+              height: FitFlexTokens.iconTile,
+              decoration: BoxDecoration(
+                color: FitFlexTokens.peachTint,
+                borderRadius: BorderRadius.circular(FitFlexTokens.radiusMd),
               ),
-              const SizedBox(width: 16),
-
-              // Program name and actions
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Program Name
-
-                    // Program Status
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              color: FitFlexTokens.peach,
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Text(
-                              program.name,
-                              style: TextStyle(
-                                color: FitFlexTokens.ink,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ),
-                        ),
-                        // Edit Button
-                        Row(
-                          children: [
-                            IconButton(
-                              onPressed: () {
-                                // Handle edit action
-                                context.pop();
-                                context.push(
-                                  '${FitFlexTrainerProfilePage.route}/${FitFlexTrainerClientDetailsPage.route}/${FitFlexClubCreateWorkoutPlanPage.route}',
-                                  extra: {
-                                    'updateData': true,
-                                    "workoutPlan": program,
-                                    "clientEntity": widget.entity,
-                                    "exercises": widget.exercises
-                                  },
-                                );
-                              },
-                              icon: Icon(
-                                Icons.edit,
-                                color: FitFlexTokens.coralDeep, // Primary color for edit
-                                size: 20,
-                              ),
-                            ),
-                          ],
-                        ),
-                        // const Spacer(), // Push the delete button to the right
-                      ],
-                    ),
-                  ],
-                ),
+              child: const Icon(
+                Icons.fitness_center_rounded,
+                color: FitFlexTokens.peachDeep,
+                size: 24,
               ),
-            ],
-          ),
+            ),
+            const SizedBox(width: FitFlexTokens.space12),
+            Expanded(
+              child: Text(program.name, style: FitFlexTokens.bodyStrong),
+            ),
+            IconButton(
+              visualDensity: VisualDensity.compact,
+              style: IconButton.styleFrom(
+                backgroundColor: FitFlexTokens.peachTint,
+                foregroundColor: FitFlexTokens.ink,
+              ),
+              onPressed: () => _onEditPlan(program),
+              icon: const Icon(Icons.edit_outlined, size: 18),
+            ),
+          ],
         ),
       ),
     );
@@ -147,24 +156,36 @@ class _WorkoutPlanPickerWidgetState extends State<WorkoutPlanPickerWidget> {
         child: SizedBox(
           height: 450,
           child: Material(
+            color: Colors.transparent,
             child: Container(
-              color: FitFlexTokens.surface,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.start,
+              clipBehavior: Clip.antiAlias,
+              decoration: const BoxDecoration(
+                color: FitFlexTokens.surface,
+                borderRadius: BorderRadius.vertical(
+                    top: Radius.circular(FitFlexTokens.radiusXl)),
+              ),
+              child: Stack(
                 children: [
+                  Column(
+                    mainAxisAlignment: MainAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: FitFlexTokens.space12),
                   Container(
-                    padding: const EdgeInsets.all(10),
-                    margin: const EdgeInsets.all(10),
+                    width: 40,
+                    height: 4,
                     decoration: BoxDecoration(
-                      color: FitFlexTokens.surface,
-                      borderRadius: BorderRadius.circular(10),
+                      color: FitFlexTokens.cardBorder,
+                      borderRadius:
+                          BorderRadius.circular(FitFlexTokens.radiusPill),
                     ),
-                    child: Text(
-                      'Select Workout Plan',
-                      style: TextStyle(
-                        color: FitFlexTokens.ink,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 20,
+                  ),
+                  const Padding(
+                    padding: EdgeInsets.all(FitFlexTokens.space16),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        'Select a workout plan',
+                        style: FitFlexTokens.title,
                       ),
                     ),
                   ),
@@ -202,6 +223,24 @@ class _WorkoutPlanPickerWidgetState extends State<WorkoutPlanPickerWidget> {
                       );
                     },
                   )
+                    ],
+                  ),
+                  ValueListenableBuilder<bool>(
+                    valueListenable: _hydrating,
+                    builder: (context, hydrating, _) {
+                      if (!hydrating) return const SizedBox.shrink();
+                      return const Positioned.fill(
+                        child: ColoredBox(
+                          color: Color(0x66000000),
+                          child: Center(
+                            child: CircularProgressIndicator(
+                              color: FitFlexTokens.peachDeep,
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
                 ],
               ),
             ),
@@ -383,6 +422,7 @@ class _FitFlexTrainerClientDetailsPageState
             context.read<WorkoutManagementBloc>().add(GetWorkoutPlansEvent());
             _showExistingWorkoutPlans().then(
               (value) {
+                if (!context.mounted) return;
                 if (value != null) {
                   final workoutToAssign = _getWorkoutPlanToAssign(
                     workoutPlan: value,
@@ -544,172 +584,137 @@ class _ClientEntityCompactWidgetState extends State<ClientEntityCompactWidget> {
         child: SingleChildScrollView(
           child: Column(
             children: [
-              SizedBox(
-                height: MediaQuery.of(context).size.height * 0.35,
-                child: Card(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(18),
-                    side: const BorderSide(
-                      color: FitFlexTokens.cardBorder,
-                    ),
-                  ),
+              Container(
+                margin: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                padding: const EdgeInsets.all(FitFlexTokens.cardPadding),
+                decoration: BoxDecoration(
                   color: FitFlexTokens.card,
-                  margin: EdgeInsets.all(10),
-                  elevation: 0,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 16.0, vertical: 12.0),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                  borderRadius: BorderRadius.circular(FitFlexTokens.radiusLg),
+                  border: Border.all(color: FitFlexTokens.cardBorder, width: 1),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Header Section with Name and Active Status
+                    Row(
                       children: [
-                        // Header Section with Name and Active Status
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Row(
-                              children: [
-                                CircleAvatar(
-                                  radius: 24,
-                                  backgroundColor: FitFlexTokens.peachTint,
-                                  child: const Icon(
-                                    Icons.person_rounded,
-                                    color: FitFlexTokens.peachDeep,
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      widget.client.username ?? 'Unknown User',
-                                      style: FitFlexTokens.title,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                    const SizedBox(height: FitFlexTokens.space4),
-                                    ValueListenableBuilder(
-                                      valueListenable: widget.isUserActive,
-                                      builder: (context, isUserActive, _) {
-                                        return Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: FitFlexTokens.space8,
-                                            vertical: FitFlexTokens.space4,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: isUserActive
-                                                ? FitFlexTokens.peachTint
-                                                : FitFlexTokens.errorTint,
-                                            borderRadius: BorderRadius.circular(
-                                                FitFlexTokens.radiusSm),
-                                          ),
-                                          child: Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              Container(
-                                                width: 6,
-                                                height: 6,
-                                                decoration: BoxDecoration(
-                                                  shape: BoxShape.circle,
-                                                  color: isUserActive
-                                                      ? FitFlexTokens.peachDeep
-                                                      : FitFlexTokens.error,
-                                                ),
-                                              ),
-                                              const SizedBox(
-                                                  width: FitFlexTokens.space4),
-                                              Text(
-                                                isUserActive
-                                                    ? 'Active'
-                                                    : 'Inactive',
-                                                style:
-                                                    FitFlexTokens.overline.copyWith(
-                                                  color: isUserActive
-                                                      ? FitFlexTokens
-                                                          .peachTextDeep
-                                                      : FitFlexTokens
-                                                          .errorTextDeep,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        );
-                                      },
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ],
+                        CircleAvatar(
+                          radius: 26,
+                          backgroundColor: FitFlexTokens.peachTint,
+                          child: const Icon(
+                            Icons.person_rounded,
+                            color: FitFlexTokens.peachDeep,
+                            size: 28,
+                          ),
                         ),
-                        const Divider(height: 20, color: Colors.grey),
-                        // Details Grid Section
-
+                        const SizedBox(width: FitFlexTokens.space12),
                         Expanded(
                           child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Expanded(
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: _buildDetailItem(
-                                        'Email',
-                                        widget.client.email,
-                                      ),
-                                    ),
-                                    SizedBox(
-                                      width: 10,
-                                    ),
-                                    Expanded(
-                                      child: _buildDetailItem(
-                                        'Phone',
-                                        '${widget.client.phone?['countryCode']}'
-                                            '-'
-                                            '${widget.client.phone?['phoneNumber']}',
-                                      ),
-                                    ),
-                                  ],
-                                ),
+                              Text(
+                                widget.client.username ?? 'Unknown User',
+                                style: FitFlexTokens.title,
+                                overflow: TextOverflow.ellipsis,
                               ),
-                              Expanded(
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: _buildDetailItem(
-                                          'Age', widget.client.age?.toString()),
+                              const SizedBox(height: FitFlexTokens.space8),
+                              ValueListenableBuilder(
+                                valueListenable: widget.isUserActive,
+                                builder: (context, isUserActive, _) {
+                                  return Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: FitFlexTokens.space8,
+                                      vertical: FitFlexTokens.space4,
                                     ),
-                                    SizedBox(
-                                      width: 10,
+                                    decoration: BoxDecoration(
+                                      color: isUserActive
+                                          ? FitFlexTokens.peachTint
+                                          : FitFlexTokens.errorTint,
+                                      borderRadius: BorderRadius.circular(
+                                          FitFlexTokens.radiusSm),
                                     ),
-                                    Expanded(
-                                      child: _buildDetailItem(
-                                          'Gender', widget.client.gender),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Container(
+                                          width: 6,
+                                          height: 6,
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            color: isUserActive
+                                                ? FitFlexTokens.peachDeep
+                                                : FitFlexTokens.error,
+                                          ),
+                                        ),
+                                        const SizedBox(
+                                            width: FitFlexTokens.space4),
+                                        Text(
+                                          isUserActive ? 'Active' : 'Inactive',
+                                          style: FitFlexTokens.overline.copyWith(
+                                            color: isUserActive
+                                                ? FitFlexTokens.peachTextDeep
+                                                : FitFlexTokens.errorTextDeep,
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                  ],
-                                ),
-                              ),
-                              Expanded(
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: _buildDetailItem('Height',
-                                          '${widget.client.heightInFt ?? 'N/A'} ${'ft' ?? ''}'),
-                                    ),
-                                    SizedBox(
-                                      width: 10,
-                                    ),
-                                    Expanded(
-                                      child: _buildDetailItem('Weight',
-                                          '${widget.client.weightInKg ?? 'N/A'} ${'kg' ?? ''}'),
-                                    ),
-                                  ],
-                                ),
+                                  );
+                                },
                               ),
                             ],
                           ),
                         ),
                       ],
                     ),
-                  ),
+                    const SizedBox(height: FitFlexTokens.space16),
+                    Container(height: 1, color: FitFlexTokens.cardBorder),
+                    const SizedBox(height: FitFlexTokens.space16),
+                    // Details Grid Section
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _buildDetailItem('Email', widget.client.email),
+                        ),
+                        const SizedBox(width: FitFlexTokens.space16),
+                        Expanded(
+                          child: _buildDetailItem(
+                            'Phone',
+                            '${widget.client.phone?['countryCode']}'
+                                '-'
+                                '${widget.client.phone?['phoneNumber']}',
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: FitFlexTokens.space16),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _buildDetailItem(
+                              'Age', widget.client.age?.toString()),
+                        ),
+                        const SizedBox(width: FitFlexTokens.space16),
+                        Expanded(
+                          child:
+                              _buildDetailItem('Gender', widget.client.gender),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: FitFlexTokens.space16),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _buildDetailItem('Height',
+                              '${widget.client.heightInFt ?? 'N/A'} ft'),
+                        ),
+                        const SizedBox(width: FitFlexTokens.space16),
+                        Expanded(
+                          child: _buildDetailItem('Weight',
+                              '${widget.client.weightInKg ?? 'N/A'} kg'),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
               // ValueListenableBuilder(
@@ -760,242 +765,193 @@ class _ClientEntityCompactWidgetState extends State<ClientEntityCompactWidget> {
                   }
                   if (state is GetworkoutplanComplete) {
                     final workoutPlan = state.workoutPlan;
-                    return Card(
-                      elevation: 0,
-                      margin: const EdgeInsets.all(10),
-                      color: FitFlexTokens.card,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(18),
-                        side: const BorderSide(
-                          color: FitFlexTokens.cardBorder,
-                        ),
+                    final hasPlan = workoutPlan != null;
+                    return Container(
+                      margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                      padding: const EdgeInsets.all(FitFlexTokens.cardPadding),
+                      decoration: BoxDecoration(
+                        color: FitFlexTokens.card,
+                        borderRadius:
+                            BorderRadius.circular(FitFlexTokens.radiusLg),
+                        border: Border.all(
+                            color: FitFlexTokens.cardBorder, width: 1),
                       ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(10.0),
-                        child: Column(
-                          children: [
-                            const Padding(
-                              padding: EdgeInsets.all(FitFlexTokens.space8),
-                              child: Align(
-                                alignment: Alignment.centerLeft,
-                                child: Text(
-                                  'Current assigned program',
-                                  style: FitFlexTokens.titleSm,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Assigned program',
+                            style: FitFlexTokens.titleSm,
+                          ),
+                          const SizedBox(height: FitFlexTokens.space12),
+                          Row(
+                            children: [
+                              Container(
+                                width: FitFlexTokens.iconTile,
+                                height: FitFlexTokens.iconTile,
+                                decoration: BoxDecoration(
+                                  color: hasPlan
+                                      ? FitFlexTokens.peachTint
+                                      : FitFlexTokens.neutralSurface,
+                                  borderRadius: BorderRadius.circular(
+                                      FitFlexTokens.radiusMd),
+                                ),
+                                child: Icon(
+                                  Icons.assignment_rounded,
+                                  color: hasPlan
+                                      ? FitFlexTokens.peachDeep
+                                      : FitFlexTokens.inkSoft,
+                                  size: 24,
                                 ),
                               ),
-                            ),
+                              const SizedBox(width: FitFlexTokens.space12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      workoutPlan?.name ?? 'No plan assigned',
+                                      style: hasPlan
+                                          ? FitFlexTokens.bodyStrong
+                                          : FitFlexTokens.bodyStrong.copyWith(
+                                              color: FitFlexTokens.inkSoft),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      hasPlan
+                                          ? 'Active program'
+                                          : 'Assign a program to get started',
+                                      style: FitFlexTokens.caption,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: FitFlexTokens.space16),
+                          if (!hasPlan)
+                            SizedBox(
+                              width: double.infinity,
+                              child: ElevatedButton.icon(
+                                onPressed: () {
+                                  widget.fetchClients.value = true;
+                                  widget.onAddWorkoutPlan(widget.client.id!);
+                                },
+                                icon: const Icon(Icons.add_rounded, size: 18),
+                                label: const Text('Assign program'),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: FitFlexTokens.peach,
+                                  foregroundColor: FitFlexTokens.ink,
+                                  elevation: 0,
+                                  padding: const EdgeInsets.symmetric(
+                                      vertical: FitFlexTokens.space12),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(
+                                        FitFlexTokens.radiusMd),
+                                  ),
+                                  textStyle: FitFlexTokens.bodyStrong,
+                                ),
+                              ),
+                            )
+                          else
                             Row(
-                              crossAxisAlignment: CrossAxisAlignment
-                                  .center, // Center align elements
                               children: [
-                                // Leading Icon
-                                CircleAvatar(
-                                  radius: 20,
-                                  backgroundColor: FitFlexTokens.peachDeep, // Subtle background
-                                  child: Icon(
-                                    Icons.fitness_center,
-                                    color: FitFlexTokens.ink, // Contrasting icon color
-                                    size: 24,
+                                Expanded(
+                                  child: BlocListener<GetexercisesCubit,
+                                      GetexercisesState>(
+                                    listener: (context, state) {
+                                      // The shared loading dialog is dismissed by
+                                      // the outer GetexercisesCubit listener — do
+                                      // NOT pop here (that would pop this whole
+                                      // page and leave the return callback running
+                                      // on a deactivated context). Just open the
+                                      // editor on top and refresh on return.
+                                      if (state is GetExercisesComplete) {
+                                        final result = context.push(
+                                          '${FitFlexTrainerProfilePage.route}/${FitFlexTrainerClientDetailsPage.route}/${FitFlexClubCreateWorkoutPlanPage.route}',
+                                          extra: {
+                                            'updateData': true,
+                                            "workoutPlan": workoutPlan,
+                                            "clientEntity": widget.client,
+                                            "exercises": exercises
+                                          },
+                                        );
+                                        result.then(
+                                          (value) {
+                                            if (!context.mounted) return;
+                                            context
+                                                .read<GetworkoutplanCubit>()
+                                                .getWorkoutPlanForClient(
+                                                  widget.client.id!,
+                                                );
+                                          },
+                                        );
+                                      }
+                                    },
+                                    child: OutlinedButton.icon(
+                                      onPressed: () {
+                                        widget.fetchClients.value = true;
+                                        context
+                                            .read<GetexercisesCubit>()
+                                            .getExercises();
+                                      },
+                                      icon: const Icon(Icons.edit_outlined,
+                                          size: 18),
+                                      label: const Text('Edit'),
+                                      style: OutlinedButton.styleFrom(
+                                        foregroundColor:
+                                            FitFlexTokens.peachTextDeep,
+                                        backgroundColor: FitFlexTokens.peachTint,
+                                        side: const BorderSide(
+                                            color:
+                                                FitFlexTokens.peachTintBorder),
+                                        padding: const EdgeInsets.symmetric(
+                                            vertical: FitFlexTokens.space12),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                              FitFlexTokens.radiusMd),
+                                        ),
+                                        textStyle: FitFlexTokens.bodyStrong,
+                                      ),
+                                    ),
                                   ),
                                 ),
-                                const SizedBox(width: 16),
-
-                                // Program name and actions
+                                const SizedBox(width: FitFlexTokens.space12),
                                 Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Row(
-                                        children: [
-                                          Expanded(
-                                            child: Container(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                horizontal: 12,
-                                                vertical: 6,
-                                              ),
-                                              decoration: BoxDecoration(
-                                                color:
-                                                    FitFlexTokens.peach,
-                                                borderRadius:
-                                                    BorderRadius.circular(20),
-                                              ),
-                                              child: Text(
-                                                workoutPlan?.name ??
-                                                    "Not Assigned",
-                                                style: TextStyle(
-                                                  color: workoutPlan == null
-                                                      ? FitFlexTokens.coral
-                                                      : FitFlexTokens.ink,
-                                                  fontWeight: FontWeight.w500,
-                                                ),
-                                              ),
+                                  child: OutlinedButton.icon(
+                                    onPressed: () {
+                                      widget.fetchClients.value = true;
+                                      context
+                                          .read<WorkoutManagementBloc>()
+                                          .add(
+                                            DeleteAssignedWorkoutPlanEvent(
+                                              workoutPlan: workoutPlan,
                                             ),
-                                          ),
-                                          // Edit Button
-                                          if (workoutPlan == null)
-                                            IconButton(
-                                              onPressed: () {
-                                                widget.fetchClients.value =
-                                                    true;
-                                                widget.onAddWorkoutPlan(
-                                                    widget.client.id!);
-                                              },
-                                              icon: Icon(
-                                                Icons.add,
-                                              ),
-                                            )
-                                        ],
+                                          );
+                                    },
+                                    icon: const Icon(
+                                        Icons.delete_outline_rounded,
+                                        size: 18),
+                                    label: const Text('Delete'),
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: FitFlexTokens.error,
+                                      backgroundColor: FitFlexTokens.errorTint,
+                                      side: BorderSide(
+                                          color: FitFlexTokens.error
+                                              .withValues(alpha: 0.2)),
+                                      padding: const EdgeInsets.symmetric(
+                                          vertical: FitFlexTokens.space12),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(
+                                            FitFlexTokens.radiusMd),
                                       ),
-                                    ],
+                                      textStyle: FitFlexTokens.bodyStrong,
+                                    ),
                                   ),
                                 ),
                               ],
                             ),
-                            if (workoutPlan != null)
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: BlocListener<GetexercisesCubit,
-                                        GetexercisesState>(
-                                      listener: (context, state) {
-                                        if (state is GetexercisesLoading) {
-                                          // showLoadingDialog(context);
-                                          // PlatformDialog.showLoadingDialog(
-                                          //   context: context,
-                                          //   message: "Fetching exercises...",
-                                          // );
-                                        }
-
-                                        if (state is GetexercisesError) {
-                                          // showErrorDialog(context);
-                                        }
-                                        if (state is GetExercisesComplete) {
-                                          if (context.canPop()) context.pop();
-                                          final result = context.push(
-                                            '${FitFlexTrainerProfilePage.route}/${FitFlexTrainerClientDetailsPage.route}/${FitFlexClubCreateWorkoutPlanPage.route}',
-                                            extra: {
-                                              'updateData': true,
-                                              "workoutPlan": workoutPlan,
-                                              "clientEntity": widget.client,
-                                              "exercises": exercises
-                                            },
-                                          );
-                                          result.then(
-                                            (value) {
-                                              context
-                                                  .read<GetworkoutplanCubit>()
-                                                  .getWorkoutPlanForClient(
-                                                    widget.client.id!,
-                                                  );
-                                            },
-                                          );
-                                          // if (result == true) {
-                                          //   //TODO
-                                          //   context
-                                          //       .read<GetworkoutplanCubit>()
-                                          //       .getWorkoutPlanForClient(
-                                          //         widget.client.id!,
-                                          //       );
-                                          // }
-                                        }
-                                      },
-                                      child: Column(
-                                        children: [
-                                          PlatformButton().buildButton(
-                                            context: context,
-                                            type: ButtonType.icon,
-                                            icon: Icons.edit_document,
-                                            foregroundColor: FitFlexTokens.ink,
-                                            text: '',
-                                            onPressed: () async {
-                                              widget.fetchClients.value = true;
-                                              context
-                                                  .read<GetexercisesCubit>()
-                                                  .getExercises();
-                                            },
-                                          )!,
-                                          Text('Edit'),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                  Expanded(
-                                    child: Column(
-                                      children: [
-                                        PlatformButton().buildButton(
-                                          context: context,
-                                          type: ButtonType.icon,
-                                          icon: Icons.delete,
-                                          foregroundColor: FitFlexTokens.redDeep,
-                                          text: '',
-                                          onPressed: () {
-                                            widget.fetchClients.value = true;
-                                            context
-                                                .read<WorkoutManagementBloc>()
-                                                .add(
-                                                  DeleteAssignedWorkoutPlanEvent(
-                                                    workoutPlan: workoutPlan,
-                                                  ),
-                                                );
-                                          },
-                                        )!,
-                                        Text('Delete'),
-                                      ],
-                                    ),
-                                  ),
-                                  // BlocListener<WorkoutHistoryBloc,
-                                  //     WorkoutHistoryState>(
-                                  //   listener: (context, state) {
-                                  //     if (state is GetWorkoutHistoryLoading) {
-                                  //       PlatformDialog.showLoadingDialog(
-                                  //         context: context,
-                                  //         message:
-                                  //             "Fetching Workout History!....",
-                                  //       );
-                                  //     }
-
-                                  //     if (state is GetWorkoutHistoryComplete) {
-                                  //       context.pop();
-                                  //       context.push(
-                                  //         '${FitFlexTrainerProfilePage.route}/${FitFlexTrainerClientDetailsPage.route}/${FitFlexTrainerHistoryPage.route}',
-                                  //         extra: {
-                                  //           'histories': state.workoutHistory,
-                                  //           'client': widget.client,
-                                  //         },
-                                  //       );
-                                  //     }
-                                  //   },
-                                  //   child: Expanded(
-                                  //     child: Column(
-                                  //       children: [
-                                  //         PlatformButton().buildButton(
-                                  //           context: context,
-                                  //           type: ButtonType.icon,
-                                  //           icon: Icons.history_toggle_off,
-                                  //           foregroundColor:
-                                  //               FitFlexTokens.coral,
-                                  //           text: '',
-                                  //           onPressed: () {
-                                  //             context
-                                  //                 .read<WorkoutHistoryBloc>()
-                                  //                 .add(
-                                  //                   GetWorkoutHistoryEvent(
-                                  //                     cliendId: widget.client.id,
-                                  //                   ),
-                                  //                 );
-                                  //           },
-                                  //         )!,
-                                  //         Text('View History'),
-                                  //       ],
-                                  //     ),
-                                  //   ),
-                                  // ),
-                                ],
-                              )
-                          ],
-                        ),
+                        ],
                       ),
                     );
                   }
@@ -1055,32 +1011,52 @@ class _ClientEntityCompactWidgetState extends State<ClientEntityCompactWidget> {
                   }
                 },
                 child: Padding(
-                  padding: const EdgeInsets.all(10),
-                  child: Card(
-                    elevation: 0,
-                    child: ListTile(
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                        side: const BorderSide(color: FitFlexTokens.cardBorder),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                  child: GestureDetector(
+                    onTap: () {
+                      context.read<WorkoutHistoryBloc>().add(
+                            GetWorkoutHistoryEvent(cliendId: widget.client.id),
+                          );
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: FitFlexTokens.card,
+                        borderRadius:
+                            BorderRadius.circular(FitFlexTokens.radiusLg),
+                        border: Border.all(
+                            color: FitFlexTokens.cardBorder, width: 1),
                       ),
-                      tileColor: FitFlexTokens.card,
-                      leading: const Icon(Icons.history_rounded,
-                          color: FitFlexTokens.peachDeep),
-                      title: const Text('View workout history'),
-                      trailing: PlatformButton().buildButton(
-                        context: context,
-                        type: ButtonType.icon,
-                        icon: Icons.arrow_forward_ios,
-                        foregroundColor: FitFlexTokens.coral,
-                        text: '',
-                        onPressed: () {
-                          context.read<WorkoutHistoryBloc>().add(
-                                GetWorkoutHistoryEvent(
-                                  cliendId: widget.client.id,
-                                ),
-                              );
-                        },
-                      )!,
+                      child: Row(
+                        children: [
+                          Container(
+                            width: FitFlexTokens.iconTile,
+                            height: FitFlexTokens.iconTile,
+                            decoration: BoxDecoration(
+                              color: FitFlexTokens.peachTint,
+                              borderRadius: BorderRadius.circular(
+                                  FitFlexTokens.radiusMd),
+                            ),
+                            child: const Icon(Icons.history_rounded,
+                                color: FitFlexTokens.peachDeep, size: 24),
+                          ),
+                          const SizedBox(width: FitFlexTokens.space12),
+                          const Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('Workout history',
+                                    style: FitFlexTokens.bodyStrong),
+                                SizedBox(height: 2),
+                                Text('Review logged sessions',
+                                    style: FitFlexTokens.caption),
+                              ],
+                            ),
+                          ),
+                          const Icon(Icons.chevron_right_rounded,
+                              color: FitFlexTokens.inkSoft, size: 22),
+                        ],
+                      ),
                     ),
                   ),
                 ),

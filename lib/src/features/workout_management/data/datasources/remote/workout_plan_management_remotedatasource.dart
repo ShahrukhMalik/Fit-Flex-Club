@@ -45,6 +45,16 @@ class ChunkedBatch {
   }
 }
 
+/// One "delete the docs no longer present" read: the [collection] to scan, the
+/// set of ids to [keepIds], and the descendant [childCollections] to cascade
+/// through when a doc must be removed.
+class _PruneTarget {
+  final CollectionReference collection;
+  final Set<String> keepIds;
+  final List<String> childCollections;
+  _PruneTarget(this.collection, this.keepIds, this.childCollections);
+}
+
 abstract class WorkoutPlanManagementRemotedatasource {
   Future<List<WorkoutPlanModel>?>? getWorkoutPlans();
   Future<WorkoutPlanModel?> getWorkoutPlanById(String planId);
@@ -90,20 +100,61 @@ class WorkoutPlanManagementRemotedatasourceImpl extends WorkoutPlanManagementRem
     await chunkedBatch.delete(ref);
   }
 
-  /// Deletes every document in [collection] whose id is not in [keepIds], along
-  /// with its whole subtree ([childCollections]). Used on update to remove the
-  /// weeks/days/exercises the trainer deleted while editing, so they are not
-  /// resurrected by the ordered subcollection reads.
-  Future<void> _pruneMissing(
-    CollectionReference collection,
-    Set<String> keepIds,
-    List<String> childCollections,
+  /// Reads every existing subcollection under [planRef] in ONE parallel wave and
+  /// deletes the weeks/days/exercises/sets that are no longer present in [plan].
+  /// These reads used to be awaited one collection at a time, so a large edit
+  /// became dozens of sequential round-trips — the main cause of slow saves.
+  /// Firing them together with [Future.wait] collapses that to a single wave.
+  Future<void> _prunePlanSubcollections(
+    DocumentReference planRef,
+    WorkoutPlanModel plan,
     ChunkedBatch chunkedBatch,
   ) async {
-    final snapshot = await collection.get();
-    for (final doc in snapshot.docs) {
-      if (!keepIds.contains(doc.id)) {
-        await _deleteDocDeep(doc.reference, childCollections, chunkedBatch);
+    final targets = <_PruneTarget>[
+      _PruneTarget(
+        planRef.collection('weeks'),
+        plan.weeks.map((w) => w.id.toString()).toSet(),
+        const ['days', 'exercises', 'sets'],
+      ),
+    ];
+    for (final week in plan.weeks) {
+      final weekRef = planRef.collection('weeks').doc(week.id.toString());
+      targets.add(_PruneTarget(
+        weekRef.collection('days'),
+        week.days.map((d) => d.id.toString()).toSet(),
+        const ['exercises', 'sets'],
+      ));
+      for (final day in week.days) {
+        final dayRef = weekRef.collection('days').doc(day.id.toString());
+        targets.add(_PruneTarget(
+          dayRef.collection('exercises'),
+          day.exercises.map((e) => e.id.toString()).toSet(),
+          const ['sets'],
+        ));
+        for (final exercise in day.exercises) {
+          final exerciseRef =
+              dayRef.collection('exercises').doc(exercise.id.toString());
+          targets.add(_PruneTarget(
+            exerciseRef.collection('sets'),
+            exercise.sets.map((s) => s.id.toString()).toSet(),
+            const <String>[],
+          ));
+        }
+      }
+    }
+
+    // All the "what's currently there?" reads run concurrently.
+    final snapshots =
+        await Future.wait(targets.map((t) => t.collection.get()));
+
+    // Deletions are applied sequentially — ChunkedBatch is not concurrency-safe.
+    for (var i = 0; i < targets.length; i++) {
+      final target = targets[i];
+      for (final doc in snapshots[i].docs) {
+        if (!target.keepIds.contains(doc.id)) {
+          await _deleteDocDeep(
+              doc.reference, target.childCollections, chunkedBatch);
+        }
       }
     }
   }
@@ -125,13 +176,11 @@ class WorkoutPlanManagementRemotedatasourceImpl extends WorkoutPlanManagementRem
 
   Future<void> _writePlanSubcollections(
       DocumentReference planRef, WorkoutPlanModel plan, ChunkedBatch chunkedBatch, bool isUpdate) async {
+    // Remove weeks/days/exercises/sets the trainer deleted while editing. This
+    // reads the whole existing tree in one parallel wave up front, so the write
+    // pass below stays a pure in-memory batch with no interleaved round-trips.
     if (isUpdate) {
-      await _pruneMissing(
-        planRef.collection('weeks'),
-        plan.weeks.map((w) => w.id.toString()).toSet(),
-        const ['days', 'exercises', 'sets'],
-        chunkedBatch,
-      );
+      await _prunePlanSubcollections(planRef, plan, chunkedBatch);
     }
     for (var week in plan.weeks) {
       DocumentReference weekRef = planRef.collection('weeks').doc(week.id.toString());
@@ -139,28 +188,12 @@ class WorkoutPlanManagementRemotedatasourceImpl extends WorkoutPlanManagementRem
       weekMap.remove('days');
       await chunkedBatch.set(weekRef, weekMap, SetOptions(merge: true));
 
-      if (isUpdate) {
-        await _pruneMissing(
-          weekRef.collection('days'),
-          week.days.map((d) => d.id.toString()).toSet(),
-          const ['exercises', 'sets'],
-          chunkedBatch,
-        );
-      }
       for (var day in week.days) {
         DocumentReference dayRef = weekRef.collection('days').doc(day.id.toString());
         final dayMap = day.toMap();
         dayMap.remove('exercises');
         await chunkedBatch.set(dayRef, dayMap, SetOptions(merge: true));
 
-        if (isUpdate) {
-          await _pruneMissing(
-            dayRef.collection('exercises'),
-            day.exercises.map((e) => e.id.toString()).toSet(),
-            const ['sets'],
-            chunkedBatch,
-          );
-        }
         for (var i = 0; i < day.exercises.length; i++) {
           final exercise = day.exercises[i];
           DocumentReference exerciseRef = dayRef.collection('exercises').doc(exercise.id.toString());
@@ -177,15 +210,6 @@ class WorkoutPlanManagementRemotedatasourceImpl extends WorkoutPlanManagementRem
             final setMap = set.toMap();
             setMap['setNumber'] = j + 1;
             await chunkedBatch.set(setRef, setMap, SetOptions(merge: true));
-          }
-
-          if (isUpdate) {
-            await _pruneMissing(
-              setsRef,
-              exercise.sets.map((s) => s.id.toString()).toSet(),
-              const [],
-              chunkedBatch,
-            );
           }
         }
       }

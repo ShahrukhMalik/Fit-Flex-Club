@@ -56,8 +56,12 @@ part 'fit_flex_local_db.g.dart';
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
+  /// Full reset. Use ONLY when the user leaves the account entirely (logout /
+  /// account deletion). This intentionally wipes [syncQueue], so it must never
+  /// be used to refresh cached data — see the scoped clears below, which are what
+  /// the sync listener uses so un-uploaded offline writes are never destroyed.
   Future<void> deleteAllTables() async {
-    Future.wait([
+    await Future.wait([
       clients.deleteAll(),
       clientWeight.deleteAll(),
       workoutPlans.deleteAll(),
@@ -75,6 +79,32 @@ class AppDatabase extends _$AppDatabase {
       comments.deleteAll(),
       reactions.deleteAll()
     ]);
+  }
+
+  /// Invalidates the cached assigned-plan tree so the next read falls through to
+  /// remote. Scoped on purpose: it leaves [syncQueue] (un-uploaded offline
+  /// writes), workout history, chat and announcements untouched.
+  Future<void> clearWorkoutPlanCache() async {
+    await Future.wait([
+      workoutPlans.deleteAll(),
+      weeks.deleteAll(),
+      days.deleteAll(),
+      workoutPlanExercise.deleteAll(),
+      exerciseSets.deleteAll(),
+    ]);
+  }
+
+  /// Invalidates cached workout history only.
+  Future<void> clearWorkoutHistoryCache() async {
+    await Future.wait([
+      workoutHistorySet.deleteAll(),
+      workoutHistoryExercise.deleteAll(),
+    ]);
+  }
+
+  /// Invalidates cached client weight entries only.
+  Future<void> clearClientWeightCache() async {
+    await clientWeight.deleteAll();
   }
 
   // You can handle database migration here

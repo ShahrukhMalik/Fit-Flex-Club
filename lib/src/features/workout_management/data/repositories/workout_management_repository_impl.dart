@@ -248,7 +248,13 @@ class WorkoutManagementRepositoryImpl extends WorkoutManagementRepository {
             final remoteWorkoutPlan =
                 await remote.getWorkoutPlanforClient(clientId);
             if (remoteWorkoutPlan != null) {
-              await local.assignWorkoutPlan(remoteWorkoutPlan);
+              // Best-effort cache write: re-inserting a plan whose row already
+              // exists locally throws a unique-constraint CacheException. A
+              // caching failure must never stop us from returning the freshly
+              // fetched remote plan (otherwise the assigned plan opens blank).
+              try {
+                await local.assignWorkoutPlan(remoteWorkoutPlan);
+              } catch (_) {}
             }
             // Reuse the already-hydrated plan instead of fetching the entire
             // weeks/days/exercises/sets tree a second time.
@@ -281,8 +287,26 @@ class WorkoutManagementRepositoryImpl extends WorkoutManagementRepository {
     String planId,
   ) async {
     try {
+      // Offline-first: the full plan (weeks/days/exercises/sets) already lives in
+      // the local DB — the same source the plan list is served from — so read it
+      // there first. The remote hydration is only a fallback for plans not cached
+      // locally (e.g. a fresh install whose list came straight from remote as
+      // shallow, week-less records).
+      WorkoutPlanModel? localPlan;
+      try {
+        localPlan = await local.getWorkoutPlanById(planId);
+      } catch (_) {
+        localPlan = null;
+      }
+      if (localPlan != null && localPlan.weeks.isNotEmpty) {
+        return Right(localPlan);
+      }
+
       final isNetworkConnected = await networkInfo.isConnected;
       if (isNetworkConnected == null || !isNetworkConnected) {
+        // Offline with no usable cache: hand back whatever we have locally
+        // rather than failing outright.
+        if (localPlan != null) return Right(localPlan);
         return const Left(NetworkFailure(message: 'No internet Connection'));
       }
       final plan = await remote.getWorkoutPlanById(planId);

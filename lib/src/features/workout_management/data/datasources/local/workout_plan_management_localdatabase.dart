@@ -22,6 +22,10 @@ abstract class WorkoutPlanManagementLocaldatasource {
   Future<Either<bool, WorkoutPlanModel?>>? getWorkoutPlanForClient(
       String clientId);
 
+  /// Fully hydrates a single cached plan (weeks/days/exercises/sets) by id, or
+  /// returns null when it isn't in the local DB.
+  Future<WorkoutPlanModel?> getWorkoutPlanById(String planId);
+
   ///
   Future<void> insertWorkoutPlans(List<WorkoutPlanModel> workoutPlans);
 
@@ -189,6 +193,15 @@ class WorkoutPlanManagementLocaldatasourceImpl
       final input = await dao.getWorkoutPlanForClient(clientId);
       if (input == null) return Left(false);
       final workoutPlanModel = await compute(processWorkoutPlanModel, input);
+      // Nested rows (weeks/days/exercises/sets) are NOT persisted locally for
+      // client-assigned plans (insertWorkoutPlan skips them when clientId != null
+      // and assignWorkoutPlan only upserts exercises). A cached plan with no
+      // weeks is therefore unusable — treat it as a cache miss so the repository
+      // hydrates the full tree from remote instead of surfacing an empty program
+      // (which made an assigned plan open blank when editing for some clients).
+      if (workoutPlanModel.weeks.isEmpty) {
+        return Left(true);
+      }
       if (isDataStale(
         Duration(days: 1).inSeconds,
         workoutPlanModel.createdAt!,
@@ -198,6 +211,19 @@ class WorkoutPlanManagementLocaldatasourceImpl
         return Left(true);
       }
       return Right(workoutPlanModel);
+    } catch (err) {
+      throw CacheException(
+        errorMessage: err.toString(),
+      );
+    }
+  }
+
+  @override
+  Future<WorkoutPlanModel?> getWorkoutPlanById(String planId) async {
+    try {
+      final input = await dao.getWorkoutPlanDetails(planId);
+      if (input == null) return null;
+      return await compute(processWorkoutPlanModel, input);
     } catch (err) {
       throw CacheException(
         errorMessage: err.toString(),

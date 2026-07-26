@@ -1,8 +1,6 @@
 import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
-import 'dart:io';
 
-import 'package:fit_flex_club/src/core/common/widgets/platform_appbar.dart';
-import 'package:fit_flex_club/src/core/common/widgets/platform_button.dart';
+import 'package:fit_flex_club/src/core/common/widgets/fit_flex_header.dart';
 import 'package:fit_flex_club/src/features/workout_management/data/models/exercise_bp_model.dart';
 import 'package:fit_flex_club/src/features/workout_management/data/models/exercise_gif_model.dart';
 import 'package:fit_flex_club/src/features/workout_management/data/models/exercise_model.dart';
@@ -237,50 +235,17 @@ class _FitFlexAddExercisePageState extends State<FitFlexAddExercisePage>
               defaultVerticalAlignment: TableCellVerticalAlignment.middle,
               children: [
                 TableRow(
+                  decoration: const BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(color: FitFlexTokens.cardBorder),
+                    ),
+                  ),
                   children: [
-                    Center(
-                      child: Text(
-                        'Set',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                    if (widget.reps)
-                      Center(
-                        child: Text(
-                          'Reps',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    if (widget.weight)
-                      Center(
-                        child: Text(
-                          'Weight',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    if (widget.duration)
-                      Center(
-                        child: Text(
-                          'Duration (in Mins)',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    Center(
-                      child: Text(
-                        '',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
+                    _thLabel('Set'),
+                    if (widget.reps) _thLabel('Reps'),
+                    if (widget.weight) _thLabel('Weight'),
+                    if (widget.duration) _thLabel('Duration (min)'),
+                    _thLabel(''),
                   ],
                 ),
                 ...updatedSets.asMap().entries.map((entry) {
@@ -303,20 +268,31 @@ class _FitFlexAddExercisePageState extends State<FitFlexAddExercisePage>
         });
   }
 
+  Widget _thLabel(String text) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Center(
+        child: Text(text.toUpperCase(), style: FitFlexTokens.overline),
+      ),
+    );
+  }
+
   Widget _buildSetNumber(int index) {
     return Center(
       child: Container(
-        padding: EdgeInsets.all(10),
-        decoration: ShapeDecoration(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(100),
-          ),
+        width: 32,
+        height: 32,
+        alignment: Alignment.center,
+        decoration: const BoxDecoration(
+          color: FitFlexTokens.peachTint,
+          shape: BoxShape.circle,
         ),
         child: Text(
           '${index + 1}',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color: FitFlexTokens.ink,
+          style: const TextStyle(
+            fontWeight: FontWeight.w600,
+            color: FitFlexTokens.peachTextDeep,
+            fontSize: 13,
           ),
         ),
       ),
@@ -375,8 +351,8 @@ class _FitFlexAddExercisePageState extends State<FitFlexAddExercisePage>
         children: [
           Expanded(
             child: IconButton(
-              icon: Icon(
-                Icons.add_box,
+              icon: const Icon(
+                Icons.add_circle_outline_rounded,
                 color: FitFlexTokens.peachDeep,
               ),
               onPressed: () => _handleAddSet(set),
@@ -385,9 +361,9 @@ class _FitFlexAddExercisePageState extends State<FitFlexAddExercisePage>
           if (sets.value.length > 1)
             Expanded(
               child: IconButton(
-                icon: Icon(
-                  Icons.delete,
-                  color: FitFlexTokens.ink,
+                icon: const Icon(
+                  Icons.delete_outline_rounded,
+                  color: FitFlexTokens.red,
                 ),
                 onPressed: () => _deleteSet(set.id),
               ),
@@ -474,150 +450,132 @@ class _FitFlexAddExercisePageState extends State<FitFlexAddExercisePage>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: FitFlexTokens.surface,
       resizeToAvoidBottomInset: true,
-      appBar: PlatformAppbar.basicAppBar(
-        // automaticallyImplyLeading: false,
-        onLeadingPressed: context.pop,
-        backgroundColor: FitFlexTokens.ink,
-        title: "Add Exercise",
-        context: context,
-      ),
-      body: SafeArea(
-        child: Container(
-          decoration: Platform.isIOS
-              ? null
-              : BoxDecoration(
-                  color: FitFlexTokens.surface,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-          child: Column(
-            children: [
-              Expanded(
-                child: Column(
-                  children: [
-                    _buildGifPreview(),
-                    Expanded(
-                      child: _buildExerciseDetails(),
-                    ),
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(10),
-                child: Column(
-                  children: [
-                    Row(
-                      spacing: 10,
-                      children: [
-                        ValueListenableBuilder(
-                          valueListenable: sets,
-                          builder: (context, sets, value) {
-                            if ((sets.length ?? 0) > 1) {
-                              return Expanded(
-                                child: PlatformButton().buildButton(
-                                  context: context,
-                                  type: ButtonType.outlined,
-                                  borderRadius: 20,
-                                  height: 45,
-                                  // foregroundColor: ,
-                                  backgroundColor: FitFlexTokens.peach,
-                                  textStyle: TextStyle(
-                                    color: FitFlexTokens.ink,
-                                  ),
-                                  text: 'Repeat Set',
-                                  onPressed: () {
-                                    _addSet(
-                                        sets[sets.length - 2]
-                                            .copyWith(id: UUIDv4().toString()),
-                                        false,
-                                        true);
-                                  },
-                                )!,
-                              );
-                            } else {
-                              return SizedBox.shrink();
-                            }
-                          },
-                        ),
-                        Expanded(
-                          child: PlatformButton().buildButton(
-                            context: context,
-                            type: ButtonType.primary,
-                            // foregroundColor: ,
-                            backgroundColor: FitFlexTokens.peach,
-                            textStyle: TextStyle(
-                                color: FitFlexTokens.ink),
-                            text: 'Submit',
-                            onPressed: () {
-                              if (widget.duration) {
-                                if ((sets.value.first.targetTime ??
-                                            Duration(minutes: 0))
-                                        .inMinutes <=
-                                    0) {
-                                  Fluttertoast.showToast(
-                                    msg: "Duration is not entered",
-                                    backgroundColor:
-                                        FitFlexTokens.errorTextDeep,
-                                    textColor: FitFlexTokens.peach,
-                                  );
-                                } else {
-                                  context.pop(
-                                    exerciseModel.value?.copyWith(
-                                      sets: sets.value,
-                                    ),
-                                  );
-                                }
-                              } else {
-                                if (widget.reps && !widget.weight) {
-                                  if (sets.value.first.targetReps == null) {
-                                    Fluttertoast.showToast(
-                                      msg:
-                                          "Please input reps for the first set",
-                                      backgroundColor:
-                                          FitFlexTokens.errorTextDeep,
-                                      textColor: FitFlexTokens.peach,
-                                    );
-                                  } else {
-                                    context.pop(
-                                      exerciseModel.value?.copyWith(
-                                        sets: sets.value,
-                                      ),
-                                    );
-                                  }
-                                }
-
-                                if (widget.reps && widget.weight) {
-                                  if (sets.value.first.targetReps == null ||
-                                      sets.value.first.targetWeight == null) {
-                                    Fluttertoast.showToast(
-                                      msg:
-                                          "Please input reps and sets for the first set",
-                                      backgroundColor:
-                                          FitFlexTokens.errorTextDeep,
-                                      textColor: FitFlexTokens.peach,
-                                    );
-                                  } else {
-                                    context.pop(
-                                      exerciseModel.value?.copyWith(
-                                        sets: sets.value,
-                                      ),
-                                    );
-                                  }
-                                }
-                              }
-                            },
-                          )!,
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              )
-            ],
+      body: Column(
+        children: [
+          FitFlexHeader(
+            title: 'Configure exercise',
+            showBack: true,
+            onBack: () => context.pop(),
           ),
-        ),
+          Expanded(
+            child: Column(
+              children: [
+                _buildGifPreview(),
+                Expanded(
+                  child: _buildExerciseDetails(),
+                ),
+              ],
+            ),
+          ),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.all(FitFlexTokens.space16),
+              child: Row(
+                spacing: FitFlexTokens.space12,
+                children: [
+                  ValueListenableBuilder(
+                    valueListenable: sets,
+                    builder: (context, setsVal, value) {
+                      if (setsVal.length > 1) {
+                        return Expanded(
+                          child: OutlinedButton(
+                            onPressed: () {
+                              _addSet(
+                                setsVal[setsVal.length - 2]
+                                    .copyWith(id: UUIDv4().toString()),
+                                false,
+                                true,
+                              );
+                            },
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: FitFlexTokens.peachTextDeep,
+                              backgroundColor: FitFlexTokens.peachTint,
+                              side: const BorderSide(
+                                  color: FitFlexTokens.peachTintBorder),
+                              padding: const EdgeInsets.symmetric(
+                                  vertical: FitFlexTokens.space16),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(
+                                    FitFlexTokens.radiusMd),
+                              ),
+                              textStyle: FitFlexTokens.bodyStrong,
+                            ),
+                            child: const Text('Repeat set'),
+                          ),
+                        );
+                      }
+                      return const SizedBox.shrink();
+                    },
+                  ),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: _onSubmit,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: FitFlexTokens.peach,
+                        foregroundColor: FitFlexTokens.ink,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(
+                            vertical: FitFlexTokens.space16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius:
+                              BorderRadius.circular(FitFlexTokens.radiusMd),
+                        ),
+                        textStyle: FitFlexTokens.bodyStrong,
+                      ),
+                      child: const Text('Save exercise'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
+  }
+
+  void _onSubmit() {
+    if (widget.duration) {
+      if ((sets.value.first.targetTime ?? const Duration(minutes: 0))
+              .inMinutes <=
+          0) {
+        Fluttertoast.showToast(
+          msg: "Duration is not entered",
+          backgroundColor: FitFlexTokens.errorTextDeep,
+          textColor: FitFlexTokens.peach,
+        );
+      } else {
+        context.pop(exerciseModel.value?.copyWith(sets: sets.value));
+      }
+    } else {
+      if (widget.reps && !widget.weight) {
+        if (sets.value.first.targetReps == null) {
+          Fluttertoast.showToast(
+            msg: "Please input reps for the first set",
+            backgroundColor: FitFlexTokens.errorTextDeep,
+            textColor: FitFlexTokens.peach,
+          );
+        } else {
+          context.pop(exerciseModel.value?.copyWith(sets: sets.value));
+        }
+      }
+
+      if (widget.reps && widget.weight) {
+        if (sets.value.first.targetReps == null ||
+            sets.value.first.targetWeight == null) {
+          Fluttertoast.showToast(
+            msg: "Please input reps and sets for the first set",
+            backgroundColor: FitFlexTokens.errorTextDeep,
+            textColor: FitFlexTokens.peach,
+          );
+        } else {
+          context.pop(exerciseModel.value?.copyWith(sets: sets.value));
+        }
+      }
+    }
   }
 
   Widget _buildGifPreview() {
@@ -628,10 +586,15 @@ class _FitFlexAddExercisePageState extends State<FitFlexAddExercisePage>
           return Column(
             children: [
               Container(
-                color: Colors.white,
+                margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                 width: double.maxFinite,
-                height: 250,
-                // width: double.maxFinite,
+                height: 230,
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  color: FitFlexTokens.card,
+                  borderRadius: BorderRadius.circular(FitFlexTokens.radiusLg),
+                  border: Border.all(color: FitFlexTokens.cardBorder),
+                ),
                 child: Align(
                   alignment: Alignment.center,
                   child: BlocBuilder<GetgifurlCubit, GetgifurlState>(
@@ -690,7 +653,7 @@ class _FitFlexAddExercisePageState extends State<FitFlexAddExercisePage>
                                 CupertinoActivityIndicator(),
                                 SizedBox(height: 16),
                                 Text('Loading exercise image...',
-                                    style: TextStyle(color: Colors.grey)),
+                                    style: TextStyle(color: FitFlexTokens.inkSoft)),
                               ],
                             ),
                           );
@@ -703,10 +666,10 @@ class _FitFlexAddExercisePageState extends State<FitFlexAddExercisePage>
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Icon(Icons.image_not_supported,
-                                    size: 64, color: Colors.grey),
+                                    size: 64, color: FitFlexTokens.inkSoft),
                                 SizedBox(height: 8),
                                 Text('Exercise image not available',
-                                    style: TextStyle(color: Colors.grey)),
+                                    style: TextStyle(color: FitFlexTokens.inkSoft)),
                               ],
                             ),
                           );
@@ -753,107 +716,72 @@ class _FitFlexAddExercisePageState extends State<FitFlexAddExercisePage>
     );
   }
 
-  Padding _buildExerciseHeader() {
-    return Padding(
-      padding: const EdgeInsets.all(8.0),
-      child: Column(
+  Widget _buildExerciseHeader() {
+    final name = widget.exercise?.name ?? widget.editExercise?.name ?? "";
+    final muscleGroup = widget.exercise?.muscleGroup ??
+        widget.editExercise?.muscleGroup ??
+        "";
+    final category =
+        widget.exercise?.category ?? widget.editExercise?.category;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      padding: const EdgeInsets.all(FitFlexTokens.space12),
+      decoration: BoxDecoration(
+        color: FitFlexTokens.card,
+        borderRadius: BorderRadius.circular(FitFlexTokens.radiusLg),
+        border: Border.all(color: FitFlexTokens.cardBorder),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          SizedBox(
-            width: MediaQuery.of(context).size.width,
-            child: Row(
+          Container(
+            width: FitFlexTokens.iconTile,
+            height: FitFlexTokens.iconTile,
+            decoration: BoxDecoration(
+              color: FitFlexTokens.peachTint,
+              borderRadius: BorderRadius.circular(FitFlexTokens.radiusMd),
+            ),
+            alignment: Alignment.center,
+            child: const Icon(Icons.fitness_center_rounded,
+                color: FitFlexTokens.peachDeep, size: 22),
+          ),
+          const SizedBox(width: FitFlexTokens.space12),
+          Expanded(
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Index Circle
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  child: CircleAvatar(
-                    radius: 20,
-                    backgroundColor: Colors.grey[300],
-                    child: Icon(Icons.fitness_center),
-                  ),
+                Text(
+                  name,
+                  style: FitFlexTokens.titleSm,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Title and Subtitle
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  widget.exercise?.name ??
-                                      widget.editExercise?.name ??
-                                      "",
-                                  style: TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                Text(
-                                  widget.exercise?.muscleGroup ??
-                                      widget.editExercise?.muscleGroup ??
-                                      "",
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    color: Colors.grey,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          // Tag (e.g., Hypertrophy)
-                          if (widget.exercise?.category != null)
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8.0,
-                                vertical: 4.0,
-                              ),
-                              decoration: BoxDecoration(
-                                color: FitFlexTokens.coral
-                                    .withValues(alpha: 0.5),
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                              child: Text(
-                                widget.exercise?.category ?? "",
-                                style: TextStyle(
-                                  color: FitFlexTokens.errorTextDeep,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ),
-                          if (widget.editExercise?.category != null)
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8.0,
-                                vertical: 4.0,
-                              ),
-                              decoration: BoxDecoration(
-                                color: FitFlexTokens.coral
-                                    .withValues(alpha: 0.5),
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                              child: Text(
-                                widget.editExercise?.category ?? "",
-                                style: TextStyle(
-                                  color: FitFlexTokens.errorTextDeep,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      // // Metrics Row
-                    ],
-                  ),
-                ),
+                if (muscleGroup.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(muscleGroup, style: FitFlexTokens.caption),
+                ],
               ],
             ),
           ),
+          if (category != null) ...[
+            const SizedBox(width: FitFlexTokens.space8),
+            Container(
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: FitFlexTokens.coralTint,
+                borderRadius: BorderRadius.circular(FitFlexTokens.radiusPill),
+              ),
+              child: Text(
+                category,
+                style: const TextStyle(
+                  color: FitFlexTokens.coralTextDeep,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );

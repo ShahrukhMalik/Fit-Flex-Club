@@ -52,15 +52,15 @@ class FitFlexClientProfileSelectHeightPage extends StatefulWidget {
 
 class _FitFlexClientProfileSelectHeightPageState
     extends State<FitFlexClientProfileSelectHeightPage> {
-  final ValueNotifier<String> heightSelected = ValueNotifier<String>("5");
+  final ValueNotifier<String> heightSelected = ValueNotifier<String>("--");
   final ValueNotifier<String> decimalheightSelected =
       ValueNotifier<String>("6");
   final ValueNotifier<String> metricSelected = ValueNotifier<String>("ft");
   final ValueNotifier<bool> isFirstMetricSelected = ValueNotifier<bool>(true);
   final FixedExtentScrollController heightController =
-      FixedExtentScrollController(initialItem: 5);
-  final FixedExtentScrollController decimalHeightController =
       FixedExtentScrollController(initialItem: 0);
+  final FixedExtentScrollController decimalHeightController =
+      FixedExtentScrollController(initialItem: 6);
   final List<String> metrics = ['ft', 'cm'];
 
   void _scrollToIndex(int index, int minorIndex) {
@@ -81,6 +81,10 @@ class _FitFlexClientProfileSelectHeightPageState
     metricSelected.value = metrics[0];
     isFirstMetricSelected.addListener(
       () {
+        if (heightSelected.value == '--') {
+          metricSelected.value = isFirstMetricSelected.value ? metrics[0] : metrics[1];
+          return;
+        }
         if (isFirstMetricSelected.value) {
           metricSelected.value = metrics[0];
           final currentValue = double.tryParse(
@@ -191,7 +195,7 @@ class _FitFlexClientProfileSelectHeightPageState
                                               padding: const EdgeInsets.only(
                                                   bottom: 25),
                                               child: Text(
-                                                "$age ft ${(int.tryParse(decimalHeight) ?? 0) > 0 ? '$decimalHeight in' : ""}",
+                                                age == '--' ? "--" : (metric == 'ft' ? "$age ft ${(int.tryParse(decimalHeight) ?? 0) > 0 ? '$decimalHeight in' : ""}" : "$age cm ${(int.tryParse(decimalHeight) ?? 0) > 0 ? '$decimalHeight mm' : ""}"),
                                                 textAlign: TextAlign.center,
                                                 style: TextStyle(
                                                   fontSize: 30,
@@ -258,6 +262,14 @@ class _FitFlexClientProfileSelectHeightPageState
                           icon: Icons.arrow_forward_ios,
                           text: "Continue",
                           onPressed: () {
+                            if (heightSelected.value == '--') {
+                              PlatformDialog.showAlertDialog(
+                                context: context,
+                                title: "Select Height",
+                                message: "Please select your height to continue.",
+                              );
+                              return;
+                            }
                             context.read<ClientProfileBloc>().add(
                                   UpdateUserClientProfileEvent(
                                     clientEntity: ClientEntity(

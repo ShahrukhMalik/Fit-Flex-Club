@@ -280,15 +280,20 @@ class SyncManagerRemoteDatasourceImpl extends SyncManagerRemoteDatasource {
       final clientId = getIt<FirebaseAuth>().currentUser?.uid;
       final listenerRef = remoteDb
           .collection('ListenerEvents')
+          // Events are written with isListendAlready == false; a `null` predicate
+          // (the previous value here) never matched them, so this listener
+          // silently returned nothing. Keep it consistent with the write path
+          // and with AuthRemoteDatasource.listenToEvents.
           .where('clientId', isEqualTo: clientId)
-          .where('isListendAlready', isEqualTo: null)
+          .where('isListendAlready', isEqualTo: false)
           .orderBy('timestamp', descending: true);
 
       return listenerRef.snapshots().asBroadcastStream().map((snapshot) {
         for (var doc in snapshot.docs) {
           if (doc.exists) {
             final data = doc.data();
-            String eventType = data['eventType'];
+            final eventType = data['eventType'] as String?;
+            if (eventType == null) continue;
 
             ListenerEvents? event;
             switch (eventType) {

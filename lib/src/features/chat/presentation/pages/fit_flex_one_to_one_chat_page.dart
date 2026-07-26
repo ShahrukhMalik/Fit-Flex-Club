@@ -1,7 +1,7 @@
 import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:fit_flex_club/src/core/common/services/service_locator.dart';
-import 'package:fit_flex_club/src/core/common/widgets/platform_appbar.dart';
+import 'package:fit_flex_club/src/core/common/widgets/fit_flex_header.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_dialog.dart';
 import 'package:fit_flex_club/src/core/util/error/exceptions.dart';
 import 'package:fit_flex_club/src/features/broadcast/presentation/pages/fit_flex_select_clients_page.dart';
@@ -41,23 +41,6 @@ class _FitFlexOneToOneChatPageState extends State<FitFlexOneToOneChatPage> {
     context.read<WatchChatStreamCubit>().getChats();
   }
 
-  String _formatChatDate(DateTime dateTime) {
-    final now = DateTime.now();
-    final difference = now.difference(dateTime).inDays;
-
-    if (difference == 0 &&
-        now.day == dateTime.day &&
-        now.month == dateTime.month &&
-        now.year == dateTime.year) {
-      return "Today";
-    } else if (difference == 1 ||
-        (difference == 0 && now.day != dateTime.day)) {
-      return "Yesterday";
-    } else {
-      return DateFormat('dd/MM/yyyy').format(dateTime);
-    }
-  }
-
   Future<void> onAddChat() async {
     final result = await context.push(
       '${FitFlexTrainerHubPage.route}/${FitFlexOneToOneChatPage.route}/${FitFlexSelectClientsPage.route}',
@@ -69,6 +52,7 @@ class _FitFlexOneToOneChatPageState extends State<FitFlexOneToOneChatPage> {
     );
 
     if (result.runtimeType == ClientModel) {
+      if (!mounted) return;
       final client = result as ClientModel;
       if (client.id == null) {
         Fluttertoast.showToast(msg: 'Client Id not found');
@@ -98,144 +82,268 @@ class _FitFlexOneToOneChatPageState extends State<FitFlexOneToOneChatPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: PlatformAppbar.basicAppBar(
-        title: "ChatApp",
-        context: context,
-        backgroundColor: FitFlexTokens.surface,
-      ),
-      floatingActionButton: FloatingActionButton(
+      backgroundColor: FitFlexTokens.surface,
+      floatingActionButton: FloatingActionButton.extended(
         backgroundColor: FitFlexTokens.peach,
+        foregroundColor: FitFlexTokens.ink,
         onPressed: onAddChat,
-        child: IconButton.filled(
-          onPressed: onAddChat,
-          icon: Stack(
-            alignment: Alignment.bottomRight,
-            children: [
-              Icon(Icons.chat_bubble_outline, size: 30),
-              Container(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: FitFlexTokens.ink,
-                ),
-                padding: EdgeInsets.all(2),
-                child: Icon(Icons.add, size: 14, color: Colors.white),
-              ),
-            ],
+        icon: const Icon(Icons.add_comment_rounded),
+        label: const Text('New chat', style: FitFlexTokens.bodyStrong),
+      ),
+      body: Column(
+        children: [
+          FitFlexHeader(
+            title: 'Messages',
+            subtitle: 'Chat directly with your clients',
+            showBack: true,
+            onBack: () => context.pop(),
           ),
+          Expanded(
+            child: BlocListener<StartChatCubit, StartChatState>(
+              listener: (context, state) {
+                if (state is StartChatLoading) {
+                  PlatformDialog.showLoadingDialog(
+                    context: context,
+                    message: "Initiating a chat",
+                  );
+                }
+
+                if (state is StartChatComplete) {
+                  context.pop();
+                }
+
+                if (state is StartChatError) {
+                  context.pop(); // Dismiss loading dialog
+                  PlatformDialog.showAlertDialog(
+                    context: context,
+                    title: "Chat",
+                    message: state.failure.message ?? "Failed to start chat",
+                  );
+                }
+              },
+              child: BlocConsumer<WatchChatStreamCubit, WatchChatStreamState>(
+                listener: (context, state) {
+                  if (state is WatchChatStreamComplete) {
+                    final chats = state.chats;
+
+                    if (chats.isEmpty) {
+                      try {
+                        getIt<ChatRepository>().getAllChats();
+                      } on ServerException catch (error) {
+                        Fluttertoast.showToast(msg: error.errorMessage);
+                      } on CacheException catch (error) {
+                        Fluttertoast.showToast(msg: error.errorMessage);
+                      }
+                    } else {
+                      chatsNotifier.value = chats;
+                    }
+                  }
+                },
+                builder: (context, state) {
+                  if (state is WatchChatStreamComplete) {
+                    final chats = state.chats;
+                    if (chats.isNotEmpty) {
+                      return ListView.separated(
+                        physics: const BouncingScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(
+                          FitFlexTokens.space16,
+                          FitFlexTokens.space16,
+                          FitFlexTokens.space16,
+                          100,
+                        ),
+                        itemCount: chats.length,
+                        separatorBuilder: (_, __) =>
+                            const SizedBox(height: FitFlexTokens.space12),
+                        itemBuilder: (context, index) {
+                          final chat = chats[index];
+                          final userName = chat.members
+                              .where(
+                                (element) =>
+                                    element['userId'] != currentUserId,
+                              )
+                              .first['userName'] as String;
+                          final unread = chat.unreadCount[currentUserId] ?? 0;
+                          final formattedTime =
+                              DateFormat.Hm().format(chat.lastTimestamp);
+                          return _ChatCard(
+                            userName: userName,
+                            lastMessage: chat.lastMessage,
+                            time: formattedTime,
+                            unreadCount: unread,
+                            onTap: () {
+                              context.push(
+                                '${FitFlexTrainerHubPage.route}/${FitFlexOneToOneChatPage.route}/${FitFlexChatWindowPage.route}',
+                                extra: {
+                                  'chat': chat,
+                                  'currentUserId': currentUserId,
+                                },
+                              );
+                            },
+                          );
+                        },
+                      );
+                    } else {
+                      return const _EmptyChats();
+                    }
+                  }
+                  return const _EmptyChats(loading: true);
+                },
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ChatCard extends StatelessWidget {
+  final String userName;
+  final String lastMessage;
+  final String time;
+  final int unreadCount;
+  final VoidCallback onTap;
+
+  const _ChatCard({
+    required this.userName,
+    required this.lastMessage,
+    required this.time,
+    required this.unreadCount,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final hasUnread = unreadCount > 0;
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: FitFlexTokens.card,
+          borderRadius: BorderRadius.circular(FitFlexTokens.radiusLg),
+          border: Border.all(color: FitFlexTokens.cardBorder, width: 1),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: FitFlexTokens.iconTile,
+              height: FitFlexTokens.iconTile,
+              decoration: const BoxDecoration(
+                color: FitFlexTokens.peachTint,
+                shape: BoxShape.circle,
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                userName.isNotEmpty ? userName[0].toUpperCase() : '?',
+                style: const TextStyle(
+                  color: FitFlexTokens.peachTextDeep,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 18,
+                ),
+              ),
+            ),
+            const SizedBox(width: FitFlexTokens.space12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    userName,
+                    style: FitFlexTokens.bodyStrong,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    lastMessage,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: hasUnread
+                        ? FitFlexTokens.body.copyWith(
+                            color: FitFlexTokens.ink,
+                            fontWeight: FontWeight.w500)
+                        : FitFlexTokens.caption,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: FitFlexTokens.space8),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(time, style: FitFlexTokens.caption),
+                const SizedBox(height: 6),
+                if (hasUnread)
+                  Container(
+                    padding: const EdgeInsets.all(6),
+                    constraints:
+                        const BoxConstraints(minWidth: 22, minHeight: 22),
+                    decoration: const BoxDecoration(
+                      color: FitFlexTokens.peachDeep,
+                      shape: BoxShape.circle,
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      unreadCount > 99 ? '99+' : unreadCount.toString(),
+                      style: const TextStyle(
+                        color: FitFlexTokens.ink,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        height: 1,
+                      ),
+                    ),
+                  )
+                else
+                  const SizedBox(height: 22),
+              ],
+            ),
+          ],
         ),
       ),
-      body: BlocListener<StartChatCubit, StartChatState>(
-        listener: (context, state) {
-          if (state is StartChatLoading) {
-            PlatformDialog.showLoadingDialog(
-              context: context,
-              message: "Intiating a chat",
-            );
-          }
+    );
+  }
+}
 
-          if (state is StartChatComplete) {
-            context.pop();
-          }
+class _EmptyChats extends StatelessWidget {
+  final bool loading;
+  const _EmptyChats({this.loading = false});
 
-          if (state is StartChatError) {
-            context.pop(); // Dismiss loading dialog
-            PlatformDialog.showAlertDialog(
-              context: context,
-              title: "Chat",
-              message: state.failure.message ?? "Failed to start chat",
-            );
-          }
-        },
-        child: BlocConsumer<WatchChatStreamCubit, WatchChatStreamState>(
-          listener: (context, state) {
-            // TODO: implement listener
-
-            if (state is WatchChatStreamComplete) {
-              final chats = state.chats;
-
-              if (chats.isEmpty) {
-                try {
-                  getIt<ChatRepository>().getAllChats();
-                } on ServerException catch (error) {
-                  Fluttertoast.showToast(msg: error.errorMessage);
-                } on CacheException catch (error) {
-                  Fluttertoast.showToast(msg: error.errorMessage);
-                }
-              } else {
-                chatsNotifier.value = chats;
-              }
-            }
-          },
-          builder: (context, state) {
-            if (state is WatchChatStreamComplete) {
-              final chats = state.chats;
-              if (chats.isNotEmpty) {
-                return ListView.builder(
-                  itemCount: chats.length,
-                  itemBuilder: (context, index) {
-                    final chat = chats[index];
-                    final userName = chat.members
-                        .where(
-                          (element) => element['userId'] != currentUserId,
-                        )
-                        .first['userName'];
-                    final unreadCount =
-                        (chat.unreadCount[currentUserId] ?? 0) > 0
-                            ? (chat.unreadCount[currentUserId] ?? 0).toString()
-                            : '';
-                    final formattedTime =
-                        DateFormat.Hm().format(chat.lastTimestamp);
-                    print('-----');
-                    return ListTile(
-                      onTap: () {
-                        context.push(
-                          '${FitFlexTrainerHubPage.route}/${FitFlexOneToOneChatPage.route}/${FitFlexChatWindowPage.route}',
-                          extra: {'chat': chat, 'currentUserId': currentUserId},
-                        );
-                      },
-                      leading: CircleAvatar(
-                        child: Text(userName[0].toUpperCase()),
-                      ),
-                      title: Text(userName),
-                      subtitle: Text(
-                        chat.lastMessage,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      trailing: Column(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        children: [
-                          Text(formattedTime),
-                          if (unreadCount.isNotEmpty)
-                            CircleAvatar(
-                              backgroundColor:
-                                  FitFlexTokens.coralDeep,
-                              maxRadius: 15,
-                              minRadius: 12,
-                              child: Center(
-                                child: Text(
-                                  unreadCount,
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ),
-                            )
-                        ],
-                      ),
-                    );
-                  },
-                );
-              } else {
-                return Center(
-                  child: Text("Initiate a chat with your clients..."),
-                );
-              }
-            }
-            return Center(
-              child: Text("Getting Your Chats..."),
-            );
-          },
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(FitFlexTokens.space32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 72,
+              height: 72,
+              decoration: const BoxDecoration(
+                color: FitFlexTokens.peachTint,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.forum_outlined,
+                size: 34,
+                color: FitFlexTokens.peachTextDeep,
+              ),
+            ),
+            const SizedBox(height: FitFlexTokens.space16),
+            Text(
+              loading ? 'Getting your chats…' : 'No conversations yet',
+              style: FitFlexTokens.titleSm,
+            ),
+            if (!loading) ...[
+              const SizedBox(height: FitFlexTokens.space4),
+              const Text(
+                'Start a chat with your clients to see it here.',
+                textAlign: TextAlign.center,
+                style: FitFlexTokens.caption,
+              ),
+            ],
+          ],
         ),
       ),
     );
