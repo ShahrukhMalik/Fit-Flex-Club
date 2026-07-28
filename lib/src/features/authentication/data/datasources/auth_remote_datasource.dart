@@ -372,6 +372,23 @@ class AuthRemoteDatasourceImpl implements AuthRemoteDatasource {
   @override
   Future<AuthEntity>? authenticateUser() async {
     try {
+      // Fresh install / signed-out state: with no authenticated user there is
+      // no account to evaluate. Return a plain logged-out entity so the router
+      // sends the user to the landing/login page. Without this early return the
+      // doc(auth.currentUser?.uid) lookup below reads doc(null) — a random,
+      // non-existent doc — which drives isUserActive to false and makes the
+      // router's deactivation guard misread a logged-out user as a deactivated
+      // account, ejecting them to the "account inactive" screen.
+      if (auth.currentUser == null) {
+        return AuthEntity(
+          isLoggedIn: false,
+          isProfileCreated: false,
+          isUserActive: true,
+          isTrainer: false,
+          timeStamp: DateTime.now(),
+        );
+      }
+
       bool isUserLoggedIn = auth.currentUser != null;
       bool isUserActive = true;
       bool? isProfileCreated = false;

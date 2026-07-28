@@ -83,77 +83,127 @@ class _FitFlexWorkoutTrackerPageState extends State<FitFlexWorkoutTrackerPage>
         .map((s) => s.trim())
         .where((s) => s.isNotEmpty)
         .toList();
+    final exerciseName = (widget.exercise.name ?? '').trim();
 
-    PlatformDialog.showCustomDialog(
+    // A custom left-aligned dialog rather than the platform default: the iOS
+    // CupertinoAlertDialog centers its title/content, which reads poorly for a
+    // numbered step list.
+    showDialog(
       context: context,
-      title: 'How to perform',
-      content: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: 420,
-          maxHeight: MediaQuery.of(context).size.height * 0.5,
-        ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if ((widget.exercise.name ?? '').trim().isNotEmpty) ...[
-                Text(
-                  widget.exercise.name!.trim().toUpperCase(),
-                  style: FitFlexTokens.overline.copyWith(
-                    color: FitFlexTokens.peachTextSoft,
-                    letterSpacing: 0.8,
-                  ),
-                ),
-                const SizedBox(height: FitFlexTokens.space16),
-              ],
-              for (int i = 0; i < steps.length; i++)
+      barrierDismissible: true,
+      builder: (dialogContext) {
+        return Dialog(
+          backgroundColor: FitFlexTokens.card,
+          surfaceTintColor: Colors.transparent,
+          insetPadding:
+              const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22),
+          ),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: 420,
+              maxHeight: MediaQuery.of(context).size.height * 0.7,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Header
                 Padding(
-                  padding: EdgeInsets.only(
-                    bottom: i == steps.length - 1 ? 0 : FitFlexTokens.space16,
-                  ),
+                  padding: const EdgeInsets.fromLTRB(20, 18, 8, 4),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Container(
-                        width: 26,
-                        height: 26,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: FitFlexTokens.peachTint,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: FitFlexTokens.peachTintBorder,
-                          ),
-                        ),
-                        child: Text(
-                          '${i + 1}',
-                          style: FitFlexTokens.caption.copyWith(
-                            color: FitFlexTokens.peachTextDeep,
-                            fontWeight: FontWeight.w700,
-                          ),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('How to perform', style: FitFlexTokens.title),
+                            if (exerciseName.isNotEmpty) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                exerciseName.toUpperCase(),
+                                style: FitFlexTokens.overline.copyWith(
+                                  color: FitFlexTokens.peachTextSoft,
+                                  letterSpacing: 0.8,
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
                       ),
-                      const SizedBox(width: FitFlexTokens.space12),
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.only(top: 3),
-                          child: Text(
-                            steps[i],
-                            style: FitFlexTokens.body.copyWith(
-                              color: FitFlexTokens.ink,
-                              height: 1.4,
-                            ),
-                          ),
-                        ),
+                      IconButton(
+                        icon: const Icon(Icons.close_rounded),
+                        color: FitFlexTokens.inkSoft,
+                        splashRadius: 20,
+                        onPressed: () => Navigator.of(dialogContext).pop(),
                       ),
                     ],
                   ),
                 ),
-            ],
+                // Steps (scrollable)
+                Flexible(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(20, 6, 20, 20),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (int i = 0; i < steps.length; i++)
+                          Padding(
+                            padding: EdgeInsets.only(
+                              bottom: i == steps.length - 1
+                                  ? 0
+                                  : FitFlexTokens.space16,
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  width: 26,
+                                  height: 26,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: FitFlexTokens.peachTint,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: FitFlexTokens.peachTintBorder,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    '${i + 1}',
+                                    style: FitFlexTokens.caption.copyWith(
+                                      color: FitFlexTokens.peachTextDeep,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: FitFlexTokens.space12),
+                                Expanded(
+                                  child: Padding(
+                                    padding: const EdgeInsets.only(top: 3),
+                                    child: Text(
+                                      steps[i],
+                                      style: FitFlexTokens.body.copyWith(
+                                        color: FitFlexTokens.ink,
+                                        height: 1.4,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 

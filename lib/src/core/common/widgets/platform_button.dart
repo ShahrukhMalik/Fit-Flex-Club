@@ -743,10 +743,8 @@ class PlatformButton {
   }) {
     if (isIOS) {
       return Container(
-        constraints: BoxConstraints.expand(
-          height: height,
-          width: width,
-        ),
+        width: width,
+        height: height,
         decoration: BoxDecoration(
           border: Border.all(
             color: borderColor ?? Colors.blue, // Set your border color

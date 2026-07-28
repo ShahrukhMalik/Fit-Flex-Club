@@ -103,6 +103,26 @@ class _AudioMessagePlayerWidgetState extends State<AudioMessagePlayerWidget> {
     }
   }
 
+  /// Picks a temp-file extension that matches the *actual* audio container so
+  /// iOS AVPlayer can infer the format correctly.
+  ///
+  /// The recorder produces AAC inside an MP4 container (an `ftyp` box), which
+  /// must be `.m4a`. Writing it as `.aac` tells AVFoundation to expect a raw
+  /// ADTS elementary stream and fails with
+  /// `AVPlayerItem.Status.failed on setSourceUrl` (DarwinAudioError).
+  String _extensionForAudio(Uint8List bytes) {
+    if (bytes.length >= 8) {
+      final header = String.fromCharCodes(bytes.sublist(4, 8));
+      if (header == 'ftyp' || header == 'mdat') return 'm4a';
+    }
+    // Raw ADTS AAC begins with a 0xFFFx sync word.
+    if (bytes.length >= 2 && bytes[0] == 0xFF && (bytes[1] & 0xF0) == 0xF0) {
+      return 'aac';
+    }
+    // Default to the MP4 container, which is what this app records.
+    return 'm4a';
+  }
+
   Future<File> writeBytesToTempFile(Uint8List bytes, String filename) async {
     final tempDir = await getTemporaryDirectory();
     final file = File('${tempDir.path}/$filename');
@@ -232,10 +252,11 @@ class _AudioMessagePlayerWidgetState extends State<AudioMessagePlayerWidget> {
             throw Exception('Audio bytes are empty');
           }
 
-          // Use .aac extension for consistency (content is AAC)
+          // Match the extension to the real container (AAC-in-MP4 → .m4a) so
+          // iOS AVPlayer can decode it.
           final audioFile = await writeBytesToTempFile(
             widget.mediaBytes!,
-            'chat_audio_${DateTime.now().millisecondsSinceEpoch}.aac',
+            'chat_audio_${DateTime.now().millisecondsSinceEpoch}.${_extensionForAudio(widget.mediaBytes!)}',
           );
           audioPath = audioFile.path;
 
@@ -314,10 +335,11 @@ class _AudioMessagePlayerWidgetState extends State<AudioMessagePlayerWidget> {
               // Continue anyway - might still work
             }
 
-            // Use .aac extension for consistency (content is AAC)
+            // Match the extension to the real container (AAC-in-MP4 → .m4a) so
+            // iOS AVPlayer can decode it.
             final audioFile = await writeBytesToTempFile(
               bytes,
-              'chat_audio_url_${DateTime.now().millisecondsSinceEpoch}.aac',
+              'chat_audio_url_${DateTime.now().millisecondsSinceEpoch}.${_extensionForAudio(bytes)}',
             );
             audioPath = audioFile.path;
 

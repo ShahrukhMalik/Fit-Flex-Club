@@ -137,8 +137,11 @@ class PlatformDialog {
       return showGeneralDialog(
         context: context,
         barrierDismissible: barrierDismissible,
-        // barrierLabel:
-        //     MaterialLocalizations.of(context).modalBarrierDismissLabel,
+        // showGeneralDialog asserts a non-null barrierLabel whenever
+        // barrierDismissible is true; without it every iOS showCustomDialog call
+        // throws and no dialog appears.
+        barrierLabel:
+            MaterialLocalizations.of(context).modalBarrierDismissLabel,
         pageBuilder: (BuildContext context, __, _) {
           if (onlyUseContent ?? false) {
             return Padding(
