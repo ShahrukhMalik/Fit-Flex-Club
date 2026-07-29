@@ -22,6 +22,16 @@ class PostAnnouncementError extends PostAnnouncementState {
 
 class MediaPickerInitial extends PostAnnouncementState {}
 
+/// Media selection failed (e.g. permission denied or the file could not be
+/// read). Carries a user-facing, recoverable message.
+class MediaPickerError extends PostAnnouncementState {
+  final String message;
+  const MediaPickerError(this.message);
+
+  @override
+  List<Object> get props => [message];
+}
+
 class MediaPicked extends PostAnnouncementState {
   /// In-memory bytes (used for images). Null for video, which is streamed by
   /// [path] to avoid loading the whole file into memory.

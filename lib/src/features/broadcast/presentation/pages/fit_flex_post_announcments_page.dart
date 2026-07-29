@@ -248,6 +248,16 @@ class _FitFlexPostAnnouncmentsPageState
           );
         }
 
+        if (state is MediaPickerError) {
+          // Media selection failed (e.g. permission denied). Surface a
+          // recoverable message; no draft is posted.
+          PlatformDialog.showAlertDialog(
+            context: context,
+            title: "Add media",
+            message: state.message,
+          );
+        }
+
         if (state is PostAnnouncementComplete) {
           context.pop();
           context.pop();

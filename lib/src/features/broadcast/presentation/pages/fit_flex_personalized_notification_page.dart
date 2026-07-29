@@ -65,8 +65,8 @@ class _EnhancedFcmFormState extends State<EnhancedFcmForm> {
       } else {
         await context.read<SendNotificationCubit>().sendNotification(
               NotificationEntity(
-                notificationTitle: _titleController.text,
-                notificationBody: _bodyController.text,
+                notificationTitle: _titleController.text.trim(),
+                notificationBody: _bodyController.text.trim(),
                 selectedClients: selectedClientsNotifier.value,
               ),
             );
@@ -212,8 +212,9 @@ class _EnhancedFcmFormState extends State<EnhancedFcmForm> {
                       hint: 'e.g. New program is live',
                       icon: Icons.title_rounded,
                     ),
-                    validator: (val) =>
-                        val == null || val.isEmpty ? 'Enter a title' : null,
+                    validator: (val) => val == null || val.trim().isEmpty
+                        ? 'Enter a title'
+                        : null,
                   ),
                   const SizedBox(height: FitFlexTokens.space12),
                   TextFormField(
@@ -227,8 +228,9 @@ class _EnhancedFcmFormState extends State<EnhancedFcmForm> {
                       icon: Icons.message_rounded,
                       alignLabelWithHint: true,
                     ),
-                    validator: (val) =>
-                        val == null || val.isEmpty ? 'Enter a message' : null,
+                    validator: (val) => val == null || val.trim().isEmpty
+                        ? 'Enter a message'
+                        : null,
                   ),
                   const SizedBox(height: FitFlexTokens.space24),
                   BlocConsumer<SendNotificationCubit, SendNotificationState>(

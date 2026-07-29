@@ -40,9 +40,13 @@ class CupertinoWorkoutBottomSheet extends StatelessWidget {
         const SizedBox(height: 20),
         CupertinoButton.filled(
           onPressed: () {
-            if (controller.text.isEmpty) {
+            // Trim first so a whitespace-only name ("   ") is also rejected,
+            // then persist the trimmed value.
+            final trimmed = controller.text.trim();
+            if (trimmed.isEmpty) {
               Fluttertoast.showToast(msg: 'Please enter the name.');
             } else {
+              controller.text = trimmed;
               Navigator.pop(context);
             }
           },

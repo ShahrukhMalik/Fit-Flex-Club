@@ -474,6 +474,21 @@ class _FitFlexClubCreateWorkoutPlanPageState
   }
 
   void _onSubmit(ConcludeEvent event) {
+    // Safety net for the plan name: the name dialog validates on Save, but it
+    // can be dismissed with the system back button leaving an empty name. Block
+    // create/update here (only when actually submitting) and re-prompt.
+    if (event == ConcludeEvent.submit &&
+        _workoutPlanBp.value.name.trim().isEmpty) {
+      PlatformDialog.showAlertDialog(
+        context: context,
+        title: "Add Workout Plan",
+        message: "Please enter a name for your workout program before saving.",
+        confirmText: 'Add name',
+        onConfirm: () => _show(context),
+      );
+      return;
+    }
+
     final bool isFirstWeekIsComplete = _isFirstWeekValid(_weeks.value);
 
     if (isFirstWeekIsComplete) {
@@ -574,7 +589,7 @@ class _FitFlexClubCreateWorkoutPlanPageState
         context: context,
         title: "Add Workout Plan",
         message: event == ConcludeEvent.submit
-            ? "You haven't completed setting up your workout program, want to exit?"
+            ? "Add at least one exercise to every day of the first week before saving. Exit without saving?"
             : "You haven't completed setting up your workout program, if you continue your progress will be lost.",
         cancelText: event == ConcludeEvent.submit ? 'No' : 'Cancel',
         onCancel: () {
@@ -882,25 +897,65 @@ class _DietPlanWidgetState extends State<DietPlanWidget> {
     _workout.value = widget.workoutPlanModel.value;
   }
 
-  Future<String?> _pickAndConvertPdfToBase64() async {
+  // Firestore rejects documents larger than 1 MB and base64 inflates the raw
+  // bytes by ~33%, so cap the source PDF well below that to leave room for the
+  // rest of the plan document.
+  static const int _maxDietPdfBytes = 700 * 1024;
+
+  /// Result of picking a diet PDF. Exactly one of the flags/values is set:
+  /// - [cancelled] when the user dismissed the picker (no change should happen),
+  /// - [error] with a message when the file is unusable (unsupported/too large),
+  /// - [base64] with the encoded PDF on success.
+  Future<({bool cancelled, String? base64, String? error})>
+      _pickAndConvertPdfToBase64() async {
     try {
       FilePickerResult? result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
         allowedExtensions: ['pdf'],
       );
 
-      if (result != null) {
-        File file = File(result.files.single.path!);
-        List<int> fileBytes = await file.readAsBytes();
-        String base64String = base64Encode(fileBytes);
-        return base64String;
-      } else {
-        // User canceled the picker
-        return null;
+      // User cancelled the picker: this is not an error and must not change
+      // the existing diet plan.
+      if (result == null || result.files.isEmpty) {
+        return (cancelled: true, base64: null, error: null);
       }
+
+      final path = result.files.single.path;
+      if (path == null || !path.toLowerCase().endsWith('.pdf')) {
+        return (
+          cancelled: false,
+          base64: null,
+          error: "Unsupported file. Please choose a PDF."
+        );
+      }
+
+      final file = File(path);
+      final fileBytes = await file.readAsBytes();
+
+      if (fileBytes.isEmpty) {
+        return (
+          cancelled: false,
+          base64: null,
+          error: "This PDF could not be read. Please try another file."
+        );
+      }
+
+      if (fileBytes.length > _maxDietPdfBytes) {
+        return (
+          cancelled: false,
+          base64: null,
+          error: "PDF is too large (max 700 KB). Please choose a smaller file."
+        );
+      }
+
+      return (cancelled: false, base64: base64Encode(fileBytes), error: null);
     } catch (e) {
       print("Error picking file: $e");
-      return null;
+      return (
+        cancelled: false,
+        base64: null,
+        error: "Could not read the selected file. Please try again."
+      );
     }
   }
 
@@ -947,14 +1002,19 @@ class _DietPlanWidgetState extends State<DietPlanWidget> {
                           PlatformBottomSheet.show(
                             context,
                             onUpload: () async {
-                              final dietPlanBase64 =
+                              final result =
                                   await _pickAndConvertPdfToBase64();
-                              if (dietPlanBase64 != null) {
+                              // Cancellation makes no change and shows nothing;
+                              // leave the options sheet open.
+                              if (result.cancelled) {
+                                return;
+                              }
+                              if (result.base64 != null) {
                                 widget.workoutPlanModel.value = widget
                                     .workoutPlanModel.value!
-                                    .copyWith(dietPlanBase64: dietPlanBase64);
+                                    .copyWith(dietPlanBase64: result.base64);
                                 _workout.value = _workout.value!
-                                    .copyWith(dietPlanBase64: dietPlanBase64);
+                                    .copyWith(dietPlanBase64: result.base64);
                                 widget.onEdit();
                                 context.pop();
                                 Fluttertoast.showToast(
@@ -968,7 +1028,8 @@ class _DietPlanWidgetState extends State<DietPlanWidget> {
                                 );
                               } else {
                                 Fluttertoast.showToast(
-                                  msg: "File type is not supported",
+                                  msg: result.error ??
+                                      "File type is not supported",
                                   backgroundColor: FitFlexTokens.coral,
                                   textColor:
                                       FitFlexTokens.ink,
@@ -1037,18 +1098,22 @@ class _DietPlanWidgetState extends State<DietPlanWidget> {
                           foregroundColor: FitFlexTokens.ink,
                         ),
                         onPressed: () async {
-                          final dietPlanBase64 =
-                              await _pickAndConvertPdfToBase64();
-                          if (dietPlanBase64 != null) {
+                          final result = await _pickAndConvertPdfToBase64();
+                          // Cancellation makes no change and shows nothing.
+                          if (result.cancelled) {
+                            return;
+                          }
+                          if (result.base64 != null) {
                             widget.workoutPlanModel.value = widget
                                 .workoutPlanModel.value!
-                                .copyWith(dietPlanBase64: dietPlanBase64);
+                                .copyWith(dietPlanBase64: result.base64);
                             _workout.value = _workout.value!
-                                .copyWith(dietPlanBase64: dietPlanBase64);
+                                .copyWith(dietPlanBase64: result.base64);
                             widget.onEdit();
                           } else {
                             Fluttertoast.showToast(
-                              msg: "File type is not supported",
+                              msg:
+                                  result.error ?? "File type is not supported",
                               backgroundColor: FitFlexTokens.coral,
                               textColor: FitFlexTokens.ink,
                               fontSize: 18,

@@ -42,34 +42,50 @@ class PostAnnouncementCubit extends Cubit<PostAnnouncementState> {
   }
 
   Future<void> pickImage() async {
-    // Request a JPEG-quality rendition on iOS. The original asset can be HEIC
-    // or HDR/wide-gamut, which `Image.memory` may render with inverted-looking
-    // colours in the composer preview on some iOS versions.
-    file = await _picker.pickImage(
-      source: ImageSource.gallery,
-      imageQuality: 95,
-    );
-    if (file != null) {
-      emit(
-        MediaPicked(
-          await file!.readAsBytes(),
-          MediaType.image,
-          path: file!.path,
-        ),
+    try {
+      // Request a JPEG-quality rendition on iOS. The original asset can be HEIC
+      // or HDR/wide-gamut, which `Image.memory` may render with inverted-looking
+      // colours in the composer preview on some iOS versions.
+      file = await _picker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 95,
       );
-    } else {
-      emit(MediaPickerInitial());
+      if (file != null) {
+        emit(
+          MediaPicked(
+            await file!.readAsBytes(),
+            MediaType.image,
+            path: file!.path,
+          ),
+        );
+      } else {
+        // User cancelled the picker: no change.
+        emit(MediaPickerInitial());
+      }
+    } catch (e) {
+      // e.g. photo-library permission denied/restricted. Give a recoverable
+      // message instead of an unhandled exception.
+      emit(const MediaPickerError(
+        "Couldn't open your photos. Check photo permission in Settings and try again.",
+      ));
     }
   }
 
   Future<void> pickVideo() async {
-    file = await _picker.pickVideo(source: ImageSource.gallery);
-    if (file != null) {
-      // Carry the file path instead of the bytes: video is streamed to storage
-      // via putFile, so we never hold the whole file in memory.
-      emit(MediaPicked(null, MediaType.video, path: file!.path));
-    } else {
-      emit(MediaPickerInitial());
+    try {
+      file = await _picker.pickVideo(source: ImageSource.gallery);
+      if (file != null) {
+        // Carry the file path instead of the bytes: video is streamed to
+        // storage via putFile, so we never hold the whole file in memory.
+        emit(MediaPicked(null, MediaType.video, path: file!.path));
+      } else {
+        // User cancelled the picker: no change.
+        emit(MediaPickerInitial());
+      }
+    } catch (e) {
+      emit(const MediaPickerError(
+        "Couldn't open your videos. Check permission in Settings and try again.",
+      ));
     }
   }
 }

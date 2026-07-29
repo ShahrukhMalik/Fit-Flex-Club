@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fluttertoast/fluttertoast.dart';
 
 class MaterialWorkoutBottomSheet extends StatelessWidget {
   final TextEditingController controller;
@@ -37,7 +38,15 @@ class MaterialWorkoutBottomSheet extends StatelessWidget {
             const SizedBox(height: 20),
             ElevatedButton(
               onPressed: () {
-                print("Workout Name: ${controller.text}");
+                // Reject empty or whitespace-only names, and persist the
+                // trimmed value so a name is never just spaces.
+                final trimmed = controller.text.trim();
+                if (trimmed.isEmpty) {
+                  Fluttertoast.showToast(
+                      msg: 'Please enter a workout program name.');
+                  return;
+                }
+                controller.text = trimmed;
                 Navigator.of(context).pop();
               },
               child: const Text("Save"),

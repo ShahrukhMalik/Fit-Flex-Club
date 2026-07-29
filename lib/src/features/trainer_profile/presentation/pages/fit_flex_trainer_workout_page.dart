@@ -102,9 +102,21 @@ class _WorkoutProgramsOverviewState extends State<WorkoutProgramsOverview> {
           IconButton(
             visualDensity: VisualDensity.compact,
             onPressed: () {
-              context.read<WorkoutManagementBloc>().add(
-                    DeleteWorkoutPlanEvent(workoutPlan: program),
-                  );
+              // Deleting a plan is destructive and irreversible, so confirm
+              // before dispatching the delete.
+              PlatformDialog.showAlertDialog(
+                context: context,
+                title: "Delete Workout Plan",
+                message:
+                    'Delete "${program.name}"? This cannot be undone.',
+                cancelText: 'Cancel',
+                confirmText: 'Delete',
+                onConfirm: () {
+                  context.read<WorkoutManagementBloc>().add(
+                        DeleteWorkoutPlanEvent(workoutPlan: program),
+                      );
+                },
+              );
             },
             style: IconButton.styleFrom(
               backgroundColor: FitFlexTokens.errorTint,

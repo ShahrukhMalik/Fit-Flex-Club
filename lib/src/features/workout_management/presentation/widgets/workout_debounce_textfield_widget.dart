@@ -2,14 +2,17 @@ import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 class DebouncedTextField extends StatefulWidget {
   final TextEditingController controller;
   final Function(String) onChanged;
+  final List<TextInputFormatter>? inputFormatters;
   const DebouncedTextField({
     super.key,
     required this.controller,
     required this.onChanged,
+    this.inputFormatters,
   });
 
   @override
@@ -55,6 +58,7 @@ class _DebouncedTextFieldState extends State<DebouncedTextField> {
         controller: widget.controller,
         onChanged: _onTextChanged,
         textAlign: TextAlign.center,
+        inputFormatters: widget.inputFormatters,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         cursorColor: FitFlexTokens.peachDeep,
         style: FitFlexTokens.bodyStrong,

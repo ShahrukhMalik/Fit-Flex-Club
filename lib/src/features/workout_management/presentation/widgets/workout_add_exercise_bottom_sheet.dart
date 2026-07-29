@@ -10,6 +10,7 @@ import 'package:fit_flex_club/src/features/workout_management/presentation/widge
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:gif/gif.dart';
@@ -302,6 +303,9 @@ class _FitFlexAddExercisePageState extends State<FitFlexAddExercisePage>
   Widget _buildRepsField(SetModel set) {
     return DebouncedTextField(
       controller: _controllers['${set.id}_reps']!,
+      // Reps are positive whole numbers only: block minus signs, decimals and
+      // any non-digit so a negative or zero-only value can never be entered.
+      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
       onChanged: (value) {
         _editSet(SetModel(
           exerciseId: set.exerciseId,
@@ -316,6 +320,12 @@ class _FitFlexAddExercisePageState extends State<FitFlexAddExercisePage>
   Widget _buildWeightField(SetModel set) {
     return DebouncedTextField(
       controller: _controllers['${set.id}_weight']!,
+      // Weight is a positive decimal: allow only digits and a dot, so a minus
+      // sign (negative weight) can never be typed. A stray second dot makes
+      // the value unparseable and is rejected by the > 0 check on submit.
+      inputFormatters: [
+        FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+      ],
       onChanged: (value) {
         _editSet(SetModel(
           exerciseId: set.exerciseId,
@@ -330,6 +340,8 @@ class _FitFlexAddExercisePageState extends State<FitFlexAddExercisePage>
   Widget _buildDurationField(SetModel set) {
     return DebouncedTextField(
       controller: _controllers['${set.id}_duration']!,
+      // Duration (minutes) is a positive whole number only.
+      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
       onChanged: (value) {
         _editSet(
           SetModel(
@@ -552,9 +564,10 @@ class _FitFlexAddExercisePageState extends State<FitFlexAddExercisePage>
       }
     } else {
       if (widget.reps && !widget.weight) {
-        if (sets.value.first.targetReps == null) {
+        final reps = sets.value.first.targetReps;
+        if (reps == null || reps <= 0) {
           Fluttertoast.showToast(
-            msg: "Please input reps for the first set",
+            msg: "Please enter reps greater than 0 for the first set",
             backgroundColor: FitFlexTokens.errorTextDeep,
             textColor: FitFlexTokens.peach,
           );
@@ -564,10 +577,11 @@ class _FitFlexAddExercisePageState extends State<FitFlexAddExercisePage>
       }
 
       if (widget.reps && widget.weight) {
-        if (sets.value.first.targetReps == null ||
-            sets.value.first.targetWeight == null) {
+        final reps = sets.value.first.targetReps;
+        final weight = sets.value.first.targetWeight;
+        if (reps == null || reps <= 0 || weight == null || weight <= 0) {
           Fluttertoast.showToast(
-            msg: "Please input reps and sets for the first set",
+            msg: "Please enter reps and weight greater than 0 for the first set",
             backgroundColor: FitFlexTokens.errorTextDeep,
             textColor: FitFlexTokens.peach,
           );
