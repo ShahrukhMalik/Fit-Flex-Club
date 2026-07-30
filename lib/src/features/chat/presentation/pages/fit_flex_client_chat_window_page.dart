@@ -56,7 +56,9 @@ class _FitFlexClientChatWindowPageState
 
     _messageController.addListener(
       () {
-        if (_messageController.text.isEmpty) {
+        // Trim so a whitespace-only draft ("   ") keeps the mic icon and does
+        // not surface the send button.
+        if (_messageController.text.trim().isEmpty) {
           showMessageSendIcon.value = false;
         } else {
           showMessageSendIcon.value = true;
@@ -441,7 +443,8 @@ class _FitFlexClientChatWindowPageState
                                 child: AppTextFields.prefixSuffixTextField(
                                   usePadding: true,
                                   onFieldSubmitted: (message) {
-                                    if (_messageController.text.isNotEmpty) {
+                                    final trimmed = message.trim();
+                                    if (trimmed.isNotEmpty) {
                                       context
                                           .read<SendMessageCubit>()
                                           .sendMessage(
@@ -449,7 +452,7 @@ class _FitFlexClientChatWindowPageState
                                               id: '',
                                               chatId: chat!.id,
                                               senderId: currentUserId ?? '',
-                                              messageText: message,
+                                              messageText: trimmed,
                                               timestamp: DateTime.now(),
                                               type: MessageType.text,
                                               sentTo: [],
@@ -510,7 +513,9 @@ class _FitFlexClientChatWindowPageState
                               if (showMessageIcon) {
                                 return InkWell(
                                   onTap: () {
-                                    if (_messageController.text.isNotEmpty) {
+                                    if (_messageController.text
+                                        .trim()
+                                        .isNotEmpty) {
                                       context
                                           .read<SendMessageCubit>()
                                           .sendMessage(

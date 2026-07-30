@@ -1,7 +1,11 @@
+import 'dart:convert';
+
+import 'package:fit_flex_club/src/core/common/services/service_locator.dart';
 import 'package:fit_flex_club/src/core/common/theme/app_tokens.dart';
 import 'package:fit_flex_club/src/core/common/widgets/fit_flex_header.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_dialog.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_textfields.dart';
+import 'package:fit_flex_club/src/core/util/sharedpref/shared_prefs_util.dart';
 import 'package:fit_flex_club/src/features/workout_history/presentation/bloc/workout_history_bloc.dart';
 import 'package:fit_flex_club/src/features/workout_management/data/models/day_model.dart';
 import 'package:fit_flex_club/src/features/workout_management/data/models/exercise_gif_model.dart';
@@ -13,6 +17,7 @@ import 'package:fit_flex_club/src/features/workout_management/presentation/bloc/
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gif/gif.dart';
 import 'package:go_router/go_router.dart';
@@ -39,6 +44,17 @@ class FitFlexWorkoutTrackerPage extends StatefulWidget {
 class _FitFlexWorkoutTrackerPageState extends State<FitFlexWorkoutTrackerPage>
     with WidgetsBindingObserver {
   bool isKeyboardVisible = false;
+
+  /// Stable key for the in-progress draft of this exercise. `exercise.id` is
+  /// unique per plan/day/exercise, so drafts for different exercises never
+  /// collide.
+  String get _draftKey => 'workout_set_draft_${widget.exercise.id}';
+
+  /// Clears the persisted draft once it is no longer needed — after a
+  /// successful save or when the user explicitly discards their progress.
+  void _clearDraft() {
+    getIt<SharedPrefsUtil>().removeString(_draftKey);
+  }
 
   @override
   void initState() {
@@ -74,7 +90,10 @@ class _FitFlexWorkoutTrackerPageState extends State<FitFlexWorkoutTrackerPage>
           "Progress is not saved, if you continue your progress will be lost.",
       cancelText: 'Cancel',
       confirmText: 'Continue',
-      onConfirm: () => context.pop(),
+      onConfirm: () {
+        _clearDraft();
+        context.pop();
+      },
     );
   }
 
@@ -235,6 +254,8 @@ class _FitFlexWorkoutTrackerPageState extends State<FitFlexWorkoutTrackerPage>
                     );
                   }
                   if (state is LogWorkoutHistoryComplete) {
+                    // Progress is safely in history now — drop the local draft.
+                    _clearDraft();
                     context.pop();
                     context.pop(
                       widget.exercise.copyWith(completed: true),
@@ -242,8 +263,11 @@ class _FitFlexWorkoutTrackerPageState extends State<FitFlexWorkoutTrackerPage>
                   }
                 },
                 child: SetTrakerWidget(
+                  draftKey: _draftKey,
                   showSubmit: !isKeyboardVisible,
                   onConfirmExit: () {
+                    // User chose to discard — remove the saved draft.
+                    _clearDraft();
                     context.pop(widget.exercise.copyWith(completed: false));
                   },
                   onSubmit: (sets) {
@@ -469,6 +493,10 @@ class SetTrakerWidget extends StatefulWidget {
   final bool showTime;
   final Function(List<SetModel> sets) onSubmit;
   final VoidCallback onConfirmExit;
+
+  /// SharedPrefs key under which in-progress actuals are persisted so the
+  /// session survives the app being killed mid-workout.
+  final String draftKey;
   const SetTrakerWidget({
     super.key,
     required this.sets,
@@ -478,6 +506,7 @@ class SetTrakerWidget extends StatefulWidget {
     required this.showTime,
     required this.onSubmit,
     required this.onConfirmExit,
+    required this.draftKey,
   });
 
   @override
@@ -487,6 +516,7 @@ class SetTrakerWidget extends StatefulWidget {
 
 class _SetTrakerWidgetState extends State<SetTrakerWidget> {
   final ValueNotifier<List<SetModel>?> _sets = ValueNotifier(null);
+  final SharedPrefsUtil _prefs = getIt<SharedPrefsUtil>();
 
   void _updateSets(SetModel set) {
     final existingSets = _sets.value;
@@ -503,12 +533,61 @@ class _SetTrakerWidgetState extends State<SetTrakerWidget> {
         }
       },
     ).toList();
+    _persistDraft();
   }
 
   @override
   void initState() {
     super.initState();
-    _sets.value = widget.sets;
+    // Restore any actuals entered before the app was killed/backgrounded so
+    // the user doesn't lose an in-progress workout.
+    _sets.value = _restoreDraft(widget.sets);
+  }
+
+  /// Overlays persisted actual values onto the plan's target sets. Returns the
+  /// originals unchanged if there is no draft or it can't be parsed.
+  List<SetModel> _restoreDraft(List<SetModel> original) {
+    final raw = _prefs.getString(widget.draftKey);
+    if (raw == null) return original;
+    try {
+      final Map<String, dynamic> saved =
+          json.decode(raw) as Map<String, dynamic>;
+      return original.map((set) {
+        final entry = saved[set.id];
+        if (entry is! Map) return set;
+        final timeSec = entry['timeSec'] as int?;
+        return set.copyWith(
+          actualReps: entry['reps'] as int?,
+          actualWeight: (entry['weight'] as num?)?.toDouble(),
+          actualTime: timeSec != null ? Duration(seconds: timeSec) : null,
+        );
+      }).toList();
+    } catch (_) {
+      return original;
+    }
+  }
+
+  /// Writes the current actuals to SharedPrefs. Sets with no entered progress
+  /// are omitted; an empty draft removes the key entirely.
+  void _persistDraft() {
+    final sets = _sets.value;
+    if (sets == null) return;
+    final Map<String, dynamic> data = {
+      for (final s in sets)
+        if ((s.actualReps ?? 0) > 0 ||
+            (s.actualWeight ?? 0) > 0 ||
+            (s.actualTime?.inSeconds ?? 0) > 0)
+          s.id: {
+            'reps': s.actualReps,
+            'weight': s.actualWeight,
+            'timeSec': s.actualTime?.inSeconds,
+          },
+    };
+    if (data.isEmpty) {
+      _prefs.removeString(widget.draftKey);
+    } else {
+      _prefs.setString(widget.draftKey, json.encode(data));
+    }
   }
 
   String formatDuration(Duration duration) {
@@ -708,7 +787,15 @@ class _SetTrakerWidgetState extends State<SetTrakerWidget> {
               if (widget.showWeight)
                 _buildInput(
                   label: 'Weight (kg)',
-                  keyboardType: TextInputType.number,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  // Positive decimal only — no minus sign.
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*')),
+                  ],
+                  initialValue: (set.actualWeight ?? 0) > 0
+                      ? '${set.actualWeight}'
+                      : null,
                   onChanged: (p0) => _updateSets(
                     set.copyWith(actualWeight: double.tryParse(p0)),
                   ),
@@ -719,6 +806,9 @@ class _SetTrakerWidgetState extends State<SetTrakerWidget> {
                 _buildInput(
                   label: 'Reps',
                   keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  initialValue:
+                      (set.actualReps ?? 0) > 0 ? '${set.actualReps}' : null,
                   onChanged: (p0) => _updateSets(
                     set.copyWith(actualReps: int.tryParse(p0)),
                   ),
@@ -727,6 +817,10 @@ class _SetTrakerWidgetState extends State<SetTrakerWidget> {
                 _buildInput(
                   label: 'Duration (min)',
                   keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  initialValue: (set.actualTime?.inMinutes ?? 0) > 0
+                      ? '${set.actualTime!.inMinutes}'
+                      : null,
                   onChanged: (p0) {
                     final input = int.tryParse(p0) ?? 0;
                     _updateSets(
@@ -756,6 +850,8 @@ class _SetTrakerWidgetState extends State<SetTrakerWidget> {
     required String label,
     required TextInputType keyboardType,
     required void Function(String) onChanged,
+    String? initialValue,
+    List<TextInputFormatter>? inputFormatters,
   }) {
     return Expanded(
       child: Column(
@@ -774,6 +870,8 @@ class _SetTrakerWidgetState extends State<SetTrakerWidget> {
               color: FitFlexTokens.ink,
               fontWeight: FontWeight.w600,
             ),
+            initialValue: initialValue,
+            textInputFormatter: inputFormatters,
             keyboardType: keyboardType,
             onChanged: onChanged,
             border: OutlineInputBorder(
