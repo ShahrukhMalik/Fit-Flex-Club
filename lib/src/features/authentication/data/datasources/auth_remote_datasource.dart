@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:developer' as developer;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -141,18 +142,46 @@ class AuthRemoteDatasourceImpl implements AuthRemoteDatasource {
       .handleError((error) => ServerException(errorMessage: error));
   @override
   Future<void>? forgotPassword(AuthEntity authEntity) async {
+    const tag = 'FORGOT_PASSWORD';
+    final email = authEntity.email?.trim();
+    developer.log(
+      'Requesting reset for: "$email" | '
+      'firebaseUser=${auth.currentUser?.email ?? "none"} | '
+      'authDomain=${auth.app.options.projectId}',
+      name: tag,
+    );
     try {
-      if (authEntity.email == null) {
+      if (email == null || email.isEmpty) {
         throw ServerException(
           errorMessage: "Invalid email or password!, cannot be null or empty",
         );
-      } else {
-        await auth.sendPasswordResetEmail(email: authEntity.email!);
       }
-    } on FirebaseAuthException catch (err) {
+
+      await auth.sendPasswordResetEmail(email: email);
+      developer.log(
+        'sendPasswordResetEmail returned OK for "$email"',
+        name: tag,
+      );
+    } on FirebaseAuthException catch (err, st) {
+      developer.log(
+        'FirebaseAuthException code=${err.code} message=${err.message}',
+        name: tag,
+        error: err,
+        stackTrace: st,
+      );
       throw ServerException(
         errorMessage: err.message ?? "Something Went Wrong!",
       );
+    } catch (err, st) {
+      // Anything non-Firebase (reCAPTCHA/App Check/network) was previously
+      // swallowed and reported as success. Surface it.
+      developer.log(
+        'Non-Firebase error: ${err.runtimeType} -> $err',
+        name: tag,
+        error: err,
+        stackTrace: st,
+      );
+      throw ServerException(errorMessage: err.toString());
     }
   }
 

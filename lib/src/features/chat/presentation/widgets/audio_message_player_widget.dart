@@ -30,7 +30,8 @@ class AudioMessagePlayerWidget extends StatefulWidget {
       _AudioMessagePlayerWidgetState();
 }
 
-class _AudioMessagePlayerWidgetState extends State<AudioMessagePlayerWidget> {
+class _AudioMessagePlayerWidgetState extends State<AudioMessagePlayerWidget>
+    with WidgetsBindingObserver {
   ManagedAudioPlayer? _managedPlayer;
   Source? _currentSource; // Store the source so we can replay it
   final ValueNotifier<Duration> _duration = ValueNotifier(Duration.zero);
@@ -46,12 +47,25 @@ class _AudioMessagePlayerWidgetState extends State<AudioMessagePlayerWidget> {
   @override
   void initState() {
     super.initState();
+    // Observe app lifecycle so playback is paused when the app is backgrounded.
+    WidgetsBinding.instance.addObserver(this);
     // Lazy initialization: Do not create player here.
     // Player will be created when user taps Play.
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Pause audio when the app leaves the foreground so it doesn't keep
+    // playing in the background.
+    if (state != AppLifecycleState.resumed && _isPlaying.value) {
+      AudioPlayerManager().pauseCurrent();
+    }
+    super.didChangeAppLifecycleState(state);
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _positionSubscription?.cancel();
     _positionSubscription = null;
     _durationSubscription?.cancel();
@@ -67,8 +81,14 @@ class _AudioMessagePlayerWidgetState extends State<AudioMessagePlayerWidget> {
 
     if (_managedPlayer != null) {
       try {
+        final player = _managedPlayer!.player;
         AudioPlayerManager().unregisterPlayer(_managedPlayer!.id);
-        _managedPlayer!.player.dispose();
+        // Stop and release the native session BEFORE disposing. Disposing an
+        // audioplayers player without stopping first can leave the audio
+        // playing in the background after the widget/page is gone.
+        player.stop();
+        player.release();
+        player.dispose();
       } catch (e) {
         // Ignore dispose errors
       }

@@ -304,6 +304,7 @@ class AppTextFields {
     TextEditingController? controller,
     void Function(String)? onChanged,
     void Function(String)? onFieldSubmitted,
+    String? Function(String?)? validator,
   }) {
     if (Platform.isIOS) {
       if (usePadding) {
@@ -352,12 +353,7 @@ class AppTextFields {
         return CupertinoTextFormFieldRow(
           autovalidateMode: AutovalidateMode.onUserInteraction,
           onFieldSubmitted: onFieldSubmitted,
-          validator: (value) {
-            // if (value == null || value.isEmpty) {
-            //   return 'Please enter weight';
-            // }
-            return null;
-          },
+          validator: validator,
           style: style ?? const TextStyle(fontSize: 16),
           keyboardType: keyboardType,
           controller: controller,
@@ -393,7 +389,7 @@ class AppTextFields {
             child: TextFormField(
               autovalidateMode: AutovalidateMode.onUserInteraction,
               onFieldSubmitted: onFieldSubmitted,
-              validator: (value) => null,
+              validator: validator,
               style: style,
               controller: controller,
               keyboardType: keyboardType,

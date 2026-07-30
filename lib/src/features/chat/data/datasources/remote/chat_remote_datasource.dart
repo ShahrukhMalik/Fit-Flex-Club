@@ -199,6 +199,14 @@ class ChatRemoteDatasourceImpl extends ChatRemoteDatasource {
           .collection('messages')
           .orderBy('timestamp', descending: false) // Optional: sort messages
           .snapshots()
+          // On a slow network Firestore first emits an empty snapshot from the
+          // local cache before the server responds. Skip those empty cached
+          // emissions so the UI keeps showing its loading state instead of
+          // flashing "No messages yet..". Once we have any docs, or the server
+          // confirms the chat is genuinely empty (not from cache), we emit.
+          .where((querySnapshot) =>
+              querySnapshot.docs.isNotEmpty ||
+              !querySnapshot.metadata.isFromCache)
           .map((querySnapshot) => querySnapshot.docs
               .map((doc) => MessageModel.fromMap(doc.id, doc.data()))
               .toList());

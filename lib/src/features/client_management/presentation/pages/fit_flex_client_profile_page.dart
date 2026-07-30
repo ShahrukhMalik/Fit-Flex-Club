@@ -437,6 +437,26 @@ class _WeightTrackerScreenState extends State<WeightTrackerScreen> {
   final ValueNotifier<bool> isWeightConfirmed = ValueNotifier(false);
   ValueNotifier<List<ClientWeightEntity>?> weights = ValueNotifier(null);
 
+  /// Validates a body-weight entry (in kg). Rejects empty, non-numeric,
+  /// zero/negative, and physiologically implausible (extreme) values.
+  static String? _validateWeightKg(String? value) {
+    final text = value?.trim() ?? '';
+    if (text.isEmpty) {
+      return 'Please enter your weight';
+    }
+    final weight = double.tryParse(text);
+    if (weight == null) {
+      return 'Enter a valid number';
+    }
+    if (weight <= 0) {
+      return 'Weight must be greater than 0';
+    }
+    if (weight > 500) {
+      return 'Enter a weight below 500 kg';
+    }
+    return null;
+  }
+
   bool _allowToAddWeight() {
     if ((weights.value?.isEmpty ?? true)) return true;
     final weightWithTodaysDate = weights.value?.any(
@@ -594,39 +614,34 @@ class _WeightTrackerScreenState extends State<WeightTrackerScreen> {
                                         onPressed: !weightConfirmed
                                             ? null
                                             : () {
-                                                if (_formKey.currentState
+                                                if (!(_formKey.currentState
                                                         ?.validate() ??
-                                                    false) {
-                                                  if (weightController
-                                                      .text.isNotEmpty) {
-                                                    context
-                                                        .read<
-                                                            ClientweightsCubit>()
-                                                        .addClientWeight(
-                                                          ClientWeightEntity(
-                                                            clientId: getIt<
-                                                                    FirebaseAuth>()
+                                                    false)) {
+                                                  return;
+                                                }
+                                                final weightInKg =
+                                                    double.tryParse(
+                                                        weightController.text
+                                                            .trim());
+                                                if (weightInKg == null) {
+                                                  return;
+                                                }
+                                                context
+                                                    .read<ClientweightsCubit>()
+                                                    .addClientWeight(
+                                                      ClientWeightEntity(
+                                                        clientId:
+                                                            getIt<FirebaseAuth>()
                                                                 .currentUser!
                                                                 .uid,
-                                                            timeStamp: DateTime
-                                                                    .now()
-                                                                .millisecondsSinceEpoch,
-                                                            weightInKg: double.tryParse(
-                                                                    weightController
-                                                                        .text) ??
-                                                                0,
-                                                            weightInLb:
-                                                                convertLbToKgDouble(
-                                                              double.tryParse(
-                                                                    weightController
-                                                                        .text,
-                                                                  ) ??
-                                                                  0,
-                                                            ),
-                                                          ),
-                                                        );
-                                                  }
-                                                }
+                                                        timeStamp: DateTime.now()
+                                                            .millisecondsSinceEpoch,
+                                                        weightInKg: weightInKg,
+                                                        weightInLb:
+                                                            convertKgToLbDouble(
+                                                                weightInKg),
+                                                      ),
+                                                    );
                                               },
                                       )!;
                                     },
@@ -664,6 +679,7 @@ class _WeightTrackerScreenState extends State<WeightTrackerScreen> {
                                     keyboardType:
                                         TextInputType.numberWithOptions(
                                             decimal: true),
+                                    validator: _validateWeightKg,
                                     style: const TextStyle(
                                       color: FitFlexTokens.ink,
                                       fontSize: 18,

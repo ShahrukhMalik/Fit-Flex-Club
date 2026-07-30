@@ -81,28 +81,54 @@ class _VoiceRecorderWidgetState extends State<VoiceRecorderWidget>
     return "${dir.path}/voice_${DateTime.now().millisecondsSinceEpoch}.$ext";
   }
 
-  Future<bool> _startRecording() async {
-    // Skip permission on iOS simulator
-    if (!Platform.isIOS) {
-      var status = await Permission.microphone.status;
-      if (!status.isGranted) {
-        status = await Permission.microphone.request();
-        if (!status.isGranted) {
-          if (status.isPermanentlyDenied && mounted) {
-            PlatformDialog.showAlertDialog(
-              context: context,
-              title: "Microphone Permission",
-              message: "Enable microphone in settings to record audio.",
-              confirmText: "Settings",
-              cancelText: "Cancel",
-              onConfirm: openAppSettings,
-              onCancel: () => Navigator.of(context).pop(),
-            );
-          }
-          return false;
-        }
-      }
+  Future<bool> _ensureMicPermission() async {
+    var status = await Permission.microphone.status;
+
+    // Ask for permission if it hasn't been granted yet.
+    if (!status.isGranted && !status.isPermanentlyDenied) {
+      status = await Permission.microphone.request();
     }
+
+    if (status.isGranted) return true;
+
+    if (!mounted) return false;
+
+    // Denied or permanently denied: recording must not start, and the user
+    // needs a clear way to recover. iOS only shows the system prompt once, so
+    // a plain denial there is effectively permanent — route both to Settings.
+    if (status.isPermanentlyDenied ||
+        status.isRestricted ||
+        (Platform.isIOS && status.isDenied)) {
+      PlatformDialog.showAlertDialog(
+        context: context,
+        title: "Microphone Permission",
+        message:
+            "Microphone access is required to record voice messages. "
+            "Enable it in Settings to continue.",
+        confirmText: "Open Settings",
+        cancelText: "Cancel",
+        onConfirm: openAppSettings,
+        onCancel: () => Navigator.of(context).pop(),
+      );
+    } else {
+      // Plain denial where the system can still re-prompt next time.
+      PlatformDialog.showAlertDialog(
+        context: context,
+        title: "Microphone Permission",
+        message:
+            "Microphone access is needed to record voice messages. "
+            "Please allow it when prompted.",
+        confirmText: "OK",
+        onConfirm: () => Navigator.of(context).pop(),
+      );
+    }
+    return false;
+  }
+
+  Future<bool> _startRecording() async {
+    // Recording must not start without microphone permission on any platform.
+    final hasPermission = await _ensureMicPermission();
+    if (!hasPermission) return false;
 
     try {
       final path = await _getFilePath();

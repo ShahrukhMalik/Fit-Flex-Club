@@ -59,5 +59,29 @@ class AudioPlayerManager {
     }
   }
 
+  /// Pauses the currently playing audio (e.g. when the app is backgrounded)
+  /// while keeping it registered so it can be resumed.
+  Future<void> pauseCurrent() async {
+    try {
+      await _currentPlayer?.player.pause();
+    } catch (_) {
+      // Ignore pause errors
+    }
+  }
+
+  /// Stops the currently playing audio and clears it (e.g. when the chat
+  /// screen is left) so nothing keeps playing in the background.
+  Future<void> stopCurrent() async {
+    final current = _currentPlayer;
+    _currentPlayer = null;
+    if (current != null) {
+      try {
+        await current.player.stop();
+      } catch (_) {
+        // Ignore stop errors
+      }
+    }
+  }
+
   bool isCurrentPlayer(String playerId) => _currentPlayer?.id == playerId;
 }

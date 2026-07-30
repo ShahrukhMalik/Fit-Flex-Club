@@ -4,7 +4,6 @@ import 'package:fit_flex_club/src/core/common/widgets/platform_button.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_dialog.dart';
 import 'package:fit_flex_club/src/core/common/widgets/platform_textfields.dart';
 import 'package:fit_flex_club/src/features/authentication/presentation/bloc/authentication_bloc.dart';
-import 'package:fit_flex_club/src/features/authentication/presentation/pages/fit_flex_auth_log_in_page.dart';
 import 'package:fit_flex_club/src/features/authentication/presentation/widgets/auth_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -62,7 +61,23 @@ class _FitFlexAuthForgotPasswordPageState
                       listener: (context, state) {
                         if (state is AuthenticationComplete) {
                           if (state.entity?.mailSent ?? false) {
-                            context.go(FitFlexAuthLogInPage.route);
+                            // Confirm success to the user, then return to login.
+                            // This page is pushed on top of the login page, so
+                            // we pop back to it (context.go with a bare relative
+                            // segment trips a go_router matching assertion).
+                            PlatformDialog.showAlertDialog(
+                              context: context,
+                              title: "Check your email",
+                              message:
+                                  "We've sent a password reset link to ${_emailController.text.trim()}. "
+                                  "Follow it to set a new password, then log in.",
+                              confirmText: "Back to login",
+                              onConfirm: () {
+                                if (context.canPop()) {
+                                  context.pop();
+                                }
+                              },
+                            );
                           }
                         }
                         if (state is AuthenticationError) {
