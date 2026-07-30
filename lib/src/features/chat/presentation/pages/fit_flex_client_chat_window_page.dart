@@ -7,6 +7,7 @@ import 'package:fit_flex_club/src/core/common/widgets/fit_flex_header.dart';
 import 'package:fit_flex_club/src/features/broadcast/presentation/widgets/announcement_image_widget.dart'
     hide Colors;
 import 'package:fit_flex_club/src/features/chat/presentation/cubit/updatemessage/updatemessage_cubit.dart';
+import 'package:fit_flex_club/src/features/chat/presentation/widgets/audio_manager.dart';
 import 'package:fit_flex_club/src/features/chat/presentation/widgets/audio_message_player_widget.dart';
 import 'package:fit_flex_club/src/features/chat/presentation/widgets/audio_recording_overlay.dart';
 import 'package:flutter/material.dart';
@@ -65,6 +66,15 @@ class _FitFlexClientChatWindowPageState
         }
       },
     );
+  }
+
+  @override
+  void dispose() {
+    // Stop any audio message that is still playing when leaving the chat.
+    AudioPlayerManager().stopCurrent();
+    _messageController.dispose();
+    showMessageSendIcon.dispose();
+    super.dispose();
   }
 
   Widget buildMessageContent(
@@ -426,7 +436,11 @@ class _FitFlexClientChatWindowPageState
                                 }
                               }
 
-                              return Center(child: Text('No messages'));
+                              // Initial state: messages are still being
+                              // fetched, so show a loading indicator rather
+                              // than an empty/"No messages" state.
+                              return Center(
+                                  child: CircularProgressIndicator());
                             },
                           ),
                         ),

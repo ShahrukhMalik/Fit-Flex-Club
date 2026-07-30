@@ -10,6 +10,7 @@ import 'package:fit_flex_club/src/features/chat/domain/entities/message_entity.d
 import 'package:fit_flex_club/src/features/chat/presentation/cubit/sendmessage/sendmessage_cubit.dart';
 import 'package:fit_flex_club/src/features/chat/presentation/cubit/updatemessage/updatemessage_cubit.dart';
 import 'package:fit_flex_club/src/features/chat/presentation/cubit/watchmessagesbychatid/watchmessagesbychatid_cubit.dart';
+import 'package:fit_flex_club/src/features/chat/presentation/widgets/audio_manager.dart';
 import 'package:fit_flex_club/src/features/chat/presentation/widgets/audio_message_player_widget.dart'
     show AudioMessagePlayerWidget;
 import 'package:fit_flex_club/src/features/chat/presentation/widgets/audio_recording_overlay.dart';
@@ -58,6 +59,15 @@ class _FitFlexChatWindowPageState extends State<FitFlexChatWindowPage> {
   }
 
   late String currentUserId;
+
+  @override
+  void dispose() {
+    // Stop any audio message that is still playing when leaving the chat.
+    AudioPlayerManager().stopCurrent();
+    _messageController.dispose();
+    showMessageSendIcon.dispose();
+    super.dispose();
+  }
 
   Widget buildMessageContent(
     MessageEntity message,
